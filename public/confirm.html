@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3B2A5C">
+  <title>Confirm complaint — Sadak Saathi</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/liquid-glass.js"></script>
+  <script src="/js/wispr.js" defer></script>
+  <script src="/js/voice.js" defer></script>
+  <script src="/js/offline.js" defer></script>
+  <script src="/js/photo.js" defer></script>
+  <script src="/js/confirm.js" defer></script>
+</head>
+<body>
+  <svg class="svg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="liquid-glass" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise"></feTurbulence>
+        <feGaussianBlur in="noise" stdDeviation="3" result="softNoise"></feGaussianBlur>
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="28" xChannelSelector="R" yChannelSelector="G" result="displaced"></feDisplacementMap>
+        <feSpecularLighting in="softNoise" surfaceScale="3" specularConstant="0.8" specularExponent="20" lighting-color="#ffffff" result="rim">
+          <feDistantLight azimuth="225" elevation="45"></feDistantLight>
+        </feSpecularLighting>
+        <feComposite in="rim" in2="displaced" operator="in" result="edgeRim"></feComposite>
+        <feComposite in="displaced" in2="edgeRim" operator="arithmetic" k1="0" k2="1" k3="0.65" k4="0"></feComposite>
+      </filter>
+    </defs>
+  </svg>
+
+  <svg class="background-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="content-scrim" cx="50%" cy="42%" r="72%">
+        <stop offset="0" stop-color="#080B18" stop-opacity="0.58"></stop>
+        <stop offset="0.48" stop-color="#080B18" stop-opacity="0.46"></stop>
+        <stop offset="0.78" stop-color="#080B18" stop-opacity="0.16"></stop>
+        <stop offset="1" stop-color="#080B18" stop-opacity="0"></stop>
+      </radialGradient>
+    </defs>
+    <image href="/image.png" width="1440" height="900" preserveAspectRatio="xMidYMax slice"></image>
+    <rect width="1440" height="900" fill="url(#content-scrim)"></rect>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="/">Sadak Saathi</a>
+    <div class="language-toggle" role="group" aria-label="Language">
+      <button type="button" data-language="en-IN" class="is-active" aria-pressed="true">English</button>
+      <button type="button" data-language="hi-IN" aria-pressed="false">हिन्दी</button>
+      <input id="language-select" type="hidden" value="en-IN">
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" aria-labelledby="confirm-title">
+      <h1 id="confirm-title">Confirm complaint</h1>
+
+      <div class="stack">
+        <div>
+          <p class="section-label">You said</p>
+          <p class="transcript-box" id="transcript"></p>
+        </div>
+
+        <div class="chips" aria-label="Detected complaint details">
+          <span class="chip" id="category-chip">Category</span>
+          <span class="chip chip-severity" id="severity-chip">Severity</span>
+        </div>
+
+        <div>
+          <div class="location-row">
+            <svg class="location-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"></path>
+              <circle cx="12" cy="10" r="2.5"></circle>
+            </svg>
+            <div class="location-copy">
+              <p class="section-label">Location</p>
+              <p id="location-status">Getting your location…</p>
+            </div>
+          </div>
+          <div class="field field-spaced">
+            <label for="landmark-input">Landmark</label>
+            <input id="landmark-input" maxlength="120" placeholder="Sector 12, near City Hospital">
+          </div>
+        </div>
+
+        <div id="follow-up" class="notice notice-warning" hidden>
+          <strong>Kaunsa landmark paas hai?</strong>
+          <button class="button button-secondary" id="landmark-mic" type="button">Speak landmark</button>
+          <p id="landmark-transcript" class="status-message" aria-live="polite"></p>
+        </div>
+
+        <div>
+          <p class="section-label">Summary</p>
+          <p class="summary-box" id="summary"></p>
+        </div>
+
+        <div>
+          <p class="section-label">Photo · optional</p>
+          <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
+          <label class="button button-secondary photo-label" for="photo-input">Take or choose a photo</label>
+          <img id="photo-preview" class="photo-preview" alt="Selected road problem" hidden>
+          <button class="button button-danger" id="remove-photo" type="button" hidden>Remove photo</button>
+          <p id="photo-message" class="photo-message" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <p id="confirm-message" role="alert" aria-live="assertive"></p>
+      <div id="offline-panel" class="notice notice-success" hidden>
+        <strong>Complaint saved on this device.</strong>
+        <p id="offline-message">It will be sent automatically when you are back online.</p>
+        <a class="button button-secondary" href="/">Go home</a>
+      </div>
+
+      <div class="actions">
+        <button class="button button-primary" id="submit-button" type="button">Submit complaint</button>
+        <a class="button button-secondary" href="/?correct=1">Correct</a>
+        <a class="button button-secondary" href="/">Re-record</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="duplicate-dialog" aria-labelledby="duplicate-title">
+    <h2 id="duplicate-title">Possible duplicate</h2>
+    <p>Is jagah par pehle se shikayat hai. Phir bhi bhejen?</p>
+    <p class="subtext">This spot already has a complaint. Send anyway?</p>
+    <div class="actions">
+      <button class="button button-secondary" id="duplicate-no" type="button">No</button>
+      <button class="button button-primary" id="duplicate-yes" type="button">Yes, send</button>
+    </div>
+  </dialog>
+</body>
+</html>
