@@ -12,6 +12,8 @@ services:
       - MUNICIPAL_WEBHOOK_URL=${MUNICIPAL_WEBHOOK_URL:-}
       - MUNICIPAL_WEBHOOK_SECRET=${MUNICIPAL_WEBHOOK_SECRET:-}
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
+      - CROWD_THRESHOLD=${CROWD_THRESHOLD:-3}
+      - MAP_TILE_URL=${MAP_TILE_URL:-}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

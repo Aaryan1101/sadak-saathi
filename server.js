@@ -6,6 +6,10 @@ const { createRouter } = require('./server/routes');
 const { defaultStore } = require('./server/store');
 
 const PAGES = ['status', 'admin', 'impact'];
+// Map tiles default to OpenStreetMap (fine for a pilot; its usage policy asks heavy deployments to use
+// their own tile provider). Set MAP_TILE_URL to e.g. https://tiles.example.com/{z}/{x}/{y}.png.
+const TILE_URL = process.env.MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_HOST = (() => { try { return new URL(TILE_URL.replace(/\{[a-z]\}/g, 'x')).origin; } catch (error) { return ''; } })();
 
 function createApp(options = {}) {
   const app = express();
@@ -25,7 +29,7 @@ function createApp(options = {}) {
     res.set('Permissions-Policy', 'microphone=(self), geolocation=(self), camera=(self)');
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; script-src 'self'; style-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      `default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org ${TILE_HOST}; media-src 'self' blob:; connect-src 'self'; script-src 'self'; style-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
     );
     next();
   });
@@ -41,7 +45,7 @@ function createApp(options = {}) {
     }),
   );
 
-  const router = createRouter({ ...options, store });
+  const router = createRouter({ ...options, store, mapTileUrl: TILE_URL });
   app.locals.municipal = router.municipal;
   app.locals.store = store;
   app.use(router);
@@ -56,6 +60,7 @@ function createApp(options = {}) {
     res.sendFile(path.join(__dirname, 'public', 'sw.js'));
   });
   // The parser and spoken-input helpers run in the browser too.
+  app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist')));
   app.use('/shared', express.static(path.join(__dirname, 'shared')));
   app.use(express.static(path.join(__dirname, 'public')));
 

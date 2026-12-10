@@ -111,6 +111,8 @@ function createRouter({
   municipalFetch = globalThis.fetch,
   publicBaseUrl = process.env.PUBLIC_BASE_URL || '',
   createLimit = Number(process.env.COMPLAINTS_PER_HOUR) || 30,
+  crowdThreshold = Number(process.env.CROWD_THRESHOLD) || 3,
+  mapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   now = Date.now,
 } = {}) {
   if (!store) throw new Error('createRouter requires a store.');
@@ -134,6 +136,7 @@ function createRouter({
   const eventLimiter = createLimiter({ limit: 300, windowMs: HOUR, now });
   const loginLimiter = createLimiter({ limit: 8, windowMs: 15 * 60 * 1000, now });
   const callbackLimiter = createLimiter({ limit: 600, windowMs: HOUR, now });
+  const signalLimiter = createLimiter({ limit: 40, windowMs: HOUR, now });
   const votes = new Set();
 
   const defaultPassword = adminPassword === 'admin123';
@@ -168,6 +171,38 @@ function createRouter({
     return new Date(now()).toISOString();
   }
 
+  const validDeviceId = (value) => typeof value === 'string' && /^[\w-]{8,40}$/.test(value);
+
+  /**
+   * Records one person's "there is a problem here" (a filed complaint, a "me too" or a bare flag),
+   * then raises open complaints at that spot once enough different people agree.
+   * Returns how many distinct people have flagged the spot.
+   */
+  function recordSignal({ category, lat, lng, deviceId, kind }) {
+    if (!validDeviceId(deviceId) || typeof lat !== 'number' || typeof lng !== 'number') return 0;
+    const current = now();
+    const already = store.getSignals().some((signal) => signal.id === deviceId && signal.category === category
+      && current - signal.t < 24 * HOUR && domain.distanceMeters(lat, lng, signal.lat, signal.lng) <= domain.SIGNAL_RADIUS_M);
+    if (!already) store.addSignal({ t: current, id: deviceId, category, lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), kind });
+    const people = domain.distinctReporters(store.getSignals(), category, lat, lng, current);
+    if (people >= crowdThreshold) {
+      store.getAll()
+        .filter((complaint) => domain.isOpen(complaint) && complaint.category === category && typeof complaint.lat === 'number'
+          && domain.distanceMeters(lat, lng, complaint.lat, complaint.lng) <= domain.SIGNAL_RADIUS_M
+          && !complaint.crowdEscalated && ['Low', 'Normal'].includes(complaint.severity))
+        .forEach((complaint) => {
+          store.update(complaint.id, (draft) => {
+            const timestamp = stamp();
+            draft.severity = 'High';
+            draft.crowdEscalated = true;
+            draft.updatedAt = timestamp;
+            draft.history.push({ at: timestamp, status: draft.status, note: `Priority raised automatically: ${people} different citizens flagged this spot.`, by: 'system' });
+          });
+        });
+    }
+    return people;
+  }
+
   // ---- Health and configuration -------------------------------------------------
 
   router.get('/api/health', (req, res) => res.json({ ok: true }));
@@ -177,6 +212,7 @@ function createRouter({
       wisprFlow: Boolean(wisprFlowApiKey),
       municipalConnected: municipal.enabled,
       languages: LANGUAGES,
+      mapTileUrl,
     });
   });
 
@@ -326,6 +362,7 @@ function createRouter({
       const provider = PROVIDERS.includes(body.provider) ? body.provider : inputMode === 'text' ? 'text' : 'browser';
 
       const coordinates = coordinatePair(body.lat, body.lng);
+      const pinSource = ['gps', 'map', 'reminder'].includes(body.pinSource) ? body.pinSource : 'gps';
       // A crew has to be able to find the spot: GPS, a landmark, or both.
       if (!coordinates && !landmark) {
         throw new InputError('Add a landmark or allow location so the crew can find the spot.');
@@ -350,6 +387,7 @@ function createRouter({
         description,
         ...(coordinates || {}),
         ...(accuracy !== undefined ? { accuracy } : {}),
+        ...(coordinates ? { pinSource } : {}),
         language,
         inputMode,
         provider,
@@ -372,6 +410,7 @@ function createRouter({
 
       if (photoBuffer) store.savePhoto(id, photoBuffer);
       store.insert(complaint);
+      if (coordinates) recordSignal({ category, ...coordinates, deviceId: body.deviceId, kind: 'complaint' });
       municipal.dispatch(id);
       res.status(201).json({
         id,
@@ -401,6 +440,7 @@ function createRouter({
     if (!recordVote(req, existing.id, 'support')) {
       return res.json({ ...publicComplaint(existing, now()), alreadyCounted: true });
     }
+    if (typeof existing.lat === 'number') recordSignal({ category: existing.category, lat: existing.lat, lng: existing.lng, deviceId: req.body?.deviceId, kind: 'support' });
     const updated = store.update(existing.id, (draft) => {
       draft.supporters = (draft.supporters || 0) + 1;
       draft.updatedAt = stamp();
@@ -446,6 +486,22 @@ function createRouter({
       }
     });
     res.json(publicComplaint(updated, now()));
+  });
+
+  // A bare flag: "I can see a problem here", without filing a full complaint.
+  router.post('/api/signals', limitMiddleware(signalLimiter, 'Too many flags from this network.'), (req, res) => {
+    try {
+      const { category, deviceId } = req.body || {};
+      if (!CATEGORIES.includes(category) || category === 'Other') throw new InputError('Invalid category.');
+      if (!validDeviceId(deviceId)) throw new InputError('Invalid device id.');
+      const coordinates = coordinatePair(req.body.lat, req.body.lng);
+      if (!coordinates) throw new InputError('Location is required.');
+      const people = recordSignal({ category, ...coordinates, deviceId, kind: 'flag' });
+      res.status(201).json({ ok: true, people });
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      res.status(400).json({ error: error.message });
+    }
   });
 
   router.get('/api/stats/public', (req, res) => {
@@ -592,6 +648,10 @@ function createRouter({
     res.json({ complaint: adminComplaint(updated, now()) });
   });
 
+  router.get('/api/admin/hotspots', requireAdmin, (req, res) => {
+    res.json({ threshold: crowdThreshold, hotspots: domain.hotspots(store.getSignals(), store.getAll(), now(), crowdThreshold) });
+  });
+
   router.get('/api/admin/metrics', requireAdmin, (req, res) => {
     const nowMs = now();
     const complaints = store.getAll();
@@ -608,6 +668,8 @@ function createRouter({
         (complaint) => complaint.department || departmentFor(complaint.category),
       ),
       municipal: { enabled: municipal.enabled, ...syncCounts },
+      crowdEscalated: complaints.filter((complaint) => complaint.crowdEscalated).length,
+      hotspots: domain.hotspots(store.getSignals(), complaints, nowMs, crowdThreshold).length,
       slaDays: domain.SLA_DAYS,
       defaultPassword,
     });

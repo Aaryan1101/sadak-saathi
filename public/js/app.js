@@ -27,6 +27,9 @@
   let nearby = [];
   let toastTimer = null;
   let installPrompt = null;
+  let picker = null;
+  let pinSource = 'gps';
+  let activeReminder = null;
 
   // ---- small helpers ----------------------------------------------------------------
 
@@ -101,7 +104,9 @@
             lng: Number(position.coords.longitude.toFixed(6)),
             accuracy: Math.round(position.coords.accuracy || 0),
           };
+          pinSource = 'gps';
           renderLocation();
+          syncMap();
           onLocationReady();
           resolve();
         },
@@ -135,6 +140,26 @@
       setNotice(line, t(key), kind);
     }
     retry.hidden = !['denied', 'failed'].includes(loc.state);
+  }
+
+  async function ensurePicker() {
+    if (picker || !SadakMap.available()) return picker;
+    picker = await SadakMap.picker($('c-map'), {
+      onChange({ lat, lng }) {
+        // Manual placement always wins over GPS (the person may have moved away from the spot).
+        loc = { state: 'ok', lat, lng, accuracy: 0 };
+        pinSource = 'map';
+        setNotice($('c-gps'), t('map.manual'), 'ok');
+        $('c-gps-retry').hidden = true;
+        checkDuplicates();
+      },
+    });
+    return picker;
+  }
+
+  function syncMap() {
+    if (picker && loc.state === 'ok' && pinSource !== 'map') picker.set(loc.lat, loc.lng, loc.accuracy);
+    if (picker && loc.state === 'ok' && pinSource === 'map') picker.set(loc.lat, loc.lng, 0);
   }
 
   function onLocationReady() {
@@ -199,13 +224,15 @@
   function processText(text, mode) {
     const parsed = SadakParser.parseComplaint(text);
     const wordCount = parsed.description.split(/\s+/u).filter(Boolean).length;
-    if (wordCount < 3 && !parsed.categoryFound) {
+    // Only a one-word mumble is too little to act on. Anything longer is a real complaint:
+    // if no keyword matched we ask the problem type once, and "Other" is always an answer,
+    // so nobody is ever refused for not using a particular word.
+    if (wordCount < 2 && !parsed.categoryFound) {
       setMicCaption('idle');
       openTypeForm(t('say.tooShort'), text);
       SadakVoice.speak(t('say.tooShort'));
       return;
     }
-
     if (mode === 'voice') {
       SadakTrack.event('voice_text');
     } else {
@@ -283,7 +310,10 @@
   function answerCategory(text) {
     const parsed = SadakParser.parseComplaint(text);
     if (parsed.categoryFound) { chooseCategory(parsed.category); return; }
+    if (/\b(other|something else|skip|kuch aur|koi aur|anya|dusri|dusra)\b|अन्य|कुछ और|दूसरी|दूसरा/iu.test(text)
+      || (window.SadakSpoken && SadakSpoken.intent(text) === 'skip')) { chooseCategory('Other'); return; }
     categoryRetries += 1;
+    if (categoryRetries >= 2) { chooseCategory('Other'); return; }
     setNotice($('category-message'), t('ask.didntCatch'), 'warn');
     SadakVoice.speak(t('ask.didntCatch'));
   }
@@ -368,6 +398,7 @@
     setNotice($('c-message'), '');
     renderConfirm(true);
     show('confirm');
+    ensurePicker().then((p) => { if (p) { p.refresh(); syncMap(); } else $('c-map-hint').textContent = t('map.offline'); });
     SadakTrack.event('confirm_view');
     SadakVoice.speak(`${summaryText()} ${t('confirm.askOk')}`);
     checkDuplicates();
@@ -402,7 +433,7 @@
     if (!target) return;
     $('dup-support').disabled = true;
     try {
-      const response = await fetch(`/api/complaints/${encodeURIComponent(target.id)}/support`, { method: 'POST' });
+      const response = await fetch(`/api/complaints/${encodeURIComponent(target.id)}/support`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId: SadakTrack.deviceId() }) });
       if (!response.ok) throw new Error();
       SadakMine.add({ id: target.id, token: '', category: draft.category, status: target.status, createdAt: target.createdAt, supported: true });
       $('dup-panel').hidden = true;
@@ -459,8 +490,10 @@
       payload.lat = loc.lat;
       payload.lng = loc.lng;
       payload.accuracy = loc.accuracy;
+      payload.pinSource = pinSource;
     }
     if (photo) payload.photo = photo;
+    payload.deviceId = SadakTrack.deviceId();
     const name = $('c-name').value.trim();
     const phone = $('c-phone').value.trim();
     if (name) payload.contactName = name;
@@ -491,6 +524,7 @@
       SadakOffline.remember(result, payload);
       localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: payload.contactName || '', phone: payload.contactPhone || '' }));
       SadakTrack.event('submit');
+      if (activeReminder) { SadakAmbient.dismiss(activeReminder.id); activeReminder = null; }
       lastResult = result;
       showDone();
     } catch (error) {
@@ -580,10 +614,107 @@
     }
   }
 
+
+  // ---- listening mode: reminders -----------------------------------------------------------
+
+  let reminderMovedNote = '';
+
+  async function renderReminders() {
+    const list = SadakAmbient.reminders();
+    $('reminder-banner').hidden = list.length === 0;
+    if (!list.length) return;
+    const first = list[0];
+    const place = first.landmark ? t('amb.near', { place: first.landmark }) : '';
+    let text = t('amb.heard', { category: t(`cat.${first.category}`), place });
+    $('reminder-text').textContent = text;
+    $('reminder-more').textContent = list.length > 1 ? t('amb.more', { n: list.length - 1 }) : '';
+    const moved = await SadakAmbient.movedMeters(first);
+    if (moved !== null && moved > SadakAmbient.MOVED_METERS) {
+      $('reminder-text').textContent = `${text} ${t('amb.moved', { m: moved })}`;
+    }
+  }
+
+  async function reportReminder() {
+    const reminder = SadakAmbient.reminders()[0];
+    if (!reminder) return;
+    activeReminder = reminder;
+    const moved = await SadakAmbient.movedMeters(reminder);
+    const time = new Date(reminder.heardAt).toLocaleTimeString(SadakVoice.getLanguage(), { hour: '2-digit', minute: '2-digit' });
+    const description = t('amb.desc.text', { category: t(`cat.${reminder.category}`), time });
+    SadakTrack.newSession();
+    attemptVoice = false;
+    draft = { category: reminder.category, categoryFound: true, severity: reminder.severity, landmark: reminder.landmark || '', description, transcript: description, inputMode: 'voice', provider: 'browser' };
+    if (typeof reminder.lat === 'number') {
+      loc = { state: 'ok', lat: reminder.lat, lng: reminder.lng, accuracy: reminder.accuracy || 0 };
+      pinSource = 'reminder';
+    } else {
+      locate(true);
+    }
+    goConfirm();
+    // The person may have walked on: the pin stays where it was heard and they are asked to check it.
+    if (moved !== null && moved > SadakAmbient.MOVED_METERS) {
+      reminderMovedNote = t('amb.moved', { m: moved });
+      $('c-map-hint').textContent = reminderMovedNote;
+      toast(reminderMovedNote);
+    }
+  }
+
+  async function flagReminder() {
+    const reminder = SadakAmbient.reminders()[0];
+    if (!reminder) return;
+    if (typeof reminder.lat !== 'number') { toast(t('amb.flagNeedLoc')); return; }
+    try {
+      const response = await fetch('/api/signals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: reminder.category, lat: reminder.lat, lng: reminder.lng, deviceId: SadakTrack.deviceId() }) });
+      if (!response.ok) throw new Error();
+      SadakAmbient.dismiss(reminder.id);
+      toast(t('amb.flagged'));
+    } catch (error) {
+      toast(t('err.network'));
+    }
+  }
+
+  function renderAmbientStatus() {
+    const on = SadakAmbient.isEnabled();
+    $('ambient-toggle').checked = on;
+    const node = $('ambient-status');
+    node.hidden = !on;
+    node.textContent = document.hidden ? t('amb.paused') : t('amb.on');
+  }
+
+  function wireAmbient() {
+    if (!SadakAmbient.supported()) { $('ambient-card').hidden = true; return; }
+    $('ambient-toggle').addEventListener('change', (event) => {
+      if (event.target.checked) { $('ambient-dialog').showModal(); }
+      else { SadakAmbient.disable(); renderAmbientStatus(); }
+    });
+    $('ambient-cancel').addEventListener('click', () => { $('ambient-dialog').close(); renderAmbientStatus(); });
+    $('ambient-dialog').addEventListener('cancel', () => renderAmbientStatus());
+    $('ambient-agree').addEventListener('click', () => {
+      $('ambient-dialog').close();
+      SadakAmbient.enable();
+      locate(); // ask for the location permission now, so a later reminder can carry the spot
+      renderAmbientStatus();
+    });
+    window.addEventListener('sadak:ambient-error', () => { toast(t('amb.denied')); renderAmbientStatus(); });
+    window.addEventListener('sadak:heard', (event) => {
+      renderReminders();
+      SadakVoice.speak(t('amb.heardSpoken', { category: t(`cat.${event.detail.category}`) }));
+    });
+    window.addEventListener('sadak:reminders-changed', renderReminders);
+    document.addEventListener('visibilitychange', () => { renderAmbientStatus(); if (!document.hidden) renderReminders(); });
+    $('reminder-report').addEventListener('click', reportReminder);
+    $('reminder-flag').addEventListener('click', flagReminder);
+    $('reminder-later').addEventListener('click', () => { $('reminder-banner').hidden = true; });
+    renderAmbientStatus();
+    renderReminders();
+    SadakAmbient.resumeIfEnabled();
+  }
+
   // ---- wiring -------------------------------------------------------------------------
 
   function wire() {
     SadakVoice.initLanguageSelect($('language-select'));
+    wireAmbient();
     $('mic').addEventListener('click', startVoice);
     $('type-toggle').addEventListener('click', () => {
       $('type-form').hidden = !$('type-form').hidden;
@@ -619,6 +750,7 @@
     $('landmark-save').addEventListener('click', () => saveLandmark($('landmark-ask-input').value));
     $('landmark-ask-input').addEventListener('keydown', (event) => { if (event.key === 'Enter') saveLandmark(event.target.value); });
     $('landmark-gps').addEventListener('click', () => { locate(true); });
+    $('landmark-map').addEventListener('click', () => { stopListening(); draft.landmark = draft.landmark || ''; goConfirm(); $('c-map-hint').textContent = t('map.hint'); });
 
     $('c-category').addEventListener('change', (event) => {
       draft.category = event.target.value;

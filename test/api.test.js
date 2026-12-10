@@ -535,3 +535,58 @@ test('store returns copies so callers cannot corrupt state', () => {
 test('FIXED_NOW stays in sync with the seeded fixtures', () => {
   assert.ok(FIXED_NOW > Date.parse('2026-11-20T10:00:00.000Z'));
 });
+
+test('crowd signals: three different people raise priority; one person repeating does not; hotspots without a complaint are listed', async () => {
+  await withServer(async ({ api, store }) => {
+    const flag = (deviceId, category = 'Pothole', lat = 28.6139) => api('/api/signals', { method: 'POST', body: { category, lat, lng: 77.209, deviceId } });
+    assert.equal((await flag('device-aaaa-0001')).data.people, 1);
+    assert.equal((await flag('device-aaaa-0001')).data.people, 1, 'same install counted once');
+    assert.equal(store.getById('SS-2026-000001').severity, 'Normal');
+    assert.equal((await flag('device-bbbb-0002')).data.people, 2);
+    assert.equal(store.getById('SS-2026-000001').severity, 'Normal');
+    assert.equal((await flag('device-cccc-0003')).data.people, 3);
+
+    const raised = store.getById('SS-2026-000001');
+    assert.equal(raised.severity, 'High');
+    assert.equal(raised.crowdEscalated, true);
+    assert.equal(raised.history.at(-1).by, 'system');
+    assert.match(raised.history.at(-1).note, /3 different citizens/);
+    assert.equal(store.getById('SS-2026-000002').severity, 'Low', 'a different category or place is untouched');
+
+    // Three flags on a spot with no complaint form a hotspot for staff.
+    for (const id of ['device-dddd-0004', 'device-eeee-0005', 'device-ffff-0006']) await flag(id, 'Stray animals', 28.7);
+    const spots = (await api('/api/admin/hotspots', { headers: adminHeaders })).data.hotspots;
+    const strays = spots.find((spot) => spot.category === 'Stray animals');
+    assert.equal(strays.people, 3);
+    assert.equal(strays.hasComplaint, false);
+    assert.equal(spots.find((spot) => spot.category === 'Pothole').hasComplaint, true);
+    assert.equal((await api('/api/admin/hotspots')).status, 401);
+
+    assert.equal((await api('/api/signals', { method: 'POST', body: { category: 'Other', lat: 1, lng: 1, deviceId: 'device-aaaa-0001' } })).status, 400);
+    assert.equal((await api('/api/signals', { method: 'POST', body: { category: 'Pothole', lat: 1, lng: 1, deviceId: 'x' } })).status, 400);
+    assert.equal((await api('/api/signals', { method: 'POST', body: { category: 'Pothole', deviceId: 'device-aaaa-0001' } })).status, 400);
+  }, [seedComplaint({ id: 'SS-2026-000001', severity: 'Normal', lat: 28.6139, lng: 77.209 }), seedComplaint({ id: 'SS-2026-000002', severity: 'Low', category: 'Garbage', lat: 28.6139, lng: 77.209 })]);
+});
+
+test('filing complaints and "me too" count as crowd signals', async () => {
+  await withServer(async ({ api, store }) => {
+    const file = (deviceId) => api('/api/complaints', { method: 'POST', body: validComplaint({ severity: 'Normal', deviceId }) });
+    const first = await file('device-aaaa-0001');
+    await file('device-bbbb-0002');
+    assert.equal(store.getById(first.data.id).severity, 'Normal');
+    await api(`/api/complaints/${first.data.id}/support`, { method: 'POST', body: { deviceId: 'device-cccc-0003' } });
+    assert.equal(store.getById(first.data.id).severity, 'High');
+    assert.equal(store.getById(first.data.id).crowdEscalated, true);
+  });
+});
+
+test('new civic categories route to their own departments and "Other" is always accepted', async () => {
+  await withServer(async ({ api }) => {
+    const cases = { 'Stray animals': 'Animal Control / Public Health', 'Electrical hazard': 'Electricity Distribution', 'Water supply': 'Water Supply', 'Tree / park': 'Horticulture / Parks', Other: 'General Grievance Cell' };
+    for (const [category, department] of Object.entries(cases)) {
+      const response = await api('/api/complaints', { method: 'POST', body: validComplaint({ category, description: 'Kuch problem hai yahan par' }) });
+      assert.equal(response.status, 201, category);
+      assert.equal(response.data.complaint.department, department);
+    }
+  });
+});

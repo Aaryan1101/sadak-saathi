@@ -162,7 +162,7 @@
   async function support() {
     $('support-button').disabled = true;
     try {
-      const data = await post(`/api/complaints/${encodeURIComponent(current.id)}/support`);
+      const data = await post(`/api/complaints/${encodeURIComponent(current.id)}/support`, { deviceId: SadakTrack.deviceId() });
       render(data, false);
       toast(t('status.supported'));
     } catch (error) {

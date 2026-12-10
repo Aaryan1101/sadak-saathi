@@ -251,13 +251,25 @@
     } catch (error) { toast(error.message); }
   }
 
+  let adminMap = null;
+
+  async function loadMap() {
+    const [list, spots] = await Promise.all([
+      json('/api/admin/complaints?status=open&limit=500'),
+      json('/api/admin/hotspots'),
+    ]);
+    if (adminMap) { adminMap.remove(); adminMap = null; }
+    adminMap = await SadakMap.overview($('admin-map'), list.complaints, spots.hotspots, null);
+  }
+
   function selectTab(name) {
-    const insights = name === 'insights';
-    $('tab-queue').setAttribute('aria-selected', String(!insights));
-    $('tab-insights').setAttribute('aria-selected', String(insights));
-    $('panel-queue').hidden = insights;
-    $('panel-insights').hidden = !insights;
-    if (insights) loadInsights().catch((error) => toast(error.message));
+    const tabs = { queue: 'panel-queue', insights: 'panel-insights', map: 'panel-map' };
+    Object.entries(tabs).forEach(([key, panel]) => {
+      $(`tab-${key}`).setAttribute('aria-selected', String(key === name));
+      $(panel).hidden = key !== name;
+    });
+    if (name === 'insights') loadInsights().catch((error) => toast(error.message));
+    if (name === 'map') loadMap().catch((error) => toast(error.message));
   }
 
   async function enter() {
@@ -288,6 +300,7 @@
     $('logout').addEventListener('click', () => { showLogin(); $('list').replaceChildren(); });
     $('tab-queue').addEventListener('click', () => selectTab('queue'));
     $('tab-insights').addEventListener('click', () => selectTab('insights'));
+    $('tab-map').addEventListener('click', () => selectTab('map'));
     ['f-status', 'f-category', 'f-severity', 'f-sort', 'f-overdue'].forEach((id) => $(id).addEventListener('change', loadList));
     let timer = null;
     $('f-q').addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(loadList, 300); });

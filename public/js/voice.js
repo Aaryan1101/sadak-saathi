@@ -62,7 +62,10 @@
   }
 
   function getProvider() {
-    return localStorage.getItem(PROVIDER_KEY) === 'wispr' && wisprFlowAvailable ? 'wispr' : 'browser';
+    // Wispr Flow is the default engine whenever the server has a key, unless the person chose the browser one.
+    const saved = localStorage.getItem(PROVIDER_KEY);
+    if (!wisprFlowAvailable) return 'browser';
+    return saved === 'browser' ? 'browser' : 'wispr';
   }
 
   function setProvider(provider) {
@@ -127,8 +130,10 @@
       const done = (value) => {
         if (settled) return;
         settled = true;
+        window.dispatchEvent(new Event('sadak:mic-end'));
         resolve(value);
       };
+      window.dispatchEvent(new Event('sadak:mic-start')); // do not "hear" our own voice
       utterance.onend = () => done(true);
       utterance.onerror = () => done(false);
       // Some engines never fire onend; never block the flow on speech.
@@ -150,6 +155,14 @@
   function startRecognition({ onText, onEnd, onError, onStatus }) {
     stopSpeaking();
     const language = getLanguage();
+    // Listening mode must never run a second recognizer alongside this one.
+    window.dispatchEvent(new Event('sadak:mic-start'));
+    const finish = (fn) => (...args) => {
+      window.dispatchEvent(new Event('sadak:mic-end'));
+      if (fn) fn(...args);
+    };
+    onEnd = finish(onEnd);
+    onError = finish(onError);
 
     if (getProvider() === 'wispr') {
       if (!window.SadakWispr) throw new Error('Wispr Flow support is not loaded.');

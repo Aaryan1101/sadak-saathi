@@ -17,6 +17,14 @@ const DEPARTMENTS = {
   'Water leakage': 'Water Supply',
   Garbage: 'Sanitation',
   'Drain / manhole': 'Drainage & Sewerage',
+  'Footpath / encroachment': 'Enforcement / Town Planning',
+  'Traffic signal / signage': 'Traffic Police / Engineering',
+  'Electrical hazard': 'Electricity Distribution',
+  'Water supply': 'Water Supply',
+  'Public toilet': 'Sanitation',
+  'Stray animals': 'Animal Control / Public Health',
+  'Tree / park': 'Horticulture / Parks',
+  'Pollution / noise': 'Environment / Pollution Control',
   Other: 'General Grievance Cell',
 };
 
@@ -223,7 +231,67 @@ function funnelStats(events) {
   return { overall: summarize(all), byLanguage, byProvider };
 }
 
+const SIGNAL_RADIUS_M = 100;
+const SIGNAL_WINDOW_DAYS = 7;
+
+function distanceMeters(lat1, lng1, lat2, lng2) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Distinct people (random install ids) who flagged this category near this point recently. */
+function distinctReporters(signals, category, lat, lng, nowMs) {
+  const cutoff = nowMs - SIGNAL_WINDOW_DAYS * DAY_MS;
+  const ids = new Set();
+  signals.forEach((signal) => {
+    if (signal.category === category && signal.t >= cutoff && distanceMeters(lat, lng, signal.lat, signal.lng) <= SIGNAL_RADIUS_M) ids.add(signal.id);
+  });
+  return ids.size;
+}
+
+/**
+ * Crowd hotspots: places where at least `threshold` different people flagged the same kind of problem
+ * within a week. `hasComplaint` tells staff whether a formal complaint already covers the spot.
+ */
+function hotspots(signals, complaints, nowMs, threshold) {
+  const cutoff = nowMs - SIGNAL_WINDOW_DAYS * DAY_MS;
+  const recent = signals.filter((signal) => signal.t >= cutoff);
+  const used = new Set();
+  const spots = [];
+  recent.forEach((seed, index) => {
+    if (used.has(index)) return;
+    const members = [];
+    recent.forEach((other, otherIndex) => {
+      if (other.category === seed.category && distanceMeters(seed.lat, seed.lng, other.lat, other.lng) <= SIGNAL_RADIUS_M) {
+        members.push(otherIndex);
+      }
+    });
+    const people = new Set(members.map((i) => recent[i].id));
+    if (people.size < threshold) return;
+    members.forEach((i) => used.add(i));
+    const lat = members.reduce((sum, i) => sum + recent[i].lat, 0) / members.length;
+    const lng = members.reduce((sum, i) => sum + recent[i].lng, 0) / members.length;
+    const covering = complaints.find((complaint) => isOpen(complaint) && complaint.category === seed.category
+      && typeof complaint.lat === 'number' && distanceMeters(lat, lng, complaint.lat, complaint.lng) <= SIGNAL_RADIUS_M);
+    spots.push({
+      category: seed.category,
+      lat: Number(lat.toFixed(6)),
+      lng: Number(lng.toFixed(6)),
+      people: people.size,
+      lastSignalAt: new Date(Math.max(...members.map((i) => recent[i].t))).toISOString(),
+      complaintId: covering ? covering.id : null,
+      hasComplaint: Boolean(covering),
+    });
+  });
+  return spots.sort((a, b) => b.people - a.people);
+}
+
 module.exports = {
+  distanceMeters,
+  distinctReporters,
+  hotspots,
+  SIGNAL_RADIUS_M,
   STATUSES,
   OPEN_STATUSES,
   LANGUAGES,

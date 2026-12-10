@@ -26,5 +26,15 @@
     }
   }
 
-  window.SadakTrack = { newSession, event, sid };
+  /** Random per-install id. It lets the server count *different* people flagging a spot; it is not tied to a name or number. */
+  function deviceId() {
+    let id = localStorage.getItem('sadakSaathi:device');
+    if (!id) {
+      id = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+      localStorage.setItem('sadakSaathi:device', id);
+    }
+    return id;
+  }
+
+  window.SadakTrack = { newSession, event, sid, deviceId };
 })();

@@ -116,3 +116,25 @@ test('exports consistent enums', () => {
   assert.deepEqual(SEVERITIES, ['Low', 'Normal', 'High', 'Urgent']);
   assert.ok(CATEGORIES.includes('Other') && CATEGORIES.includes('Drain / manhole'));
 });
+
+// ---- wider civic coverage ------------------------------------------------------------------
+const wide = [
+  ['footpath pe dukaan ka kabza hai', 'Footpath / encroachment'],
+  ['traffic signal kharab hai chauraha par', 'Traffic signal / signage'],
+  ['bijli ka khula taar gira hua hai', 'Electrical hazard'],
+  ['nal mein paani nahi aa raha', 'Water supply'],
+  ['public toilet bahut gandi hai', 'Public toilet'],
+  ['awara kutte bahut hain yahan', 'Stray animals'],
+  ['ped gir gaya hai park ke paas', 'Tree / park'],
+  ['bahut shor aur dhuan ho raha hai', 'Pollution / noise'],
+];
+for (const [text, category] of wide) {
+  test(`parser covers civic problem beyond potholes: "${text}"`, () => {
+    assert.equal(parseComplaint(text).category, category);
+  });
+}
+
+test('strict (ambient) mode ignores weak words but keeps strong ones', () => {
+  assert.equal(parseComplaint('park mein chalte hain', { strict: true }).category, 'Other');
+  assert.equal(parseComplaint('yahan gaddha hai', { strict: true }).category, 'Pothole');
+});

@@ -17,6 +17,7 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
   const directory = path.dirname(filePath);
   const photoDir = path.join(directory, 'photos');
   const eventsFile = path.join(directory, 'events.jsonl');
+  const signalsFile = path.join(directory, 'signals.jsonl');
   fs.mkdirSync(photoDir, { recursive: true });
 
   function writeAtomically(targetPath, value) {
@@ -67,6 +68,14 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
       .filter(Boolean)
       .slice(-MAX_EVENTS);
   }
+
+  function readLines(file, limit) {
+    if (!fs.existsSync(file)) return [];
+    return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => {
+      try { return JSON.parse(line); } catch (error) { return null; }
+    }).filter(Boolean).slice(-limit);
+  }
+  let signals = readLines(signalsFile, 20000);
 
   const clone = (value) => structuredClone(value);
 
@@ -137,6 +146,17 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
 
     getEvents() {
       return clone(events);
+    },
+
+    /** Anonymous "I see a problem here" signals: category + rounded place + random install id. */
+    addSignal(signal) {
+      signals.push(signal);
+      if (signals.length > 24000) signals = signals.slice(-20000);
+      fs.appendFile(signalsFile, `${JSON.stringify(signal)}\n`, () => {});
+    },
+
+    getSignals() {
+      return clone(signals);
     },
   };
 }

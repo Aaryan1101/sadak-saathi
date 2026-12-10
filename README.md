@@ -1,8 +1,10 @@
-# Sadak Saathi — report a road problem by speaking
+# Sadak Saathi — report any civic problem by speaking
 
 Tap one button and say, in Hindi, Hinglish or English (plus eight more Indian languages in beta):
 
 > “Main Sector 12 ke paas gaddha hai, bahut bada hai, bike wale gir rahe hain.”
+
+Roads are where it started, but it is not a pothole app: fifteen civic categories (roads, streetlights, water supply and leakage, garbage, drains/manholes, footpath encroachment, traffic signals, electrical hazards, public toilets, stray animals, trees/parks, pollution/noise, and **Other**) each route to the right department. Nobody is refused for not saying a particular word: an unrecognised problem gets one question, and “Other” is always an answer.
 
 The app understands the problem, severity and place, asks **at most one follow-up question** (by voice) only if something is missing, files the complaint, reads out a complaint number, and lets the citizen check progress later — by speaking the number.
 
@@ -29,7 +31,10 @@ Easier filing is useless if roads stay broken, so the product is built around *c
 - One-tap optional photo (compressed to ≤ 1 MB JPEG), optional phone number so the crew can call (admin-only).
 - Offline queue: complaints made with no signal are saved and sent automatically; “My complaints” remembers every number on the phone.
 - Typed fallback everywhere; mute toggle for voice guidance; WhatsApp share of the number.
-- Optional Wispr Flow engine (server-side proxy; the key never reaches the browser).
+- **Wispr Flow** is the default speech engine whenever `WISPRFLOW_API_KEY` is set on the server (proxied, so the key never reaches the browser); the person can switch to the browser engine. It is request-per-recording, so it powers the mic button, not always-on listening. It has only been tested against a mock here, not a live key.
+- **Map**: the confirm screen shows a draggable pin. GPS auto-places it; tap or drag to correct it. Admins get a **Map** tab of open complaints and crowd hotspots. Tiles are OpenStreetMap by default (pilot use); set `MAP_TILE_URL` for production.
+- **Listening mode (beta, off by default, explicit consent)**: while the app is open and visible, it listens for strong problem words (“gaddha”, “manhole khula”, “awara kutte”…), then shows a gentle reminder: “We heard about a Pothole problem near …. Report it / Just flag it / Later”. Nothing said is stored: only the problem type, GPS spot and time stay on the phone for 24 h. Because people move on, a reminder opens the confirm screen with the original spot pinned and, if they are >100 m away now, asks them to check it on the map.
+- **Crowd escalation**: when ≥ `CROWD_THRESHOLD` (default 3) different people report, support (“me too”) or flag the same kind of problem within ~100 m in 7 days, open Low/Normal complaints are automatically raised to High (recorded in the history as the system), and spots with no complaint yet appear as hotspots for admins.
 
 **Status (`/status`)**: say/type the full number or just the last six digits (“zero zero four two one seven”, Hindi digit words, Devanagari numerals); timeline, department, city reference, target date, supporters, “me too”, and the “is it really fixed?” check.
 
@@ -69,12 +74,15 @@ Voice is converted to text and never stored; funnel events carry only step names
 
 ## Tests
 
-`npm test` — 41 tests: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
+`npm test` — 53 tests: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
 
 ## Honest limits
 
 - Speech quality depends on the browser engine and accent; the funnel table exists to find where it fails. Beta languages have thinner keyword coverage (a category tap covers the gap).
 - Repair targets are product defaults, not a city's charter; change `SLA_DAYS` in `server/domain.js`.
 - Storage is a single JSON file + photo folder: fine for a ward pilot, move to a database before city scale. Rate-limit buckets and vote de-duplication are in memory.
+- **Porcupine is not integrated.** True always-on wake-word detection on device needs a Picovoice AccessKey and a trained keyword file; the built-in listening mode instead uses the browser recogniser, which in Chrome sends audio to Google's speech service (the consent screen says so). Supplying a key and `.ppn` would let the detector in `public/js/ambient.js` be swapped for Porcupine.
+- Browsers cannot listen while the page is hidden or the screen is off, so reminders appear when the app is next open; there is no Web Push yet.
+- Crowd escalation counts only people who tapped Report / Me too / Just flag (anonymous per-install ID, rate-limited but spoofable), never overheard speech.
 - No SMS/push updates yet; citizens check by number or via “My complaints”.
 - The app cannot make a city repair roads. It makes the gap visible and measurable.

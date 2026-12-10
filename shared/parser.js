@@ -45,7 +45,7 @@
     {
       category: 'Water leakage',
       keywords: [
-        'paani', 'pani', 'water leak', 'water leakage', 'leakage', 'leak', 'leaking', 'pipe', 'pipeline', 'pipe toot', 'tanki', 'water supply',
+        'paani', 'pani', 'water leak', 'water leakage', 'leakage', 'leak', 'leaking', 'pipe', 'pipeline', 'pipe toot',
         'पानी', 'रिसाव', 'पाइप', 'लीकेज', 'लीक', 'पाईप',
         'પાણી', 'পানি', 'জল', 'தண்ணீர்', 'నీరు', 'ನೀರು', 'ਪਾਣੀ',
       ],
@@ -65,6 +65,62 @@
         'broken road', 'road broken', 'road is broken', 'crack', 'cracks', 'cracked', 'uneven road', 'speed breaker toot', 'footpath toot', 'footpath broken', 'sinkhole',
         'सड़क टूट', 'टूटी सड़क', 'सड़क खराब', 'खराब सड़क', 'दरार', 'दरारें', 'सड़क उखड़', 'फुटपाथ टूट', 'रोड खराब', 'रोड टूट',
         'रस्ता खराब', 'रस्ता तुटला', 'રસ્તો તૂટ', 'রাস্তা ভাঙ্গা', 'சாலை சேதம்', 'రోడ్డు పాడైంది', 'ರಸ್ತೆ ಹಾಳು', 'ਸੜਕ ਟੁੱਟ',
+      ],
+    },
+    {
+      category: 'Footpath / encroachment',
+      keywords: [
+        'encroachment', 'encroached', 'atikraman', 'kabza', 'kabja', 'illegal parking', 'wrong parking', 'parking', 'thela', 'tapri', 'footpath blocked', 'footpath par', 'pavement blocked', 'illegal construction', 'illegal shop',
+        'अतिक्रमण', 'कब्जा', 'कब्ज़ा', 'अवैध पार्किंग', 'पार्किंग', 'ठेला', 'फुटपाथ पर', 'अवैध निर्माण', 'अवैध दुकान',
+      ],
+    },
+    {
+      category: 'Traffic signal / signage',
+      keywords: [
+        'traffic signal', 'signal kharab', 'signal band', 'signal not working', 'traffic light', 'red light not working', 'signboard', 'sign board', 'road sign', 'zebra crossing', 'speed breaker', 'speed bump', 'no signal', 'traffic jam', 'jam lagta',
+        'ट्रैफिक सिग्नल', 'सिग्नल खराब', 'सिग्नल बंद', 'ट्रैफिक लाइट', 'साइन बोर्ड', 'ज़ेबरा क्रॉसिंग', 'स्पीड ब्रेकर', 'जाम',
+      ],
+    },
+    {
+      category: 'Electrical hazard',
+      keywords: [
+        'hanging wire', 'wire latak', 'wires hanging', 'taar latak', 'taar latka', 'bijli ka taar', 'bijli taar', 'khula taar', 'khule taar', 'taar gira', 'taar toota', 'nanga taar', 'bijli ka khula', 'open wire', 'exposed wire', 'live wire', 'sparking', 'spark', 'transformer', 'electric pole', 'bijli ka khamba', 'khamba jhuka', 'khamba gir', 'current lag', 'electric shock', 'short circuit', 'meter box khula',
+        'बिजली का तार', 'तार लटक', 'तार लटका', 'खुला तार', 'ट्रांसफार्मर', 'बिजली का खंभा', 'खंभा झुका', 'करंट', 'चिंगारी', 'शॉर्ट सर्किट',
+      ],
+    },
+    {
+      category: 'Water supply',
+      keywords: [
+        'no water', 'water supply', 'water not coming', 'paani nahi aa', 'pani nahi aa', 'paani nahi aata', 'pani nahi aata', 'paani ki supply', 'pani ki supply', 'dirty water', 'gandha paani', 'gande paani', 'gandha pani', 'contaminated water', 'smelly water', 'tanker', 'nal mein', 'nal me', 'tap', 'borewell', 'low pressure', 'pressure kam',
+        'पानी नहीं आ', 'पानी की सप्लाई', 'गंदा पानी', 'गंदे पानी', 'नल', 'टैंकर', 'बोरवेल', 'दूषित पानी',
+      ],
+    },
+    {
+      category: 'Public toilet',
+      keywords: [
+        'toilet', 'toilets', 'public toilet', 'urinal', 'shauchalaya', 'sulabh', 'washroom', 'toilet band', 'toilet gandi', 'toilet locked',
+        'शौचालय', 'सुलभ', 'टॉयलेट', 'मूत्रालय', 'वॉशरूम',
+      ],
+    },
+    {
+      category: 'Stray animals',
+      keywords: [
+        'stray dog', 'stray dogs', 'stray cattle', 'stray cow', 'stray animals', 'awara', 'aawara', 'avara', 'kutte', 'kutta', 'kuttey', 'gaay', 'gai', 'saand', 'bandar', 'monkey', 'dog bite', 'dead animal', 'dead dog', 'dead cow', 'mara hua jaanwar', 'jaanwar', 'cattle on road', 'cows on road',
+        'आवारा', 'कुत्ते', 'कुत्ता', 'गाय', 'सांड', 'बंदर', 'मरा हुआ जानवर', 'मरा जानवर', 'जानवर', 'मृत पशु',
+      ],
+    },
+    {
+      category: 'Tree / park',
+      keywords: [
+        'fallen tree', 'tree fell', 'tree fallen', 'tree', 'trees', 'ped gir', 'ped', 'pedh', 'branch', 'dali', 'park', 'garden', 'bagicha', 'bench', 'playground', 'tree trimming', 'broken bench',
+        'पेड़', 'पेड़ गिर', 'डाली', 'पार्क', 'बगीचा', 'बेंच', 'खेल का मैदान', 'पेड़ की टहनी',
+      ],
+    },
+    {
+      category: 'Pollution / noise',
+      keywords: [
+        'pollution', 'polluted', 'smoke', 'dhuan', 'dhuaan', 'burning', 'open burning', 'burning garbage', 'kachra jal', 'kachra jala', 'kachra jalaya', 'noise', 'shor', 'loudspeaker', 'loud music', 'dust', 'dhool', 'construction dust', 'bad smell', 'badboo', 'air quality',
+        'प्रदूषण', 'धुआं', 'धुआँ', 'जलाया', 'कचरा जल', 'शोर', 'लाउडस्पीकर', 'धूल', 'बदबू', 'दुर्गंध',
       ],
     },
   ];
@@ -98,6 +154,24 @@
       ],
     },
   ];
+
+  // Keywords safe to act on while merely overhearing background speech ("paani pila do"
+  // or "park mein chalte hain" must never trigger anything). Only used when { strict: true }.
+  const STRONG = new Set([
+    'gaddha', 'gadha', 'gaddhe', 'gadda', 'khadda', 'khaddha', 'pothole', 'potholes', 'गड्ढा', 'गड्ढे', 'गड्डा', 'खड्डा',
+    'manhole', 'man hole', 'open manhole', 'open drain', 'sewer', 'sewage', 'मैनहोल', 'सीवर',
+    'streetlight', 'street light', 'स्ट्रीटलाइट', 'स्ट्रीट लाइट',
+    'kachra', 'garbage', 'कचरा', 'कूड़ा', 'dustbin',
+    'hanging wire', 'wire latak', 'taar latak', 'live wire', 'खुला तार', 'तार लटक',
+    'stray dog', 'stray dogs', 'awara kutte', 'dog bite', 'dead animal', 'आवारा',
+    'fallen tree', 'tree fell', 'ped gir', 'पेड़ गिर',
+    'encroachment', 'atikraman', 'अतिक्रमण',
+    'traffic signal', 'signal kharab', 'signal band', 'सिग्नल खराब', 'सिग्नल बंद',
+    'sadak toot', 'tooti sadak', 'road damage', 'sadak kharab', 'सड़क टूट', 'टूटी सड़क', 'सड़क खराब',
+    'water leak', 'water leakage', 'pipe toot', 'paani nahi aa', 'pani nahi aa', 'पानी नहीं आ', 'गंदा पानी',
+    'public toilet', 'shauchalaya', 'शौचालय',
+    'open burning', 'burning garbage', 'kachra jala', 'कचरा जल',
+  ]);
 
   const CATEGORIES = CATEGORY_RULES.map((rule) => rule.category).concat('Other');
   const SEVERITIES = ['Low', 'Normal', 'High', 'Urgent'];
@@ -188,12 +262,13 @@
   }
 
   /** Category with most distinct keyword hits wins; ties go to rule order. */
-  function detectCategory(tokens) {
+  function detectCategory(tokens, strict = false) {
     let best = null;
     let bestScore = 0;
     for (const rule of CATEGORY_RULES) {
       let score = 0;
       for (const keyword of rule.keywords) {
+        if (strict && !STRONG.has(keyword)) continue;
         if (findKeyword(tokens, keyword) !== -1) score += compile(keyword).tokens.length;
       }
       if (score > bestScore) { best = rule.category; bestScore = score; }
@@ -273,7 +348,7 @@
    * @returns {{category: string, severity: string, landmark: string, description: string,
    *            categoryFound: boolean, severityFound: boolean, landmarkFound: boolean}}
    */
-  function parseComplaint(text) {
+  function parseComplaint(text, { strict = false } = {}) {
     const description = String(text || '')
       .trim()
       .replace(/\s+/g, ' ')
@@ -281,13 +356,15 @@
       .slice(0, 500);
     const tokens = tokenize(description).map(normalizeToken);
 
-    const category = detectCategory(tokens);
+    const category = detectCategory(tokens, strict);
     const severity = scoreRules(SEVERITY_RULES, tokens, 'severity');
     const landmark = findLandmark(description);
+    // Live wires and open manholes hurt people: never file them below High.
+    const floor = category === 'Electrical hazard' && (!severity || severity === 'Low' || severity === 'Normal') ? 'High' : null;
 
     return {
       category: category || 'Other',
-      severity: severity || 'Normal',
+      severity: floor || severity || 'Normal',
       landmark,
       description,
       categoryFound: Boolean(category),

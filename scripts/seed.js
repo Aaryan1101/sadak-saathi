@@ -41,11 +41,21 @@ const descriptions = {
   'Water leakage': ['Paani ki pipe leak ho rahi hai, sadak par paani bhar gaya'],
   Garbage: ['Kachra do hafte se utha nahi hai'],
   'Drain / manhole': ['Manhole ka dhakkan khula hai, school ke bachche yahan se jaate hain'],
+  'Footpath / encroachment': ['Footpath par dukaan ka kabza hai, paidal chalne ki jagah nahi'],
+  'Traffic signal / signage': ['Chauraha ka traffic signal band hai'],
+  'Electrical hazard': ['Bijli ka khula taar latak raha hai'],
+  'Water supply': ['Teen din se nal mein paani nahi aa raha'],
+  'Public toilet': ['Public toilet bahut gandi hai, paani nahi hai'],
+  'Stray animals': ['Awara kutte bachchon ke peeche padte hain'],
+  'Tree / park': ['Ped ki badi daal gir gayi hai sadak par'],
+  'Pollution / noise': ['Raat bhar tez shor aur dhuan hota hai'],
 };
 const mix = [
   ['Pothole', 'High'], ['Pothole', 'Urgent'], ['Pothole', 'Normal'], ['Pothole', 'High'], ['Pothole', 'Low'],
   ['Road damage', 'Normal'], ['Road damage', 'High'], ['Streetlight', 'Normal'], ['Streetlight', 'High'],
   ['Water leakage', 'Normal'], ['Garbage', 'Low'], ['Drain / manhole', 'Urgent'],
+  ['Footpath / encroachment', 'Normal'], ['Traffic signal / signage', 'High'], ['Electrical hazard', 'Urgent'], ['Water supply', 'Normal'],
+  ['Public toilet', 'Low'], ['Stray animals', 'High'], ['Tree / park', 'Normal'], ['Pollution / noise', 'Low'],
 ];
 const languages = ['hi-IN', 'hi-IN', 'hi-IN', 'en-IN', 'en-IN', 'mr-IN', 'ta-IN', 'bn-IN'];
 
