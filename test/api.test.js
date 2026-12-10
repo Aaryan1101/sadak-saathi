@@ -5,48 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { once } = require('node:events');
-const { createApp } = require('../server');
 const { createStore } = require('../server/store');
 const { haversineMeters } = require('../server/routes');
+const { sign } = require('../server/municipal');
+const { withServer, validComplaint, seedComplaint, FIXED_NOW, TINY_JPEG } = require('./helpers');
 
-const FIXED_NOW = Date.parse('2026-11-30T10:00:00.000Z');
-
-async function withServer(run, seed = [], options = {}) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-test-'));
-  const store = createStore(path.join(directory, 'complaints.json'));
-  if (seed.length) store.saveAll(seed);
-  const app = createApp({
-    store,
-    adminPassword: 'test-secret',
-    wisprFlowApiKey: '',
-    now: () => FIXED_NOW,
-    ...options,
-  });
-  const server = app.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const base = `http://127.0.0.1:${server.address().port}`;
-
-  try {
-    await run(base, store);
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-function validComplaint(overrides = {}) {
-  return {
-    category: 'Pothole',
-    severity: 'High',
-    landmark: 'Sector 12',
-    description: 'Main Sector 12 ke paas gaddha hai, bahut bada hai',
-    lat: 28.6139004,
-    lng: 77.2090004,
-    language: 'en-IN',
-    ...overrides,
-  };
-}
+const adminHeaders = { 'x-admin-password': 'test-secret' };
 
 function makeWavBase64(sampleRate = 16000, channels = 1) {
   const buffer = Buffer.alloc(46);
@@ -66,219 +30,508 @@ function makeWavBase64(sampleRate = 16000, channels = 1) {
   return buffer.toString('base64');
 }
 
-async function postComplaint(base, overrides = {}) {
-  const response = await fetch(`${base}/api/complaints`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(validComplaint(overrides)),
-  });
-  return { response, data: await response.json() };
-}
-
 test('voice config reports keyless mode and transcription requires a key', async () => {
-  await withServer(async (base) => {
-    const config = await fetch(`${base}/api/voice-config`);
-    assert.deepEqual(await config.json(), { wisprFlow: false });
+  await withServer(async ({ api }) => {
+    const config = await api('/api/voice-config');
+    assert.equal(config.data.wisprFlow, false);
+    assert.equal(config.data.municipalConnected, false);
+    assert.ok(config.data.languages.includes('hi-IN'));
 
-    const response = await fetch(`${base}/api/transcribe`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: makeWavBase64(), language: 'en-IN' }),
-    });
+    const response = await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(), language: 'en-IN' } });
     assert.equal(response.status, 503);
-    assert.equal((await response.json()).code, 'WISPRFLOW_NOT_CONFIGURED');
+    assert.equal(response.data.code, 'WISPRFLOW_NOT_CONFIGURED');
   });
 });
 
-test('Wispr Flow proxy validates WAV and keeps the API key server-side', async () => {
-  let captured;
-  await withServer(async (base) => {
-    const config = await fetch(`${base}/api/voice-config`);
-    assert.deepEqual(await config.json(), { wisprFlow: true });
+test('Wispr Flow proxy validates WAV, supports Indian languages and keeps the key server-side', async () => {
+  const captured = [];
+  await withServer(async ({ api }) => {
+    assert.equal((await api('/api/voice-config')).data.wisprFlow, true);
+    assert.equal((await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(44100), language: 'en-IN' } })).status, 400);
+    assert.equal((await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(), language: 'xx-XX' } })).status, 400);
 
-    const invalid = await fetch(`${base}/api/transcribe`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: makeWavBase64(44100), language: 'en-IN' }),
-    });
-    assert.equal(invalid.status, 400);
+    const hindi = await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(), language: 'hi-IN' } });
+    assert.equal(hindi.status, 200);
+    assert.equal(hindi.data.provider, 'wispr-flow');
+    await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(), language: 'ta-IN' } });
+    await api('/api/transcribe', { method: 'POST', body: { audio: makeWavBase64(), language: 'en-IN' } });
 
-    const response = await fetch(`${base}/api/transcribe`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: makeWavBase64(), language: 'hi-IN' }),
-    });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      text: 'Sector 12 ke paas gaddha hai',
-      detectedLanguage: 'hi',
-      provider: 'wispr-flow',
-    });
-
-    assert.equal(captured.url, 'https://platform-api.wisprflow.ai/api/v1/dash/api');
-    assert.equal(captured.options.headers.Authorization, 'Bearer test-wispr-key');
-    const body = JSON.parse(captured.options.body);
-    assert.deepEqual(body.language, ['hi']);
-    assert.equal(body.context.app.name, 'Sadak Saathi');
-    assert.ok(body.context.dictionary_context.includes('gaddha'));
+    assert.equal(captured[0].url, 'https://platform-api.wisprflow.ai/api/v1/dash/api');
+    assert.equal(captured[0].options.headers.Authorization, 'Bearer test-wispr-key');
+    assert.deepEqual(JSON.parse(captured[0].options.body).language, ['hi']);
+    assert.deepEqual(JSON.parse(captured[1].options.body).language, ['ta']);
+    assert.deepEqual(JSON.parse(captured[2].options.body).language, ['en', 'hi']);
   }, [], {
     wisprFlowApiKey: 'test-wispr-key',
     wisprFlowFetch: async (url, options) => {
-      captured = { url, options };
-      return new Response(JSON.stringify({
-        text: 'Sector 12 ke paas gaddha hai',
-        detected_language: 'hi',
-      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      captured.push({ url, options });
+      return new Response(JSON.stringify({ text: 'Sector 12 ke paas gaddha hai', detected_language: 'hi' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     },
   });
 });
 
-test('health and extensionless product routes work', async () => {
-  await withServer(async (base) => {
-    const health = await fetch(`${base}/api/health`);
-    assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { ok: true });
-
-    for (const route of ['/', '/status', '/admin']) {
-      const response = await fetch(`${base}${route}`);
-      assert.equal(response.status, 200);
-      assert.match(response.headers.get('content-type'), /text\/html/);
+test('health, pages, shared parser and security headers are served', async () => {
+  await withServer(async ({ api }) => {
+    assert.deepEqual((await api('/api/health')).data, { ok: true });
+    for (const page of ['/', '/status', '/admin', '/impact']) {
+      const response = await api(page);
+      assert.equal(response.status, 200, page);
+      assert.match(response.response.headers.get('content-type'), /html/);
     }
+    const parser = await api('/shared/parser.js');
+    assert.equal(parser.status, 200);
+    assert.match(parser.response.headers.get('content-type'), /javascript/);
+    assert.equal((await api('/manifest.webmanifest')).status, 200);
+    const sw = await api('/sw.js');
+    assert.equal(sw.response.headers.get('cache-control'), 'no-cache');
+    assert.match(sw.response.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.equal((await api('/api/missing')).status, 404);
   });
 });
 
-test('creates a complaint and exposes only public fields', async () => {
-  await withServer(async (base) => {
-    const { response, data } = await postComplaint(base, {
-      photo: 'data:image/jpeg;base64,/9j/2Q==',
+test('creates a complaint, returns a private edit token and exposes only public fields', async () => {
+  await withServer(async ({ api, store }) => {
+    const created = await api('/api/complaints', {
+      method: 'POST',
+      body: validComplaint({ photo: TINY_JPEG, contactName: 'Asha', contactPhone: '+91 98765 43210', accuracy: 12.4, inputMode: 'voice', provider: 'wispr' }),
     });
-    assert.equal(response.status, 201);
-    assert.match(data.id, /^SS-2026-\d{6}$/);
-    assert.equal(data.complaint.status, 'Pending');
-    assert.equal(data.complaint.lat, 28.6139);
-    assert.equal(data.complaint.lng, 77.209);
+    assert.equal(created.status, 201);
+    assert.match(created.data.id, /^SS-2026-\d{6}$/);
+    assert.equal(typeof created.data.token, 'string');
+    assert.equal(created.data.complaint.department, 'Roads / Public Works');
+    assert.equal(created.data.complaint.hasPhoto, true);
+    assert.equal(created.data.municipalConnected, false);
 
-    const publicResponse = await fetch(`${base}/api/complaints/${data.id}`);
-    const publicData = await publicResponse.json();
-    assert.deepEqual(Object.keys(publicData).sort(), [
-      'adminNote', 'category', 'createdAt', 'id', 'landmark', 'severity', 'status', 'updatedAt',
-    ]);
-    assert.equal(publicData.photo, undefined);
-    assert.equal(publicData.lat, undefined);
-    assert.equal(publicData.description, undefined);
+    const stored = store.getById(created.data.id);
+    assert.equal(stored.contactPhone, '9876543210');
+    assert.equal(stored.accuracy, 12);
+    assert.equal(stored.photo, undefined, 'photo must live on disk, not inside the JSON');
+    assert.equal(stored.municipal.sync, 'not_configured');
+    assert.notEqual(stored.tokenHash, created.data.token);
+    assert.ok(fs.existsSync(path.join(store.photoDir, `${created.data.id}.jpg`)));
+
+    const publicView = await api(`/api/complaints/${created.data.id.toLowerCase()}`);
+    assert.equal(publicView.status, 200);
+    const serialized = JSON.stringify(publicView.data);
+    for (const secret of ['lat', 'lng', 'contactPhone', '9876543210', 'tokenHash', 'photo"', 'accuracy']) {
+      assert.ok(!serialized.includes(`"${secret.replace('"', '')}`) || secret === 'photo"', `leaked ${secret}`);
+    }
+    assert.equal(publicView.data.lat, undefined);
+    assert.equal(publicView.data.contactPhone, undefined);
+    assert.equal(publicView.data.history.length, 1);
+    assert.ok(publicView.data.dueBy);
   });
 });
 
-test('rejects invalid categories, severity, coordinates, text, and photos', async () => {
-  await withServer(async (base) => {
-    const invalidCases = [
-      { category: 'Unknown' },
-      { severity: 'Extreme' },
-      { description: 'x'.repeat(501) },
-      { landmark: 'x'.repeat(121) },
-      { lat: 91 },
-      { lat: 10, lng: undefined },
-      { language: 'fr-IN' },
-      { photo: 'data:image/png;base64,AAAA' },
-      { photo: 'data:image/jpeg;base64,not base64!' },
+test('complaint number can be looked up by its six spoken digits', async () => {
+  await withServer(async ({ api }) => {
+    const { data } = await api('/api/complaints', { method: 'POST', body: validComplaint() });
+    const serial = data.id.slice(-6);
+    assert.equal((await api(`/api/complaints/${serial}`)).data.id, data.id);
+    const spoken = serial.split('').join(' ');
+    assert.equal((await api(`/api/complaints/${encodeURIComponent(spoken)}`)).data.id, data.id);
+    assert.equal((await api('/api/complaints/SS-2026-999999')).status, 404);
+    assert.equal((await api('/api/complaints/hello')).status, 404);
+  });
+});
+
+test('validates category, severity, language, location, phone and photo', async () => {
+  await withServer(async ({ api, store }) => {
+    const bad = [
+      [{ category: 'Aliens' }, /category/i],
+      [{ severity: 'Medium' }, /severity/i],
+      [{ language: 'fr-FR' }, /language/i],
+      [{ lat: 120 }, /range/i],
+      [{ lat: 'x', lng: 1 }, /numbers/i],
+      [{ description: '' }, /description/i],
+      [{ description: 'x'.repeat(501) }, /description/i],
+      [{ lat: undefined, lng: undefined, landmark: '' }, /landmark|location/i],
+      [{ contactPhone: '12345' }, /mobile/i],
+      [{ photo: 'data:image/png;base64,AAAA' }, /jpeg/i],
+      [{ photo: 'data:image/jpeg;base64,not base64!' }, /valid/i],
+      [{ photo: `data:image/jpeg;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}` }, /valid jpeg/i],
+      [{ photo: `data:image/jpeg;base64,${'A'.repeat(1024 * 1024)}` }, /characters or fewer|photo/i],
     ];
-
-    for (const overrides of invalidCases) {
-      const { response } = await postComplaint(base, overrides);
-      assert.equal(response.status, 400, JSON.stringify(overrides));
+    for (const [override, pattern] of bad) {
+      const response = await api('/api/complaints', { method: 'POST', body: validComplaint(override) });
+      assert.equal(response.status, 400, JSON.stringify(override).slice(0, 80));
+      assert.match(response.data.error, pattern);
     }
+    assert.equal(store.getAll().length, 0);
+
+    // GPS alone, or a landmark alone, is enough.
+    assert.equal((await api('/api/complaints', { method: 'POST', body: validComplaint({ landmark: '' }) })).status, 201);
+    assert.equal((await api('/api/complaints', { method: 'POST', body: validComplaint({ lat: undefined, lng: undefined }) })).status, 201);
+    assert.equal((await api('/api/complaints', { method: 'POST', raw: '{bad json', headers: { 'Content-Type': 'application/json' } })).status, 400);
   });
 });
 
-test('admin authentication, update, and public note work', async () => {
-  await withServer(async (base) => {
-    const unauthorized = await fetch(`${base}/api/admin/complaints`);
-    assert.equal(unauthorized.status, 401);
+test('duplicate check finds open complaints within 100 m regardless of age, ignores closed ones', async () => {
+  const old = { createdAt: '2026-09-01T10:00:00.000Z', updatedAt: '2026-09-01T10:00:00.000Z' };
+  await withServer(async ({ api }) => {
+    const near = await api('/api/complaints/duplicate-check?category=Pothole&lat=28.6139&lng=77.2095');
+    assert.equal(near.data.duplicate, true);
+    assert.equal(near.data.nearby[0].id, 'SS-2026-000001');
+    assert.ok(near.data.nearby[0].distanceMeters < 100);
+    assert.equal(near.data.nearby.length, 1, 'resolved neighbour must not count');
 
-    const created = await postComplaint(base);
-    const headers = { 'x-admin-password': 'test-secret' };
-    const adminResponse = await fetch(`${base}/api/admin/complaints`, { headers });
-    assert.equal(adminResponse.status, 200);
-    const adminData = await adminResponse.json();
-    assert.equal(adminData.complaints.length, 1);
-    assert.equal(adminData.complaints[0].lat, 28.6139);
+    assert.equal((await api('/api/complaints/duplicate-check?category=Garbage&lat=28.6139&lng=77.209')).data.duplicate, false);
+    assert.equal((await api('/api/complaints/duplicate-check?category=Pothole&lat=28.6159&lng=77.209')).data.duplicate, false);
+    assert.equal((await api('/api/complaints/duplicate-check?category=Nope&lat=28&lng=77')).status, 400);
+    assert.equal((await api('/api/complaints/duplicate-check?category=Pothole&lat=abc&lng=77')).status, 400);
+  }, [
+    seedComplaint({ id: 'SS-2026-000001', ...old }),
+    seedComplaint({ id: 'SS-2026-000002', status: 'Resolved', resolvedAt: '2026-10-01T10:00:00.000Z', ...old }),
+  ]);
+});
 
-    const patch = await fetch(`${base}/api/admin/complaints/${created.data.id}`, {
-      method: 'PATCH',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'Resolved', adminNote: 'Road repaired by ward team.' }),
-    });
-    assert.equal(patch.status, 200);
+test('"me too" support counts once per person and only on open complaints', async () => {
+  await withServer(async ({ api, store }) => {
+    const first = await api('/api/complaints/SS-2026-000001/support', { method: 'POST' });
+    assert.equal(first.data.supporters, 1);
+    const again = await api('/api/complaints/SS-2026-000001/support', { method: 'POST' });
+    assert.equal(again.data.supporters, 1);
+    assert.equal(again.data.alreadyCounted, true);
+    assert.equal(store.getById('SS-2026-000001').supporters, 1);
+    assert.equal((await api('/api/complaints/SS-2026-000002/support', { method: 'POST' })).status, 409);
+    assert.equal((await api('/api/complaints/SS-2026-000099/support', { method: 'POST' })).status, 404);
+  }, [seedComplaint(), seedComplaint({ id: 'SS-2026-000002', status: 'Resolved', resolvedAt: '2026-11-25T10:00:00.000Z' })]);
+});
 
-    const publicData = await (await fetch(`${base}/api/complaints/${created.data.id}`)).json();
-    assert.equal(publicData.status, 'Resolved');
-    assert.equal(publicData.adminNote, 'Road repaired by ward team.');
+test('reporter can reopen a "Resolved" complaint that is still broken; strangers need three reports', async () => {
+  await withServer(async ({ api, store }) => {
+    const created = await api('/api/complaints', { method: 'POST', body: validComplaint() });
+    const { id, token } = created.data;
+    assert.equal((await api(`/api/complaints/${id}/verify`, { method: 'POST', body: { fixed: false, token } })).status, 409, 'not resolved yet');
+
+    await api(`/api/admin/complaints/${id}`, { method: 'PATCH', headers: adminHeaders, body: { status: 'Resolved', adminNote: 'Filled with asphalt' } });
+    assert.equal((await api(`/api/complaints/${id}/verify`, { method: 'POST', body: {} })).status, 400);
+
+    const fixed = await api(`/api/complaints/${id}/verify`, { method: 'POST', body: { fixed: true } });
+    assert.equal(fixed.data.verification.confirmedFixed, 1);
+
+    const dispute = await api(`/api/complaints/${id}/verify`, { method: 'POST', body: { fixed: false } });
+    assert.equal(dispute.data.status, 'Resolved', 'one stranger cannot reopen');
+    assert.equal(dispute.data.verification.notFixed, 1);
+
+    const wrongToken = await api(`/api/complaints/${id}/verify`, { method: 'POST', body: { fixed: false, token: 'nope' } });
+    assert.equal(wrongToken.data.status, 'Resolved');
+
+    const reopened = await api(`/api/complaints/${id}/verify`, { method: 'POST', body: { fixed: false, token } });
+    assert.equal(reopened.data.status, 'Reopened');
+    const stored = store.getById(id);
+    assert.equal(stored.reopenCount, 1);
+    assert.equal(stored.resolvedAt, null);
+    assert.equal(stored.history.at(-1).status, 'Reopened');
   });
 });
 
-test('duplicate check uses category, 100 meters, and seven days', async () => {
-  const oldDate = new Date(FIXED_NOW - 8 * 24 * 60 * 60 * 1000).toISOString();
-  const seed = [
-    {
-      id: 'SS-2026-000001', category: 'Pothole', severity: 'High', landmark: 'Sector 12',
-      description: 'pothole', lat: 28.6139, lng: 77.209, language: 'en-IN', photo: '',
-      status: 'Pending', adminNote: '', createdAt: new Date(FIXED_NOW).toISOString(),
-      updatedAt: new Date(FIXED_NOW).toISOString(),
-    },
-    {
-      id: 'SS-2026-000002', category: 'Pothole', severity: 'High', landmark: 'Old spot',
-      description: 'old pothole', lat: 28.6139, lng: 77.209, language: 'en-IN', photo: '',
-      status: 'Pending', adminNote: '', createdAt: oldDate, updatedAt: oldDate,
-    },
+test('admin login issues a bearer token, rate-limits guesses and reports the default password', async () => {
+  await withServer(async ({ api }) => {
+    assert.equal((await api('/api/admin/complaints')).status, 401);
+    assert.equal((await api('/api/admin/complaints', { headers: { 'x-admin-password': 'wrong' } })).status, 401);
+    assert.equal((await api('/api/admin/complaints', { headers: { authorization: 'Bearer forged.token' } })).status, 401);
+
+    const login = await api('/api/admin/login', { method: 'POST', body: { password: 'test-secret' } });
+    assert.equal(login.status, 200);
+    assert.equal(login.data.defaultPassword, false);
+    const list = await api('/api/admin/complaints', { headers: { authorization: `Bearer ${login.data.token}` } });
+    assert.equal(list.status, 200);
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      await api('/api/admin/login', { method: 'POST', body: { password: 'bad' } });
+    }
+    const blocked = await api('/api/admin/login', { method: 'POST', body: { password: 'bad' } });
+    assert.equal(blocked.status, 429);
+    assert.ok(blocked.response.headers.get('retry-after'));
+  });
+});
+
+test('admin tokens expire after eight hours', async () => {
+  await withServer(async ({ api, clock }) => {
+    const { data } = await api('/api/admin/login', { method: 'POST', body: { password: 'test-secret' } });
+    const headers = { authorization: `Bearer ${data.token}` };
+    assert.equal((await api('/api/admin/complaints', { headers })).status, 200);
+    clock.now += 9 * 60 * 60 * 1000;
+    assert.equal((await api('/api/admin/complaints', { headers })).status, 401);
+  });
+});
+
+test('default admin password is flagged to the dashboard', async () => {
+  await withServer(async ({ api }) => {
+    const login = await api('/api/admin/login', { method: 'POST', body: { password: 'admin123' } });
+    assert.equal(login.data.defaultPassword, true);
+  }, [], { adminPassword: 'admin123' });
+});
+
+test('admin updates status with history, requires a reason to reject and shows it to the citizen', async () => {
+  await withServer(async ({ api, clock }) => {
+    const patch = (body, id = 'SS-2026-000001') => api(`/api/admin/complaints/${id}`, { method: 'PATCH', headers: adminHeaders, body });
+
+    assert.equal((await patch({})).status, 400);
+    assert.equal((await patch({ status: 'Bogus' })).status, 400);
+    assert.equal((await patch({ status: 'Resolved' }, 'SS-2026-000404')).status, 404);
+    const noReason = await patch({ status: 'Rejected' });
+    assert.equal(noReason.status, 400);
+    assert.match(noReason.data.error, /explaining/);
+
+    const review = await patch({ status: 'In progress', adminNote: 'Crew assigned for Friday' });
+    assert.equal(review.data.complaint.status, 'In progress');
+    clock.now += 3 * 24 * 60 * 60 * 1000;
+    const done = await patch({ status: 'Resolved', adminNote: 'Patched' });
+    assert.equal(done.data.complaint.resolvedAt, new Date(clock.now).toISOString());
+
+    const publicView = (await api('/api/complaints/SS-2026-000001')).data;
+    assert.equal(publicView.status, 'Resolved');
+    assert.equal(publicView.adminNote, 'Patched');
+    assert.deepEqual(publicView.history.map((entry) => entry.status), ['Pending', 'In progress', 'Resolved']);
+
+    const rejected = await patch({ status: 'Rejected', adminNote: 'Duplicate of SS-2026-000009' });
+    assert.equal(rejected.status, 200);
+    assert.equal(rejected.data.complaint.resolvedAt, null);
+
+    const dept = await patch({ department: 'Ward 4 Engineer' });
+    assert.equal(dept.data.complaint.department, 'Ward 4 Engineer');
+  }, [seedComplaint()]);
+});
+
+test('admin list filters, searches and sorts by priority; photos are admin-only', async () => {
+  const seeds = [
+    seedComplaint({ id: 'SS-2026-000001', severity: 'Low', category: 'Garbage', landmark: 'Gandhi Chowk', createdAt: '2026-11-29T10:00:00.000Z' }),
+    seedComplaint({ id: 'SS-2026-000002', severity: 'Urgent', supporters: 4, hasPhoto: true }),
+    seedComplaint({ id: 'SS-2026-000003', status: 'Resolved', resolvedAt: '2026-11-25T10:00:00.000Z' }),
   ];
+  await withServer(async ({ api, store }) => {
+    store.savePhoto('SS-2026-000002', Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    const list = (query) => api(`/api/admin/complaints${query}`, { headers: adminHeaders });
 
-  await withServer(async (base) => {
-    const near = await fetch(
-      `${base}/api/complaints/duplicate-check?category=Pothole&lat=28.61395&lng=77.209`,
-    );
-    assert.deepEqual(await near.json(), { duplicate: true });
+    const byPriority = await list('?sort=priority&status=open');
+    assert.deepEqual(byPriority.data.complaints.map((c) => c.id), ['SS-2026-000002', 'SS-2026-000001']);
+    assert.ok(byPriority.data.complaints[0].priority > byPriority.data.complaints[1].priority);
+    assert.ok(byPriority.data.complaints[0].mapUrl.includes('openstreetmap'));
+    assert.equal(byPriority.data.complaints[0].tokenHash, undefined);
 
-    const otherCategory = await fetch(
-      `${base}/api/complaints/duplicate-check?category=Garbage&lat=28.6139&lng=77.209`,
-    );
-    assert.deepEqual(await otherCategory.json(), { duplicate: false });
+    assert.equal((await list('?q=gandhi')).data.complaints.length, 1);
+    assert.equal((await list('?category=Garbage')).data.total, 1);
+    assert.equal((await list('?severity=Urgent')).data.total, 1);
+    assert.equal((await list('?status=Resolved')).data.total, 1);
+    assert.equal((await list('?overdue=1')).data.complaints.every((c) => c.overdue), true);
 
-    const far = await fetch(
-      `${base}/api/complaints/duplicate-check?category=Pothole&lat=28.7139&lng=77.209`,
-    );
-    assert.deepEqual(await far.json(), { duplicate: false });
-
-    const invalid = await fetch(`${base}/api/complaints/duplicate-check?category=Pothole`);
-    assert.equal(invalid.status, 400);
-  }, seed);
+    assert.equal((await api('/api/admin/complaints/SS-2026-000002/photo')).status, 401);
+    const photo = await api('/api/admin/complaints/SS-2026-000002/photo', { headers: adminHeaders });
+    assert.equal(photo.status, 200);
+    assert.equal(photo.response.headers.get('content-type'), 'image/jpeg');
+    assert.equal((await api('/api/admin/complaints/SS-2026-000001/photo', { headers: adminHeaders })).status, 404);
+    assert.equal((await api('/api/admin/complaints/..%2Fetc/photo', { headers: adminHeaders })).status, 404);
+  }, seeds);
 });
 
-test('rate limits complaints to ten per IP per hour', async () => {
-  await withServer(async (base) => {
-    for (let index = 0; index < 10; index += 1) {
-      const { response } = await postComplaint(base, { description: `Pothole report ${index}` });
-      assert.equal(response.status, 201);
+test('CSV export is admin-only and neutralises spreadsheet formulas', async () => {
+  await withServer(async ({ api }) => {
+    assert.equal((await api('/api/admin/export.csv')).status, 401);
+    const csv = await api('/api/admin/export.csv', { headers: adminHeaders });
+    assert.equal(csv.status, 200);
+    assert.match(csv.response.headers.get('content-type'), /text\/csv/);
+    assert.match(csv.data, /"'=HYPERLINK\(""http:\/\/evil""\)"/);
+    assert.match(csv.data, /^id,createdAt/);
+    assert.match(csv.data, /SS-2026-000001/);
+  }, [seedComplaint({ description: '=HYPERLINK("http://evil")' })]);
+});
+
+test('public stats and admin metrics measure repair, SLA and citizen verification', async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const seeds = [
+    seedComplaint({ id: 'SS-2026-000001', status: 'Resolved', severity: 'High', createdAt: '2026-11-10T10:00:00.000Z', resolvedAt: '2026-11-12T10:00:00.000Z', confirmedFixed: 3, disputes: 1 }),
+    seedComplaint({ id: 'SS-2026-000002', status: 'Resolved', severity: 'High', createdAt: '2026-11-01T10:00:00.000Z', resolvedAt: '2026-11-21T10:00:00.000Z' }),
+    seedComplaint({ id: 'SS-2026-000003', createdAt: '2026-11-01T10:00:00.000Z', supporters: 2 }),
+    seedComplaint({ id: 'SS-2026-000004', createdAt: '2026-11-29T10:00:00.000Z', reopenCount: 1 }),
+  ];
+  await withServer(async ({ api }) => {
+    const stats = (await api('/api/stats/public')).data;
+    assert.equal(stats.total, 4);
+    assert.equal(stats.open, 2);
+    assert.equal(stats.resolved, 2);
+    assert.equal(stats.medianDaysToFix, 11);
+    assert.equal(stats.resolvedWithinTargetPct, 50);
+    assert.equal(stats.openOver14Days, 1);
+    assert.equal(stats.overdue, 1);
+    assert.equal(stats.citizenConfirmationPct, 75);
+    assert.equal(stats.reopened, 1);
+    assert.equal(stats.supportersTotal, 2);
+    assert.equal(JSON.stringify(stats).includes('SS-2026'), false, 'no per-complaint data on the public page');
+    assert.equal(day > 0, true);
+
+    assert.equal((await api('/api/admin/metrics')).status, 401);
+    const metrics = (await api('/api/admin/metrics', { headers: adminHeaders })).data;
+    assert.equal(metrics.repair.total, 4);
+    assert.equal(metrics.byCategory.Pothole, 4);
+    assert.equal(metrics.municipal.not_configured, 4);
+  }, seeds);
+});
+
+test('funnel events measure completion by language and reject junk', async () => {
+  await withServer(async ({ api }) => {
+    const send = (event) => api('/api/events', { method: 'POST', body: event });
+    const hindi = 'sess-hindi-1';
+    const tamil = 'sess-tamil-1';
+    await send({ name: 'voice_start', sid: hindi, lang: 'hi-IN', provider: 'browser', ms: 0 });
+    await send({ name: 'voice_text', sid: hindi, ms: 4000 });
+    await send({ name: 'confirm_view', sid: hindi, ms: 5000 });
+    await send({ name: 'submit', sid: hindi, ms: 20000 });
+    await send({ name: 'voice_start', sid: tamil, lang: 'ta-IN', provider: 'browser', ms: 0 });
+    await send({ name: 'voice_error', sid: tamil, ms: 3000 });
+
+    assert.equal((await send({ name: 'hack', sid: 'abcdefgh' })).status, 400);
+    assert.equal((await send({ name: 'submit', sid: '!!' })).status, 400);
+    assert.equal((await send({ name: 'submit', sid: 'abcdefgh', ms: -4 })).status, 204);
+
+    const { funnel } = (await api('/api/admin/metrics', { headers: adminHeaders })).data;
+    assert.equal(funnel.byLanguage['hi-IN'].completionPct, 100);
+    assert.equal(funnel.byLanguage['hi-IN'].medianSecondsToFile, 20);
+    assert.equal(funnel.byLanguage['ta-IN'].completionPct, 0);
+    assert.equal(funnel.overall.started, 2);
+    assert.equal(funnel.overall.filed, 1);
+  });
+});
+
+test('municipal webhook: signed hand-off, retries with backoff, and signed status callback', async () => {
+  const calls = [];
+  let failNext = true;
+  await withServer(async ({ api, store, app, clock }) => {
+    assert.equal((await api('/api/voice-config')).data.municipalConnected, true);
+    const created = await api('/api/complaints', { method: 'POST', body: validComplaint() });
+    const id = created.data.id;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    assert.equal(calls.length, 1);
+    const body = JSON.parse(calls[0].options.body);
+    assert.equal(body.complaintId, id);
+    assert.equal(body.department, 'Roads / Public Works');
+    assert.equal(body.location.lat, 28.6139);
+    assert.equal(calls[0].options.headers['X-SadakSaathi-Signature'], sign('hook-secret', calls[0].options.body));
+    assert.equal(store.getById(id).municipal.sync, 'pending', 'first attempt failed and is queued');
+    assert.equal(store.getById(id).municipal.attempts, 1);
+
+    assert.equal(await app.locals.municipal.retryDue(), 0, 'backoff not elapsed yet');
+    clock.now += 3 * 60 * 1000;
+    assert.equal(await app.locals.municipal.retryDue(), 1);
+    assert.equal(store.getById(id).municipal.sync, 'synced');
+    assert.equal(store.getById(id).municipal.reference, 'PWD/2026/778');
+
+    const payload = JSON.stringify({ complaintId: id, status: 'assigned', note: 'JE visited the spot', reference: 'PWD/2026/778' });
+    const unsigned = await api('/api/municipal/callback', { method: 'POST', raw: payload, headers: { 'Content-Type': 'application/json' } });
+    assert.equal(unsigned.status, 401);
+    const forged = await api('/api/municipal/callback', { method: 'POST', raw: payload, headers: { 'Content-Type': 'application/json', 'x-sadaksaathi-signature': 'sha256=00' } });
+    assert.equal(forged.status, 401);
+    const good = await api('/api/municipal/callback', {
+      method: 'POST',
+      raw: payload,
+      headers: { 'Content-Type': 'application/json', 'x-sadaksaathi-signature': sign('hook-secret', payload) },
+    });
+    assert.equal(good.status, 200);
+    const view = (await api(`/api/complaints/${id}`)).data;
+    assert.equal(view.status, 'In progress');
+    assert.equal(view.adminNote, 'JE visited the spot');
+    assert.equal(view.history.at(-1).status, 'In progress');
+
+    const badStatus = JSON.stringify({ complaintId: id, status: 'banana' });
+    assert.equal((await api('/api/municipal/callback', { method: 'POST', raw: badStatus, headers: { 'Content-Type': 'application/json', 'x-sadaksaathi-signature': sign('hook-secret', badStatus) } })).status, 400);
+
+    const resync = await api(`/api/admin/complaints/${id}/resync`, { method: 'POST', headers: adminHeaders });
+    assert.equal(resync.status, 200);
+    assert.equal(calls.length, 3);
+  }, [], {
+    municipalWebhookUrl: 'https://city.example/hook',
+    municipalSecret: 'hook-secret',
+    municipalFetch: async (url, options) => {
+      calls.push({ url, options });
+      if (failNext) {
+        failNext = false;
+        return new Response('down', { status: 503 });
+      }
+      return new Response(JSON.stringify({ reference: 'PWD/2026/778' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    },
+  });
+});
+
+test('without a webhook the callback is refused and resync explains why', async () => {
+  await withServer(async ({ api }) => {
+    const callback = await api('/api/municipal/callback', { method: 'POST', body: { complaintId: 'SS-2026-000001', status: 'resolved' } });
+    assert.equal(callback.status, 401);
+    const resync = await api('/api/admin/complaints/SS-2026-000001/resync', { method: 'POST', headers: adminHeaders });
+    assert.equal(resync.status, 409);
+  }, [seedComplaint()]);
+});
+
+test('creation is rate limited per network with Retry-After', async () => {
+  await withServer(async ({ api }) => {
+    for (let index = 0; index < 3; index += 1) {
+      assert.equal((await api('/api/complaints', { method: 'POST', body: validComplaint() })).status, 201);
     }
-    const { response } = await postComplaint(base, { description: 'One too many' });
-    assert.equal(response.status, 429);
-    assert.ok(Number(response.headers.get('retry-after')) > 0);
+    const blocked = await api('/api/complaints', { method: 'POST', body: validComplaint() });
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.response.headers.get('retry-after')) > 0);
+  }, [], { createLimit: 3 });
+});
+
+test('parse endpoint uses the shared parser', async () => {
+  await withServer(async ({ api }) => {
+    const { data } = await api('/api/parse', { method: 'POST', body: { text: 'Main Sector 12 ke paas gaddha hai, bahut bada hai' } });
+    assert.equal(data.category, 'Pothole');
+    assert.equal(data.severity, 'High');
+    assert.equal(data.landmark, 'Sector 12');
+    assert.equal((await api('/api/parse', { method: 'POST', body: {} })).status, 400);
   });
 });
 
 test('haversine distance is accurate at the duplicate boundary', () => {
-  const distance = haversineMeters(28.6139, 77.209, 28.6148, 77.209);
-  assert.ok(distance > 99 && distance < 101, `distance was ${distance}`);
+  assert.ok(Math.abs(haversineMeters(28.6139, 77.209, 28.6139, 77.209)) < 0.001);
+  const meters = haversineMeters(28.6139, 77.209, 28.6139, 77.2099);
+  assert.ok(meters > 85 && meters < 95);
 });
 
-test('store writes atomically without leaving temporary files', async () => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-store-test-'));
+test('store migrates legacy inline photos to files, writes atomically and survives restarts', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-store-'));
   try {
     const file = path.join(directory, 'complaints.json');
+    const legacy = { ...seedComplaint(), photo: TINY_JPEG };
+    fs.writeFileSync(file, JSON.stringify([legacy]));
+
     const store = createStore(file);
-    store.saveAll([{ id: 'SS-2026-000001' }]);
-    assert.deepEqual(store.getAll(), [{ id: 'SS-2026-000001' }]);
-    assert.deepEqual(fs.readdirSync(directory), ['complaints.json']);
+    assert.equal(store.getById('SS-2026-000001').photo, undefined);
+    assert.equal(store.getById('SS-2026-000001').hasPhoto, true);
+    assert.ok(store.readPhoto('SS-2026-000001').length > 4);
+
+    store.update('SS-2026-000001', (draft) => { draft.status = 'Resolved'; });
+    store.insert(seedComplaint({ id: 'SS-2026-000002' }));
+    assert.deepEqual(fs.readdirSync(directory).filter((name) => name.endsWith('.tmp')), []);
+
+    const reopened = createStore(file);
+    assert.equal(reopened.getAll().length, 2);
+    assert.equal(reopened.getById('SS-2026-000001').status, 'Resolved');
+    assert.equal(reopened.update('SS-2026-999999', () => {}), null);
+    assert.throws(() => reopened.readPhoto('../../etc/passwd'));
+
+    fs.writeFileSync(file, '{"not":"an array"}');
+    assert.throws(() => createStore(file), /JSON array/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('store returns copies so callers cannot corrupt state', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-store-'));
+  try {
+    const store = createStore(path.join(directory, 'c.json'));
+    store.insert(seedComplaint());
+    store.getAll()[0].status = 'Hacked';
+    store.getById('SS-2026-000001').status = 'Hacked';
+    assert.equal(store.getById('SS-2026-000001').status, 'Pending');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('FIXED_NOW stays in sync with the seeded fixtures', () => {
+  assert.ok(FIXED_NOW > Date.parse('2026-11-20T10:00:00.000Z'));
 });

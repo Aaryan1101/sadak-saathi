@@ -1,8 +1,9 @@
+/* Offline queue: a complaint that cannot be sent (no signal, server down) is kept
+ * on the phone and retried when the connection returns. Nothing is silently lost. */
 (function () {
   'use strict';
 
   const QUEUE_KEY = 'sadakSaathi:queue';
-  const LAST_COMPLAINT_KEY = 'sadakSaathi:lastComplaint';
   let flushing = false;
 
   function readQueue() {
@@ -22,22 +23,18 @@
   function enqueueComplaint(payload) {
     const queue = readQueue();
     const item = {
-      localId: `OFFLINE-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+      localId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       queuedAt: new Date().toISOString(),
       payload,
     };
     queue.push(item);
     writeQueue(queue);
-    localStorage.setItem(
-      LAST_COMPLAINT_KEY,
-      JSON.stringify({ localId: item.localId, queued: true, createdAt: item.queuedAt }),
-    );
     return item;
   }
 
   async function sendComplaint(payload) {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch('/api/complaints', {
         method: 'POST',
@@ -57,40 +54,46 @@
     }
   }
 
+  function remember(result, payload) {
+    if (window.SadakMine) {
+      window.SadakMine.add({
+        id: result.id,
+        token: result.token,
+        category: payload.category,
+        status: result.complaint.status,
+        createdAt: result.complaint.createdAt,
+      });
+    }
+  }
+
+  /**
+   * Send queued complaints in order. A network/server failure stops the run (try again later).
+   * A complaint the server rejects as invalid is marked and skipped, never deleted, so one bad
+   * item cannot block the rest and no data is lost.
+   */
   async function flushQueue() {
     if (flushing || !navigator.onLine) return 0;
     flushing = true;
     let sent = 0;
-
     try {
-      const queue = readQueue();
-      while (queue.length && navigator.onLine) {
-        const item = queue[0];
+      for (const item of readQueue()) {
+        if (item.rejected) continue;
+        if (!navigator.onLine) break;
         try {
           const result = await sendComplaint(item.payload);
-          queue.shift();
-          writeQueue(queue);
+          remember(result, item.payload);
+          const remaining = readQueue().filter((entry) => entry.localId !== item.localId);
+          writeQueue(remaining);
           sent += 1;
-          localStorage.setItem(
-            LAST_COMPLAINT_KEY,
-            JSON.stringify({
-              id: result.id,
-              queued: false,
-              createdAt: result.complaint.createdAt,
-              localId: item.localId,
-            }),
-          );
-          document.dispatchEvent(
-            new CustomEvent('sadak:queue-sent', {
-              detail: { id: result.id, localId: item.localId, remaining: queue.length },
-            }),
-          );
+          window.dispatchEvent(new CustomEvent('sadak:queue-sent', {
+            detail: { id: result.id, localId: item.localId, remaining: remaining.filter((entry) => !entry.rejected).length },
+          }));
         } catch (error) {
-          // Keep server/network failures for the next online event. Validation errors
-          // are kept too, so no complaint data is silently lost.
-          document.dispatchEvent(
-            new CustomEvent('sadak:queue-error', { detail: { message: error.message } }),
-          );
+          if (typeof error.status === 'number' && error.status < 500 && error.status !== 429) {
+            writeQueue(readQueue().map((entry) => (entry.localId === item.localId ? { ...entry, rejected: true, reason: error.message } : entry)));
+            continue;
+          }
+          window.dispatchEvent(new CustomEvent('sadak:queue-error', { detail: { message: error.message } }));
           break;
         }
       }
@@ -103,14 +106,11 @@
   window.SadakOffline = {
     enqueueComplaint,
     flushQueue,
-    getQueuedCount: () => readQueue().length,
     sendComplaint,
+    remember,
+    getQueuedCount: () => readQueue().filter((entry) => !entry.rejected).length,
   };
 
-  window.addEventListener('online', () => {
-    flushQueue();
-  });
-  window.addEventListener('DOMContentLoaded', () => {
-    window.setTimeout(flushQueue, 500);
-  });
+  window.addEventListener('online', () => { flushQueue(); });
+  window.addEventListener('DOMContentLoaded', () => window.setTimeout(flushQueue, 800));
 })();

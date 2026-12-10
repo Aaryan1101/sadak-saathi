@@ -2,109 +2,100 @@
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#3B2A5C">
-  <title>Complaint status — Sadak Saathi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b2a5c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Check status — Sadak Saathi</title>
   <link rel="stylesheet" href="/css/style.css">
-  <script src="/js/liquid-glass.js"></script>
-  <script src="/js/wispr.js" defer></script>
-  <script src="/js/voice.js" defer></script>
-  <script src="/js/status.js" defer></script>
 </head>
 <body>
-  <svg class="svg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="liquid-glass" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise"></feTurbulence>
-        <feGaussianBlur in="noise" stdDeviation="3" result="softNoise"></feGaussianBlur>
-        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="28" xChannelSelector="R" yChannelSelector="G" result="displaced"></feDisplacementMap>
-        <feSpecularLighting in="softNoise" surfaceScale="3" specularConstant="0.8" specularExponent="20" lighting-color="#ffffff" result="rim">
-          <feDistantLight azimuth="225" elevation="45"></feDistantLight>
-        </feSpecularLighting>
-        <feComposite in="rim" in2="displaced" operator="in" result="edgeRim"></feComposite>
-        <feComposite in="displaced" in2="edgeRim" operator="arithmetic" k1="0" k2="1" k3="0.65" k4="0"></feComposite>
-      </filter>
-    </defs>
-  </svg>
-
-  <svg class="background-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-    <defs>
-      <radialGradient id="content-scrim" cx="50%" cy="42%" r="72%">
-        <stop offset="0" stop-color="#080B18" stop-opacity="0.58"></stop>
-        <stop offset="0.48" stop-color="#080B18" stop-opacity="0.46"></stop>
-        <stop offset="0.78" stop-color="#080B18" stop-opacity="0.16"></stop>
-        <stop offset="1" stop-color="#080B18" stop-opacity="0"></stop>
-      </radialGradient>
-    </defs>
-    <image href="/image.png" width="1440" height="900" preserveAspectRatio="xMidYMax slice"></image>
-    <rect width="1440" height="900" fill="url(#content-scrim)"></rect>
-  </svg>
-
   <header class="topbar">
-    <a class="brand" href="/">Sadak Saathi</a>
-    <div class="language-toggle" role="group" aria-label="Language">
-      <button type="button" data-language="en-IN" class="is-active" aria-pressed="true">English</button>
-      <button type="button" data-language="hi-IN" aria-pressed="false">हिन्दी</button>
-      <input id="language-select" type="hidden" value="en-IN">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 21 10 3h4l3 18M12 5v4M12 13v4"/></svg></span>
+      <span class="name" data-i18n="app.name">Sadak Saathi</span>
+    </a>
+    <div class="top-actions">
+      <button class="icon-btn" id="mute-button" type="button" aria-pressed="true" data-i18n-aria="voice.on" aria-label="Voice guidance on">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></svg>
+      </button>
+      <select class="lang-select" id="language-select" aria-label="Language / भाषा"></select>
     </div>
   </header>
+  <main>
+    <h1 data-i18n="status.title">Check complaint status</h1>
+    <p class="muted" data-i18n="status.hint">Say or type your complaint number — or just the last 6 digits.</p>
 
-  <main class="container">
-    <section class="card" aria-labelledby="status-title">
-      <h1 id="status-title">Complaint status</h1>
-      <p class="subtext">Enter or speak your complaint number.</p>
-
-      <form class="status-form" id="status-form">
-        <div class="field">
-          <label for="complaint-id">Complaint number</label>
-          <input id="complaint-id" maxlength="20" inputmode="text" placeholder="SS-2026-123456" required autocomplete="off">
-        </div>
-        <div class="search-actions">
-          <button class="button button-primary" type="submit">Check status</button>
-          <button class="button button-secondary" id="status-mic" type="button" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>
-            </svg>
-            <span>Speak</span>
-          </button>
-        </div>
-      </form>
-
-      <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
-      <p id="status-transcript" class="transcript-box" aria-live="polite" hidden></p>
-    </section>
-
-    <article id="status-result" class="status-card" aria-live="polite" hidden>
-      <div class="chips">
-        <span id="result-status" class="status-badge">Pending</span>
-        <span id="result-category" class="chip">Category</span>
+    <form id="status-form" class="card stack" novalidate>
+      <div class="input-row">
+        <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" data-i18n-placeholder="status.placeholder" placeholder="SS-2026-004217 or 004217" aria-label="Complaint number">
+        <button class="mic-button small" id="status-mic" type="button" aria-pressed="false" data-i18n-aria="status.speak" aria-label="Say my number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
       </div>
-      <dl class="detail-grid">
-        <div>
-          <dt>Complaint number</dt>
-          <dd id="result-id"></dd>
-        </div>
-        <div>
-          <dt>Severity</dt>
-          <dd id="result-severity"></dd>
-        </div>
-        <div>
-          <dt>Landmark</dt>
-          <dd id="result-landmark"></dd>
-        </div>
-        <div>
-          <dt>Submitted</dt>
-          <dd id="result-created"></dd>
-        </div>
-        <div hidden>
-          <dt>Last updated</dt>
-          <dd id="result-updated"></dd>
-        </div>
+      <p id="status-heard" class="transcript" aria-live="polite" hidden></p>
+      <button class="btn primary block" type="submit" data-i18n="status.check">Check</button>
+      <p id="status-message" class="notice" role="status" aria-live="polite" hidden></p>
+    </form>
+
+    <article id="result" class="card stack" hidden aria-live="polite">
+      <div class="row between">
+        <span id="r-id" class="number-inline"></span>
+        <span id="r-status" class="badge"></span>
+      </div>
+      <p id="r-headline" class="notice"></p>
+      <div id="r-overdue" class="notice err" hidden data-i18n="status.overdue">Past target date</div>
+      <dl class="facts">
+        <div><dt data-i18n="status.reported">Reported</dt><dd id="r-created"></dd></div>
+        <div><dt data-i18n="status.updated">Last update</dt><dd id="r-updated"></dd></div>
+        <div id="r-due-box"><dt data-i18n="status.dueBy">Target fix date</dt><dd id="r-due"></dd></div>
+        <div><dt data-i18n="status.dept">Department</dt><dd id="r-dept"></dd></div>
+        <div id="r-ref-box" hidden><dt data-i18n="status.ref">City reference</dt><dd id="r-ref"></dd></div>
       </dl>
-      <p class="section-label">Update</p>
-      <p class="summary-box" id="result-note"></p>
-      <p class="sr-only" id="result-summary" aria-live="polite"></p>
+      <div>
+        <p class="section-label" data-i18n="status.note">Note from the city</p>
+        <p id="r-note"></p>
+      </div>
+      <p id="r-supporters" class="small muted" hidden></p>
+      <button class="btn small" id="r-hear" type="button" data-i18n="done.hear">Hear</button>
+
+      <div id="support-box" hidden>
+        <button class="btn accent block" id="support-button" type="button" data-i18n="status.support">Me too — I see this problem as well</button>
+      </div>
+
+      <div id="verify-box" class="notice warn stack" hidden>
+        <strong data-i18n="verify.title">Is the road really fixed?</strong>
+        <p data-i18n="verify.body">The city marked this as resolved. Your check keeps “resolved” honest.</p>
+        <div class="row">
+          <button class="btn" id="verify-yes" type="button" data-i18n="verify.yes">Yes, it is fixed</button>
+          <button class="btn danger" id="verify-no" type="button" data-i18n="verify.no">No, still broken</button>
+        </div>
+        <p id="verify-counts" class="small"></p>
+      </div>
+
+      <div>
+        <p class="section-label" data-i18n="status.history">What happened</p>
+        <ol class="timeline" id="r-history"></ol>
+      </div>
     </article>
+
+    <section class="card stack" aria-labelledby="mine-title">
+      <div class="row between">
+        <h2 id="mine-title" data-i18n="status.mine">My complaints on this phone</h2>
+        <button class="btn small" id="mine-refresh" type="button" data-i18n="status.refresh">Refresh all</button>
+      </div>
+      <p id="mine-empty" class="muted small" data-i18n="status.mineEmpty">Complaints you file from this phone will be listed here.</p>
+      <ul id="mine-list" class="mine-list"></ul>
+    </section>
+    <p class="row"><a class="pill-link" href="/" data-i18n="nav.report">Report</a> <a class="pill-link" href="/impact" data-i18n="nav.impact">Impact</a></p>
   </main>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/shared/spoken.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/voice.js"></script>
+  <script src="/js/wispr.js"></script>
+  <script src="/js/mine.js"></script>
+  <script src="/js/track.js"></script>
+  <script src="/js/pwa.js"></script>
+  <script src="/js/status.js"></script>
 </body>
 </html>

@@ -2,7 +2,8 @@
   'use strict';
 
   const SAMPLE_RATE = 16000;
-  const SILENCE_TIMEOUT_MS = 8000;
+  const SILENCE_TIMEOUT_MS = 8000; // waiting for the person to start
+  const POST_SPEECH_SILENCE_MS = 2200; // pause that means "I am done"
   const MAX_RECORDING_MS = 20000;
 
   function encodeWav(audioBuffer) {
@@ -76,6 +77,10 @@
     return bufferToBase64(encodeWav(rendered));
   }
 
+  function label(key) {
+    return window.SadakI18n ? window.SadakI18n.t(key) : key;
+  }
+
   function supported() {
     return Boolean(
       window.isSecureContext &&
@@ -110,6 +115,7 @@
     let chunks = [];
     let stopRequested = false;
     let finished = false;
+    let heardSpeech = false;
 
     function cleanup() {
       window.clearTimeout(silenceTimer);
@@ -139,9 +145,9 @@
         cleanup();
         if (!blob.size) throw new Error('No audio was recorded. Please try again.');
 
-        if (onStatus) onStatus('Converting your audio for Wispr Flow…');
+        if (onStatus) onStatus(label('mic.working'));
         const audio = await blobToWavBase64(blob);
-        if (onStatus) onStatus('Transcribing with Wispr Flow…');
+        if (onStatus) onStatus(label('mic.working'));
 
         const response = await fetch('/api/transcribe', {
           method: 'POST',
@@ -212,10 +218,11 @@
           }
           const rms = Math.sqrt(energy / samples.length);
           if (rms > 0.025) {
+            heardSpeech = true;
             window.clearTimeout(silenceTimer);
             silenceTimer = null;
           } else if (silenceTimer === null) {
-            silenceTimer = window.setTimeout(stopRecorder, SILENCE_TIMEOUT_MS);
+            silenceTimer = window.setTimeout(stopRecorder, heardSpeech ? POST_SPEECH_SILENCE_MS : SILENCE_TIMEOUT_MS);
           }
           animationFrame = window.requestAnimationFrame(monitorSilence);
         }
@@ -223,7 +230,7 @@
         recorder.start(250);
         maximumTimer = window.setTimeout(stopRecorder, MAX_RECORDING_MS);
         animationFrame = window.requestAnimationFrame(monitorSilence);
-        if (onStatus) onStatus('Wispr Flow is listening. Speak now; it stops after eight seconds of silence.');
+        if (onStatus) onStatus(label('mic.listening'));
       } catch (error) {
         fail(error);
       }

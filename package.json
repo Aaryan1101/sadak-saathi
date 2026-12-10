@@ -1,12 +1,13 @@
 {
   "name": "sadak-saathi",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Voice-first pothole and road complaint prototype for Indian cities.",
+  "description": "Voice-first road complaint app for Indian cities: speak in Hindi, Hinglish or English, get a complaint number, track the repair.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "seed": "node scripts/seed.js"
   },
   "engines": {
     "node": ">=20"

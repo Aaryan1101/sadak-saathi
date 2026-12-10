@@ -1,69 +1,75 @@
+/* Voice layer: language choice, speech recognition (browser engine or Wispr Flow),
+ * and spoken guidance. Everything the app says aloud is also shown on screen. */
 (function () {
   'use strict';
 
   const LANGUAGE_KEY = 'sadakSaathi:language';
   const PROVIDER_KEY = 'sadakSaathi:voiceProvider';
+  const MUTE_KEY = 'sadakSaathi:muted';
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  // Speech-to-text locales Chrome and Wispr Flow support. Category/severity keyword
+  // coverage is strongest for Hindi/Hinglish/English; for the rest the app falls back
+  // to one tap on a category picture, so nobody is blocked.
+  const LANGUAGES = [
+    { code: 'hi-IN', label: 'हिन्दी' },
+    { code: 'en-IN', label: 'English' },
+    { code: 'mr-IN', label: 'मराठी (beta)' },
+    { code: 'gu-IN', label: 'ગુજરાતી (beta)' },
+    { code: 'pa-IN', label: 'ਪੰਜਾਬੀ (beta)' },
+    { code: 'bn-IN', label: 'বাংলা (beta)' },
+    { code: 'ta-IN', label: 'தமிழ் (beta)' },
+    { code: 'te-IN', label: 'తెలుగు (beta)' },
+    { code: 'kn-IN', label: 'ಕನ್ನಡ (beta)' },
+    { code: 'ml-IN', label: 'മലയാളം (beta)' },
+  ];
+  const CODES = LANGUAGES.map((language) => language.code);
+
   let activeRecognition = null;
   let wisprFlowAvailable = false;
+  let municipalConnected = false;
+  let voicesReady = false;
 
   function getLanguage() {
     const saved = localStorage.getItem(LANGUAGE_KEY);
-    return saved === 'hi-IN' ? 'hi-IN' : 'en-IN';
+    if (CODES.includes(saved)) return saved;
+    // First visit: follow the phone's language when it is one we support.
+    const guess = (navigator.language || '').toLowerCase();
+    if (guess.startsWith('hi')) return 'hi-IN';
+    return 'en-IN';
   }
 
   function setLanguage(language) {
-    const next = language === 'hi-IN' ? 'hi-IN' : 'en-IN';
+    const next = CODES.includes(language) ? language : 'en-IN';
     localStorage.setItem(LANGUAGE_KEY, next);
     if (activeRecognition) activeRecognition.stop();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     window.dispatchEvent(new CustomEvent('sadak:language-change', { detail: { language: next } }));
   }
 
   function initLanguageSelect(select) {
     if (!select) return;
+    select.replaceChildren(
+      ...LANGUAGES.map((language) => {
+        const option = document.createElement('option');
+        option.value = language.code;
+        option.textContent = language.label;
+        return option;
+      }),
+    );
     select.value = getLanguage();
-    const toggle = select.closest('.language-toggle');
-    const buttons = toggle ? Array.from(toggle.querySelectorAll('[data-language]')) : [];
-
-    function syncButtons() {
-      buttons.forEach((button) => {
-        const active = button.dataset.language === select.value;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-    }
-
-    buttons.forEach((button) => {
-      button.addEventListener('click', () => {
-        if (select.value === button.dataset.language) return;
-        select.value = button.dataset.language;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    });
-    select.addEventListener('change', () => {
-      setLanguage(select.value);
-      syncButtons();
-    });
-    syncButtons();
+    select.addEventListener('change', () => setLanguage(select.value));
   }
 
   function getProvider() {
-    return localStorage.getItem(PROVIDER_KEY) === 'wispr' ? 'wispr' : 'browser';
+    return localStorage.getItem(PROVIDER_KEY) === 'wispr' && wisprFlowAvailable ? 'wispr' : 'browser';
   }
 
   function setProvider(provider) {
     const next = provider === 'wispr' && wisprFlowAvailable ? 'wispr' : 'browser';
     localStorage.setItem(PROVIDER_KEY, next);
     if (activeRecognition) activeRecognition.stop();
-    window.dispatchEvent(new CustomEvent('sadak:provider-change', {
-      detail: { provider: next, wisprFlowAvailable },
-    }));
-  }
-
-  function initProviderSelect(select) {
-    if (!select) return;
-    select.value = getProvider();
-    select.addEventListener('change', () => setProvider(select.value));
+    window.dispatchEvent(new CustomEvent('sadak:provider-change', { detail: { provider: next, wisprFlowAvailable } }));
   }
 
   async function refreshProviders() {
@@ -71,47 +77,84 @@
       const response = await fetch('/api/voice-config');
       const config = await response.json();
       wisprFlowAvailable = Boolean(config.wisprFlow);
+      municipalConnected = Boolean(config.municipalConnected);
     } catch (error) {
+      // Offline: keep the last known engine choice and fall back to the browser engine.
       wisprFlowAvailable = false;
     }
-
-    const select = document.getElementById('voice-provider');
-    if (select) {
-      select.querySelector('[value="wispr"]').disabled = !wisprFlowAvailable;
-      select.value = getProvider();
-    }
-    if (getProvider() === 'wispr' && !wisprFlowAvailable) setProvider('browser');
-    window.dispatchEvent(new CustomEvent('sadak:provider-config', {
-      detail: { wisprFlowAvailable },
-    }));
+    if (localStorage.getItem(PROVIDER_KEY) === 'wispr' && !wisprFlowAvailable) localStorage.setItem(PROVIDER_KEY, 'browser');
+    window.dispatchEvent(new CustomEvent('sadak:provider-config', { detail: { wisprFlowAvailable, municipalConnected } }));
     return wisprFlowAvailable;
   }
 
-  // Speech output always mirrors text already visible in the interface.
-  function speak(text, language = getLanguage()) {
-    if (!('speechSynthesis' in window) || !String(text || '').trim()) return null;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    utterance.rate = 0.96;
-    utterance.pitch = 1;
+  // ---- Spoken guidance ------------------------------------------------------------
+
+  function isMuted() {
+    return localStorage.getItem(MUTE_KEY) === '1';
+  }
+
+  function setMuted(muted) {
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
+    window.dispatchEvent(new CustomEvent('sadak:mute-change', { detail: { muted } }));
+  }
+
+  function pickVoice(lang) {
     const voices = window.speechSynthesis.getVoices();
-    const matchingVoice = voices.find((voice) => voice.lang === language)
-      || voices.find((voice) => voice.lang.startsWith(language.slice(0, 2)));
-    if (matchingVoice) utterance.voice = matchingVoice;
-    window.speechSynthesis.speak(utterance);
-    return utterance;
+    voicesReady = voices.length > 0;
+    return voices.find((voice) => voice.lang === lang)
+      || voices.find((voice) => voice.lang.replace('_', '-') === lang)
+      || voices.find((voice) => voice.lang.startsWith(lang.slice(0, 2)));
   }
 
   /**
-   * Start one-shot recognition with interim results and an eight-second silence timer.
-   * The caller displays every transcript through onText.
+   * Speak `text` in the interface language (Hindi voice for Hindi UI, Indian English otherwise).
+   * Resolves when speech ends, so a prompt can be followed by listening without the
+   * microphone hearing the app's own voice.
+   */
+  function speak(text) {
+    return new Promise((resolve) => {
+      const content = String(text || '').trim();
+      if (!content || isMuted() || !('speechSynthesis' in window)) return resolve(false);
+      const lang = window.SadakI18n && window.SadakI18n.uiFor(getLanguage()) === 'hi' ? 'hi-IN' : 'en-IN';
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(content);
+      utterance.lang = lang;
+      utterance.rate = 0.95;
+      const voice = pickVoice(lang);
+      if (voice) utterance.voice = voice;
+      let settled = false;
+      const done = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      utterance.onend = () => done(true);
+      utterance.onerror = () => done(false);
+      // Some engines never fire onend; never block the flow on speech.
+      window.setTimeout(() => done(false), Math.min(30000, 2500 + content.length * 90));
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  function stopSpeaking() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  // ---- Recognition ------------------------------------------------------------------
+
+  /**
+   * One-shot recognition with interim results. It ends on the final result, or after
+   * eight seconds without speech. Callers show every transcript through onText.
    */
   function startRecognition({ onText, onEnd, onError, onStatus }) {
+    stopSpeaking();
+    const language = getLanguage();
+
     if (getProvider() === 'wispr') {
       if (!window.SadakWispr) throw new Error('Wispr Flow support is not loaded.');
       const handle = window.SadakWispr.start({
-        language: getLanguage(),
+        language,
         onStatus,
         onText,
         onEnd(text) {
@@ -127,12 +170,10 @@
       return handle;
     }
 
-    if (!SpeechRecognition) throw new Error('Speech recognition is not supported in this browser.');
-
+    if (!SpeechRecognition) throw new Error('unsupported');
     if (activeRecognition) activeRecognition.stop();
     const recognition = new SpeechRecognition();
-    activeRecognition = recognition;
-    recognition.lang = getLanguage();
+    recognition.lang = language;
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
@@ -140,19 +181,25 @@
     let finalText = '';
     let interimText = '';
     let silenceTimer = null;
+    let failed = false;
+
+    const handle = {
+      stop() {
+        window.clearTimeout(silenceTimer);
+        try { recognition.stop(); } catch (error) { /* already stopped */ }
+      },
+    };
+    activeRecognition = handle;
 
     function armSilenceTimer() {
       window.clearTimeout(silenceTimer);
-      silenceTimer = window.setTimeout(() => {
-        if (recognition) recognition.stop();
-      }, 8000);
+      silenceTimer = window.setTimeout(() => handle.stop(), 8000);
     }
 
-    recognition.onstart = () => armSilenceTimer();
+    recognition.onstart = armSilenceTimer;
 
     recognition.onresult = (event) => {
-      // SpeechRecognition may revise an interim result as it hears more audio.
-      // Rebuild from the current result list so revisions replace old text.
+      // The engine revises interim results; rebuild from the full list each time.
       finalText = '';
       interimText = '';
       for (let index = 0; index < event.results.length; index += 1) {
@@ -160,48 +207,69 @@
         if (result.isFinal) finalText += result[0].transcript;
         else interimText += result[0].transcript;
       }
-
-      const combined = `${finalText}${interimText}`.trim();
+      const combined = `${finalText} ${interimText}`.trim();
       if (combined && onText) onText(combined, Boolean(interimText));
-      if (finalText.trim()) recognition.stop();
+      if (finalText.trim()) handle.stop();
       else armSilenceTimer();
     };
 
     recognition.onerror = (event) => {
       window.clearTimeout(silenceTimer);
+      // "no-speech" and "aborted" are normal endings handled by onend with empty text.
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
+      failed = true;
       if (onError) onError(event.error || 'speech-error');
     };
 
     recognition.onend = () => {
       window.clearTimeout(silenceTimer);
-      if (activeRecognition === recognition) activeRecognition = null;
-      const transcript = `${finalText}${interimText}`.trim();
-      if (onEnd) onEnd(transcript);
+      if (activeRecognition === handle) activeRecognition = null;
+      if (failed) return;
+      if (onEnd) onEnd(`${finalText} ${interimText}`.trim());
     };
 
-    recognition.start();
-    return {
-      stop() {
-        window.clearTimeout(silenceTimer);
-        recognition.stop();
-      },
-    };
+    try {
+      recognition.start();
+    } catch (error) {
+      activeRecognition = null;
+      throw error;
+    }
+    return handle;
+  }
+
+  /** Normalizes the many shapes of recognition errors into one small vocabulary. */
+  function errorKind(error) {
+    const code = typeof error === 'string' ? error : (error && (error.name || error.message)) || '';
+    if (/not-allowed|service-not-allowed|NotAllowed|Permission/i.test(code)) return 'denied';
+    if (/network/i.test(code) || (!navigator.onLine && code)) return 'network';
+    if (/unsupported|not-supported|language-not-supported/i.test(code)) return 'unsupported';
+    return 'error';
   }
 
   window.SadakVoice = {
     get supported() {
-      return Boolean(SpeechRecognition) || wisprFlowAvailable;
+      return Boolean(SpeechRecognition) || (wisprFlowAvailable && window.SadakWispr && window.SadakWispr.supported());
     },
+    get wisprFlowAvailable() { return wisprFlowAvailable; },
+    get municipalConnected() { return municipalConnected; },
+    LANGUAGES,
     getLanguage,
     setLanguage,
     initLanguageSelect,
     getProvider,
     setProvider,
-    initProviderSelect,
     refreshProviders,
+    isMuted,
+    setMuted,
     speak,
+    stopSpeaking,
     startRecognition,
+    errorKind,
   };
 
+  if ('speechSynthesis' in window) {
+    // Voices load asynchronously in Chrome.
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => { voicesReady = true; });
+  }
   document.addEventListener('DOMContentLoaded', refreshProviders);
 })();

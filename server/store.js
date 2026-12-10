@@ -3,50 +3,153 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DEFAULT_DATA_FILE = path.join(__dirname, '..', 'data', 'complaints.json');
+const DEFAULT_DATA_FILE = process.env.DATA_FILE || path.join(__dirname, '..', 'data', 'complaints.json');
+const MAX_EVENTS = 50000;
 
+/**
+ * File-backed store. Complaints live in one JSON document held in memory and
+ * rewritten atomically on every change; photos are separate files (never
+ * base64 inside the JSON, which made every request re-read megabytes).
+ * Node runs this on one thread and every mutation is synchronous, so
+ * `update()` cannot interleave with another request.
+ */
 function createStore(filePath = DEFAULT_DATA_FILE) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const directory = path.dirname(filePath);
+  const photoDir = path.join(directory, 'photos');
+  const eventsFile = path.join(directory, 'events.jsonl');
+  fs.mkdirSync(photoDir, { recursive: true });
 
-  if (!fs.existsSync(filePath)) {
-    writeAtomically(filePath, []);
-  }
-
-  // Fail clearly instead of silently replacing damaged complaint data.
-  const existing = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  if (!Array.isArray(existing)) {
-    throw new Error('Complaint data must be a JSON array.');
-  }
-
-  function writeAtomically(targetPath, complaints) {
+  function writeAtomically(targetPath, value) {
     const temporaryPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
     try {
-      fs.writeFileSync(temporaryPath, `${JSON.stringify(complaints, null, 2)}\n`, 'utf8');
+      fs.writeFileSync(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
       fs.renameSync(temporaryPath, targetPath);
     } finally {
       if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
     }
   }
 
+  if (!fs.existsSync(filePath)) writeAtomically(filePath, []);
+
+  // Fail clearly instead of silently replacing damaged complaint data.
+  let complaints = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (!Array.isArray(complaints)) throw new Error('Complaint data must be a JSON array.');
+
+  function photoPath(id) {
+    if (!/^SS-\d{4}-\d{6}$/.test(id)) throw new Error('Invalid complaint id.');
+    return path.join(photoDir, `${id}.jpg`);
+  }
+
+  // One-time migration: early versions embedded the photo as a data URL.
+  let migrated = false;
+  complaints.forEach((complaint) => {
+    if (typeof complaint.photo === 'string' && complaint.photo.startsWith('data:image/jpeg;base64,')) {
+      fs.writeFileSync(photoPath(complaint.id), Buffer.from(complaint.photo.split(',')[1], 'base64'));
+      complaint.hasPhoto = true;
+      delete complaint.photo;
+      migrated = true;
+    } else if ('photo' in complaint) {
+      delete complaint.photo;
+      migrated = true;
+    }
+  });
+  if (migrated) writeAtomically(filePath, complaints);
+
+  let events = [];
+  if (fs.existsSync(eventsFile)) {
+    events = fs
+      .readFileSync(eventsFile, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        try { return JSON.parse(line); } catch (error) { return null; }
+      })
+      .filter(Boolean)
+      .slice(-MAX_EVENTS);
+  }
+
+  const clone = (value) => structuredClone(value);
+
   return {
     filePath,
+    photoDir,
 
     getAll() {
-      return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return clone(complaints);
     },
 
     getById(id) {
-      return this.getAll().find((complaint) => complaint.id === id) || null;
+      const found = complaints.find((complaint) => complaint.id === id);
+      return found ? clone(found) : null;
     },
 
-    saveAll(complaints) {
-      if (!Array.isArray(complaints)) throw new Error('Complaints must be an array.');
-      writeAtomically(filePath, complaints);
+    /** Find by exact id, or by the six-digit serial a citizen read out loud (newest wins). */
+    find(ref) {
+      const exact = this.getById(ref.id || '');
+      if (exact) return exact;
+      if (!ref.serial) return null;
+      const matches = complaints.filter((complaint) => complaint.id.endsWith(`-${ref.serial}`));
+      if (!matches.length) return null;
+      matches.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return clone(matches[0]);
+    },
+
+    saveAll(next) {
+      if (!Array.isArray(next)) throw new Error('Complaints must be an array.');
+      writeAtomically(filePath, next);
+      complaints = clone(next);
+    },
+
+    insert(complaint) {
+      const next = [...complaints, clone(complaint)];
+      writeAtomically(filePath, next);
+      complaints = next;
+      return clone(complaint);
+    },
+
+    /** Apply `mutate(draft)` to one complaint and persist. Returns the updated copy or null. */
+    update(id, mutate) {
+      const index = complaints.findIndex((complaint) => complaint.id === id);
+      if (index === -1) return null;
+      const draft = clone(complaints[index]);
+      mutate(draft);
+      const next = [...complaints];
+      next[index] = draft;
+      writeAtomically(filePath, next);
+      complaints = next;
+      return clone(draft);
+    },
+
+    savePhoto(id, buffer) {
+      fs.writeFileSync(photoPath(id), buffer);
+    },
+
+    readPhoto(id) {
+      const target = photoPath(id);
+      return fs.existsSync(target) ? fs.readFileSync(target) : null;
+    },
+
+    addEvent(event) {
+      events.push(event);
+      if (events.length > MAX_EVENTS * 1.2) events = events.slice(-MAX_EVENTS);
+      fs.appendFile(eventsFile, `${JSON.stringify(event)}\n`, () => {});
+    },
+
+    getEvents() {
+      return clone(events);
     },
   };
 }
 
-const defaultStore = createStore();
+const defaultStore = (() => {
+  let instance;
+  return {
+    get() {
+      if (!instance) instance = createStore();
+      return instance;
+    },
+  };
+})();
 
 module.exports = {
   createStore,

@@ -1,0 +1,246 @@
+'use strict';
+
+/**
+ * Pure complaint rules: statuses, department routing, SLA targets, priority and
+ * the aggregate numbers behind the admin dashboard and the public impact page.
+ * Nothing here touches the network or disk, so every rule is unit-testable.
+ */
+
+const STATUSES = ['Pending', 'In review', 'In progress', 'Resolved', 'Rejected', 'Reopened'];
+const OPEN_STATUSES = ['Pending', 'In review', 'In progress', 'Reopened'];
+const LANGUAGES = ['hi-IN', 'en-IN', 'mr-IN', 'gu-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'pa-IN', 'ml-IN'];
+
+const DEPARTMENTS = {
+  Pothole: 'Roads / Public Works',
+  'Road damage': 'Roads / Public Works',
+  Streetlight: 'Street Lighting / Electrical',
+  'Water leakage': 'Water Supply',
+  Garbage: 'Sanitation',
+  'Drain / manhole': 'Drainage & Sewerage',
+  Other: 'General Grievance Cell',
+};
+
+// Target days to repair. These are product targets used to flag overdue work;
+// a city can change them to match its own citizen charter.
+const SLA_DAYS = { Urgent: 2, High: 5, Normal: 10, Low: 15 };
+const SEVERITY_WEIGHT = { Urgent: 40, High: 25, Normal: 10, Low: 3 };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function departmentFor(category) {
+  return DEPARTMENTS[category] || DEPARTMENTS.Other;
+}
+
+function isOpen(complaint) {
+  return OPEN_STATUSES.includes(complaint.status);
+}
+
+function slaDueAt(complaint) {
+  const days = SLA_DAYS[complaint.severity] || SLA_DAYS.Normal;
+  // A reopened complaint gets a fresh clock from the moment it was reopened.
+  const start = complaint.reopenedAt || complaint.createdAt;
+  return new Date(Date.parse(start) + days * DAY_MS).toISOString();
+}
+
+function ageDays(complaint, nowMs) {
+  const end = isOpen(complaint) ? nowMs : Date.parse(complaint.resolvedAt || complaint.updatedAt);
+  return Math.max(0, (end - Date.parse(complaint.createdAt)) / DAY_MS);
+}
+
+function isOverdue(complaint, nowMs) {
+  return isOpen(complaint) && Date.parse(slaDueAt(complaint)) < nowMs;
+}
+
+/** Higher number = look at it sooner. Supporters and age lift a report; reopened ones jump the queue. */
+function priorityScore(complaint, nowMs) {
+  const severity = SEVERITY_WEIGHT[complaint.severity] || SEVERITY_WEIGHT.Normal;
+  const supporters = Math.min(complaint.supporters || 0, 20) * 3;
+  const age = Math.min(ageDays(complaint, nowMs), 30) * 1.5;
+  const reopened = complaint.status === 'Reopened' ? 15 : 0;
+  return Math.round(severity + supporters + age + reopened);
+}
+
+function mapUrl(complaint) {
+  if (typeof complaint.lat !== 'number' || typeof complaint.lng !== 'number') return '';
+  return `https://www.openstreetmap.org/?mlat=${complaint.lat}&mlon=${complaint.lng}#map=19/${complaint.lat}/${complaint.lng}`;
+}
+
+function publicHistory(complaint) {
+  return (complaint.history || []).map(({ at, status, note }) => ({ at, status, note: note || '' }));
+}
+
+/** What a citizen holding a complaint number may see. No coordinates, phone or photo. */
+function publicComplaint(complaint, nowMs = Date.now()) {
+  return {
+    id: complaint.id,
+    category: complaint.category,
+    severity: complaint.severity,
+    landmark: complaint.landmark,
+    status: complaint.status,
+    createdAt: complaint.createdAt,
+    updatedAt: complaint.updatedAt,
+    resolvedAt: complaint.resolvedAt || null,
+    adminNote: complaint.adminNote || '',
+    department: complaint.department || departmentFor(complaint.category),
+    supporters: complaint.supporters || 0,
+    hasPhoto: Boolean(complaint.hasPhoto),
+    reference: (complaint.municipal && complaint.municipal.reference) || '',
+    dueBy: slaDueAt(complaint),
+    overdue: isOverdue(complaint, nowMs),
+    verification: {
+      confirmedFixed: complaint.confirmedFixed || 0,
+      notFixed: complaint.disputes || 0,
+    },
+    history: publicHistory(complaint),
+  };
+}
+
+/** Everything staff need, minus the secret that lets a reporter reopen their own complaint. */
+function adminComplaint(complaint, nowMs = Date.now()) {
+  const { tokenHash, photo, ...rest } = complaint;
+  return {
+    ...rest,
+    hasPhoto: Boolean(complaint.hasPhoto || photo),
+    department: complaint.department || departmentFor(complaint.category),
+    mapUrl: mapUrl(complaint),
+    dueBy: slaDueAt(complaint),
+    overdue: isOverdue(complaint, nowMs),
+    ageDays: Number(ageDays(complaint, nowMs).toFixed(1)),
+    priority: priorityScore(complaint, nowMs),
+  };
+}
+
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function countBy(items, keyFn) {
+  const counts = {};
+  items.forEach((item) => {
+    const key = keyFn(item);
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return counts;
+}
+
+function round(value, digits = 1) {
+  return value === null || value === undefined ? null : Number(value.toFixed(digits));
+}
+
+/**
+ * The numbers that answer the real question: are roads getting fixed, and do
+ * citizens agree? Used by the admin dashboard (full) and the impact page (public).
+ */
+function repairStats(complaints, nowMs) {
+  const open = complaints.filter(isOpen);
+  const resolved = complaints.filter((complaint) => complaint.status === 'Resolved' && complaint.resolvedAt);
+  const daysToFix = resolved.map(
+    (complaint) => (Date.parse(complaint.resolvedAt) - Date.parse(complaint.createdAt)) / DAY_MS,
+  );
+  const withinTarget = resolved.filter(
+    (complaint) => Date.parse(complaint.resolvedAt) <= Date.parse(slaDueAt({ ...complaint, reopenedAt: undefined })),
+  );
+  const confirmed = complaints.reduce((sum, complaint) => sum + (complaint.confirmedFixed || 0), 0);
+  const disputed = complaints.reduce((sum, complaint) => sum + (complaint.disputes || 0), 0);
+  const reopened = complaints.filter((complaint) => (complaint.reopenCount || 0) > 0).length;
+
+  return {
+    total: complaints.length,
+    open: open.length,
+    resolved: resolved.length,
+    rejected: complaints.filter((complaint) => complaint.status === 'Rejected').length,
+    overdue: open.filter((complaint) => isOverdue(complaint, nowMs)).length,
+    openOver14Days: open.filter((complaint) => ageDays(complaint, nowMs) > 14).length,
+    medianDaysToFix: round(median(daysToFix)),
+    resolvedWithinTargetPct: resolved.length ? Math.round((withinTarget.length / resolved.length) * 100) : null,
+    citizenConfirmedFixed: confirmed,
+    citizenSaysNotFixed: disputed,
+    citizenConfirmationPct: confirmed + disputed ? Math.round((confirmed / (confirmed + disputed)) * 100) : null,
+    reopened,
+    supportersTotal: complaints.reduce((sum, complaint) => sum + (complaint.supporters || 0), 0),
+  };
+}
+
+function publicStats(complaints, nowMs) {
+  const stats = repairStats(complaints, nowMs);
+  const byCategory = countBy(complaints, (complaint) => complaint.category);
+  return {
+    ...stats,
+    byCategory,
+    slaDays: SLA_DAYS,
+    generatedAt: new Date(nowMs).toISOString(),
+  };
+}
+
+/**
+ * Funnel from anonymous client events, grouped by the per-attempt session id:
+ * started speaking -> got a transcript -> reached confirm -> filed (or queued).
+ */
+function funnelStats(events) {
+  const sessions = new Map();
+  events.forEach((event) => {
+    if (!event.sid) return;
+    if (!sessions.has(event.sid)) sessions.set(event.sid, { lang: event.lang || 'unknown', provider: event.provider || 'unknown', names: new Set() });
+    const session = sessions.get(event.sid);
+    session.names.add(event.name);
+    if (event.name === 'submit' || event.name === 'queued') session.ms = event.ms;
+    if (event.name === 'voice_start' && event.lang) session.lang = event.lang;
+    if (event.name === 'voice_start' && event.provider) session.provider = event.provider;
+    if (event.name === 'text_fallback') session.fellBack = true;
+    if (event.name === 'followup') session.followup = true;
+    if (event.name === 'voice_error') session.voiceError = true;
+  });
+
+  function summarize(list) {
+    const started = list.filter((session) => session.names.has('voice_start') || session.names.has('text_fallback'));
+    const heard = started.filter((session) => session.names.has('voice_text') || session.names.has('text_fallback'));
+    const confirmed = heard.filter((session) => session.names.has('confirm_view'));
+    const filed = started.filter((session) => session.names.has('submit') || session.names.has('queued'));
+    const times = filed.map((session) => session.ms).filter((ms) => typeof ms === 'number');
+    return {
+      started: started.length,
+      transcribed: heard.length,
+      reachedConfirm: confirmed.length,
+      filed: filed.length,
+      completionPct: started.length ? Math.round((filed.length / started.length) * 100) : null,
+      typedFallbackPct: started.length ? Math.round((started.filter((s) => s.fellBack).length / started.length) * 100) : null,
+      followUpPct: started.length ? Math.round((started.filter((s) => s.followup).length / started.length) * 100) : null,
+      medianSecondsToFile: times.length ? round(median(times) / 1000) : null,
+    };
+  }
+
+  const all = [...sessions.values()];
+  const byLanguage = {};
+  const byProvider = {};
+  [...new Set(all.map((session) => session.lang))].forEach((lang) => {
+    byLanguage[lang] = summarize(all.filter((session) => session.lang === lang));
+  });
+  [...new Set(all.map((session) => session.provider))].forEach((provider) => {
+    byProvider[provider] = summarize(all.filter((session) => session.provider === provider));
+  });
+  return { overall: summarize(all), byLanguage, byProvider };
+}
+
+module.exports = {
+  STATUSES,
+  OPEN_STATUSES,
+  LANGUAGES,
+  DEPARTMENTS,
+  SLA_DAYS,
+  DAY_MS,
+  departmentFor,
+  isOpen,
+  slaDueAt,
+  isOverdue,
+  priorityScore,
+  mapUrl,
+  publicComplaint,
+  adminComplaint,
+  repairStats,
+  publicStats,
+  funnelStats,
+  median,
+  countBy,
+};

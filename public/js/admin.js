@@ -1,190 +1,298 @@
+/* Admin dashboard: work the queue by priority, keep the city accountable to its own targets. */
 (function () {
   'use strict';
 
-  const PASSWORD_KEY = 'sadakSaathi:adminPassword';
-  const loginCard = document.getElementById('login-card');
-  const loginForm = document.getElementById('login-form');
-  const passwordInput = document.getElementById('admin-password');
-  const loginMessage = document.getElementById('login-message');
-  const dashboard = document.getElementById('dashboard');
-  const rows = document.getElementById('complaint-rows');
-  const adminMessage = document.getElementById('admin-message');
-  const logoutButton = document.getElementById('logout-button');
+  const TOKEN_KEY = 'sadakSaathi:adminToken';
+  const STATUSES = ['Pending', 'In review', 'In progress', 'Resolved', 'Rejected', 'Reopened'];
+  const $ = (id) => document.getElementById(id);
+  let municipalEnabled = false;
+  let toastTimer = null;
+  const photoUrls = new Map();
+
+  function toast(message) {
+    const node = $('toast');
+    node.textContent = message;
+    node.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { node.hidden = true; }, 3500);
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(props).forEach(([key, value]) => {
+      if (key === 'class') node.className = value;
+      else if (key === 'text') node.textContent = value;
+      else if (key in node) node[key] = value;
+      else node.setAttribute(key, value);
+    });
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+
+  const badge = (text, cls) => el('span', { class: `badge ${String(cls || text).replace(/\s+/g, '-')}`, text });
+
+  async function api(path, options = {}) {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    const response = await fetch(path, {
+      ...options,
+      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), Authorization: `Bearer ${token}`, ...(options.headers || {}) },
+    });
+    if (response.status === 401) {
+      showLogin();
+      throw new Error('Please log in again.');
+    }
+    return response;
+  }
+
+  async function json(path, options) {
+    const response = await api(path, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Request failed.');
+    return data;
+  }
 
   function showLogin() {
-    loginCard.hidden = false;
-    dashboard.hidden = true;
-    logoutButton.hidden = true;
+    sessionStorage.removeItem(TOKEN_KEY);
+    $('login-card').hidden = false;
+    $('dashboard').hidden = true;
+    $('logout').hidden = true;
   }
 
   function showDashboard() {
-    loginCard.hidden = true;
-    dashboard.hidden = false;
-    logoutButton.hidden = false;
+    $('login-card').hidden = true;
+    $('dashboard').hidden = false;
+    $('logout').hidden = false;
   }
 
-  function formatDate(value) {
-    return new Date(value).toLocaleString('en-IN');
+  const fmt = (value) => (value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+
+  // ---- queue ------------------------------------------------------------------------
+
+  function filters() {
+    const params = new URLSearchParams({ sort: $('f-sort').value, limit: '300' });
+    if ($('f-status').value) params.set('status', $('f-status').value);
+    if ($('f-category').value) params.set('category', $('f-category').value);
+    if ($('f-severity').value) params.set('severity', $('f-severity').value);
+    if ($('f-overdue').checked) params.set('overdue', '1');
+    if ($('f-q').value.trim()) params.set('q', $('f-q').value.trim());
+    return params;
   }
 
-  function textCell(value) {
-    const cell = document.createElement('td');
-    cell.textContent = value;
-    return cell;
-  }
-
-  function renderComplaints(complaints) {
-    rows.replaceChildren();
-    if (!complaints.length) {
-      const row = document.createElement('tr');
-      const cell = document.createElement('td');
-      cell.colSpan = 8;
-      cell.textContent = 'No complaints have been submitted yet.';
-      row.appendChild(cell);
-      rows.appendChild(row);
-      return;
-    }
-
-    complaints.forEach((complaint) => {
-      const row = document.createElement('tr');
-
-      const idCell = document.createElement('td');
-      const idLink = document.createElement('a');
-      idLink.href = `/status?id=${encodeURIComponent(complaint.id)}`;
-      idLink.textContent = complaint.id;
-      idCell.appendChild(idLink);
-      row.append(idCell, textCell(complaint.category), textCell(complaint.severity));
-
-      const landmarkCell = textCell(complaint.landmark || 'Not provided');
-      if (typeof complaint.lat === 'number' && typeof complaint.lng === 'number') {
-        const gps = document.createElement('div');
-        gps.className = 'help';
-        gps.textContent = `${complaint.lat}, ${complaint.lng}`;
-        landmarkCell.appendChild(gps);
-      }
-      row.appendChild(landmarkCell);
-      row.appendChild(textCell(complaint.status));
-      row.appendChild(textCell(formatDate(complaint.createdAt)));
-
-      const photoCell = document.createElement('td');
-      if (complaint.photo) {
-        const image = document.createElement('img');
-        image.className = 'thumbnail';
-        image.src = complaint.photo;
-        image.alt = `Photo for ${complaint.id}`;
-        photoCell.appendChild(image);
-      } else {
-        photoCell.textContent = 'None';
-      }
-      row.appendChild(photoCell);
-
-      const updateCell = document.createElement('td');
-      const updateForm = document.createElement('form');
-      updateForm.className = 'row-form';
-
-      const statusSelect = document.createElement('select');
-      statusSelect.setAttribute('aria-label', `Status for ${complaint.id}`);
-      ['Pending', 'In review', 'Resolved', 'Rejected'].forEach((status) => {
-        const option = document.createElement('option');
-        option.value = status;
-        option.textContent = status;
-        option.selected = status === complaint.status;
-        statusSelect.appendChild(option);
-      });
-
-      const noteInput = document.createElement('input');
-      noteInput.type = 'text';
-      noteInput.maxLength = 500;
-      noteInput.value = complaint.adminNote || '';
-      noteInput.placeholder = 'Admin note';
-      noteInput.setAttribute('aria-label', `Admin note for ${complaint.id}`);
-
-      const saveButton = document.createElement('button');
-      saveButton.type = 'submit';
-      saveButton.className = 'button button-primary';
-      saveButton.textContent = 'Save update';
-
-      const rowMessage = document.createElement('p');
-      rowMessage.className = 'row-message';
-      rowMessage.setAttribute('role', 'status');
-
-      updateForm.append(statusSelect, noteInput, saveButton, rowMessage);
-      updateForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        saveButton.disabled = true;
-        rowMessage.textContent = 'Saving…';
-        try {
-          const response = await fetch(`/api/admin/complaints/${encodeURIComponent(complaint.id)}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-admin-password': sessionStorage.getItem(PASSWORD_KEY) || '',
-            },
-            body: JSON.stringify({ status: statusSelect.value, adminNote: noteInput.value }),
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            if (response.status === 401) {
-              sessionStorage.removeItem(PASSWORD_KEY);
-              showLogin();
-            }
-            throw new Error(data.error || 'Could not save the update.');
-          }
-          row.cells[4].textContent = data.complaint.status;
-          rowMessage.textContent = 'Saved. Citizen status updated.';
-          adminMessage.textContent = `Updated ${complaint.id}.`;
-        } catch (error) {
-          rowMessage.textContent = error.message;
-        } finally {
-          saveButton.disabled = false;
-        }
-      });
-
-      updateCell.appendChild(updateForm);
-      row.appendChild(updateCell);
-      rows.appendChild(row);
-    });
-  }
-
-  async function loadComplaints(password) {
-    const response = await fetch('/api/admin/complaints', {
-      headers: { 'x-admin-password': password },
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Could not load complaints.');
-    renderComplaints(data.complaints);
-    adminMessage.textContent = `${data.complaints.length} complaint${data.complaints.length === 1 ? '' : 's'} shown.`;
-  }
-
-  loginForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    loginMessage.textContent = 'Logging in…';
+  async function loadPhoto(id, image) {
+    if (photoUrls.has(id)) { image.src = photoUrls.get(id); return; }
     try {
-      const password = passwordInput.value;
-      await loadComplaints(password);
-      sessionStorage.setItem(PASSWORD_KEY, password);
-      passwordInput.value = '';
-      loginMessage.textContent = '';
-      showDashboard();
-    } catch (error) {
-      loginMessage.textContent = error.message;
-    }
-  });
-
-  logoutButton.addEventListener('click', () => {
-    sessionStorage.removeItem(PASSWORD_KEY);
-    rows.replaceChildren();
-    showLogin();
-    passwordInput.focus();
-  });
-
-  const savedPassword = sessionStorage.getItem(PASSWORD_KEY);
-  if (savedPassword) {
-    loadComplaints(savedPassword)
-      .then(showDashboard)
-      .catch(() => {
-        sessionStorage.removeItem(PASSWORD_KEY);
-        showLogin();
-      });
+      const response = await api(`/api/admin/complaints/${id}/photo`);
+      if (!response.ok) return;
+      const url = URL.createObjectURL(await response.blob());
+      photoUrls.set(id, url);
+      image.src = url;
+    } catch (error) { /* login prompt already shown */ }
   }
+
+  function complaintCard(complaint) {
+    const status = el('select', { 'aria-label': `Status for ${complaint.id}` },
+      ...STATUSES.map((name) => el('option', { value: name, text: name, selected: name === complaint.status })));
+    const note = el('input', { type: 'text', maxLength: 500, value: complaint.adminNote || '', placeholder: 'Note shown to the citizen', 'aria-label': `Note for ${complaint.id}` });
+    const department = el('input', { type: 'text', maxLength: 80, value: complaint.department, 'aria-label': `Department for ${complaint.id}` });
+    const message = el('span', { class: 'small muted', role: 'status' });
+    const save = el('button', { class: 'btn primary small', type: 'button', text: 'Save update' });
+
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      message.textContent = 'Saving…';
+      try {
+        const data = await json(`/api/admin/complaints/${complaint.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: status.value, adminNote: note.value, department: department.value }),
+        });
+        card.replaceWith(complaintCard(data.complaint));
+        toast(`Updated ${complaint.id}`);
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = 'small notice err';
+      } finally {
+        save.disabled = false;
+      }
+    });
+
+    const meta = el('div', { class: 'meta' },
+      el('strong', { text: complaint.id }),
+      badge(complaint.status),
+      badge(complaint.severity),
+      badge(complaint.category, 'Pending'),
+      complaint.overdue ? badge('Overdue', 'overdue') : null,
+      complaint.supporters ? badge(`+${complaint.supporters} supporters`, 'In-review') : null,
+      complaint.reopenCount ? badge(`Reopened ×${complaint.reopenCount}`, 'Reopened') : null,
+      complaint.disputes && complaint.status === 'Resolved' ? badge(`${complaint.disputes} say not fixed`, 'Reopened') : null,
+      el('span', { class: 'small muted', text: `Priority ${complaint.priority}` }),
+    );
+
+    const where = el('div', { class: 'small' });
+    where.append(el('span', { text: complaint.landmark || 'No landmark' }));
+    if (complaint.mapUrl) {
+      where.append(' · ', el('a', { href: complaint.mapUrl, target: '_blank', rel: 'noopener', text: `Open map pin (${complaint.lat}, ${complaint.lng}${complaint.accuracy ? ` ±${complaint.accuracy} m` : ''})` }));
+    }
+
+    const body = el('div', { class: 'row between' },
+      el('div', {}, el('p', { text: complaint.description }), where,
+        el('p', { class: 'small muted', text: `Reported ${fmt(complaint.createdAt)} · target ${fmt(complaint.dueBy)} · ${complaint.language} · ${complaint.inputMode}${complaint.provider ? `/${complaint.provider}` : ''}${complaint.contactPhone ? ` · ☎ ${complaint.contactPhone}${complaint.contactName ? ` (${complaint.contactName})` : ''}` : ''}` })),
+    );
+    if (complaint.hasPhoto) {
+      const image = el('img', { class: 'thumb', alt: `Photo for ${complaint.id}` });
+      image.addEventListener('click', () => { if (image.src) window.open(image.src, '_blank', 'noopener'); });
+      loadPhoto(complaint.id, image);
+      body.append(image);
+    }
+
+    const sync = complaint.municipal || {};
+    const actions = el('div', { class: 'actions' }, save, message);
+    const syncLine = el('span', { class: 'small muted' });
+    if (municipalEnabled) {
+      syncLine.textContent = `City system: ${sync.sync || 'pending'}${sync.reference ? ` · ref ${sync.reference}` : ''}${sync.lastError ? ` · ${sync.lastError}` : ''}`;
+      actions.append(syncLine);
+      if (sync.sync !== 'synced') {
+        const resync = el('button', { class: 'btn small', type: 'button', text: 'Resend to city' });
+        resync.addEventListener('click', async () => {
+          resync.disabled = true;
+          try {
+            const data = await json(`/api/admin/complaints/${complaint.id}/resync`, { method: 'POST' });
+            card.replaceWith(complaintCard(data.complaint));
+          } catch (error) { toast(error.message); resync.disabled = false; }
+        });
+        actions.append(resync);
+      }
+    }
+
+    const card = el('article', { class: `card c-card ${complaint.severity}` },
+      meta, body,
+      el('div', { class: 'controls' }, status, department, note),
+      actions,
+    );
+    return card;
+  }
+
+  async function loadList() {
+    $('list-message').textContent = 'Loading…';
+    try {
+      const data = await json(`/api/admin/complaints?${filters()}`);
+      $('list-message').textContent = `${data.complaints.length} of ${data.total} shown.`;
+      $('list').replaceChildren(...data.complaints.map(complaintCard));
+      if (!data.complaints.length) $('list').append(el('p', { class: 'notice', text: 'No complaints match these filters.' }));
+    } catch (error) {
+      $('list-message').textContent = error.message;
+    }
+  }
+
+  // ---- insights ---------------------------------------------------------------------
+
+  function stat(value, label, kind) {
+    return el('div', { class: `stat${kind ? ` ${kind}` : ''}` },
+      el('div', { class: 'value', text: value === null || value === undefined ? '—' : String(value) }),
+      el('div', { class: 'label', text: label }));
+  }
+
+  function bars(container, counts) {
+    const max = Math.max(1, ...Object.values(counts));
+    container.replaceChildren(...Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, count]) => {
+      const fill = el('div', { class: 'fill' });
+      fill.style.width = `${Math.round((count / max) * 100)}%`;
+      return el('div', { class: 'bar' }, el('span', { text: name }), el('div', { class: 'track' }, fill), el('span', { text: String(count) }));
+    }));
+    if (!Object.keys(counts).length) container.append(el('p', { class: 'muted', text: 'No data yet.' }));
+  }
+
+  const pct = (value) => (value === null || value === undefined ? '—' : `${value}%`);
+
+  async function loadInsights() {
+    const m = await json('/api/admin/metrics');
+    municipalEnabled = m.municipal.enabled;
+    const r = m.repair;
+    $('m-stats').replaceChildren(
+      stat(r.open, 'Open complaints'),
+      stat(r.overdue, 'Past target date', r.overdue ? 'alert' : 'good'),
+      stat(r.openOver14Days, 'Open over 14 days', r.openOver14Days ? 'alert' : ''),
+      stat(r.medianDaysToFix, 'Median days to fix'),
+      stat(pct(r.resolvedWithinTargetPct), 'Fixed within target'),
+      stat(pct(r.citizenConfirmationPct), 'Citizens confirm fixed', 'good'),
+      stat(r.citizenSaysNotFixed, 'Say “not fixed”', r.citizenSaysNotFixed ? 'alert' : ''),
+      stat(r.reopened, 'Reopened complaints', r.reopened ? 'alert' : ''),
+      stat(pct(m.funnel.overall.completionPct), 'Voice completion'),
+      stat(m.funnel.overall.medianSecondsToFile === null ? null : `${m.funnel.overall.medianSecondsToFile}s`, 'Median time to file'),
+    );
+
+    const table = $('m-funnel');
+    const header = el('tr', {}, ...['Language / engine', 'Started', 'Heard', 'Confirm', 'Filed', 'Completion', 'Typed instead', 'Asked follow-up', 'Median time'].map((text) => el('th', { text })));
+    const row = (name, f) => el('tr', {}, ...[name, f.started, f.transcribed, f.reachedConfirm, f.filed, pct(f.completionPct), pct(f.typedFallbackPct), pct(f.followUpPct), f.medianSecondsToFile === null ? '—' : `${f.medianSecondsToFile}s`].map((text) => el('td', { text: String(text) })));
+    table.replaceChildren(
+      header,
+      row('All', m.funnel.overall),
+      ...Object.entries(m.funnel.byLanguage).map(([lang, f]) => row(lang, f)),
+      ...Object.entries(m.funnel.byProvider).map(([provider, f]) => row(`engine: ${provider}`, f)),
+    );
+
+    bars($('m-dept'), m.byDepartment);
+    bars($('m-cat'), m.byCategory);
+    const sync = m.municipal;
+    $('m-municipal').textContent = sync.enabled
+      ? `Webhook connected. Synced: ${sync.synced || 0} · retrying: ${sync.pending || 0} · failed: ${sync.failed || 0}.`
+      : 'No MUNICIPAL_WEBHOOK_URL is set. Complaints are held in this desk only; export the CSV for the ward office, or connect the city system with the webhook (see README).';
+    $('default-password').hidden = !m.defaultPassword;
+  }
+
+  async function exportCsv() {
+    try {
+      const response = await api('/api/admin/export.csv');
+      const url = URL.createObjectURL(await response.blob());
+      const link = el('a', { href: url, download: `sadak-saathi-${new Date().toISOString().slice(0, 10)}.csv` });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) { toast(error.message); }
+  }
+
+  function selectTab(name) {
+    const insights = name === 'insights';
+    $('tab-queue').setAttribute('aria-selected', String(!insights));
+    $('tab-insights').setAttribute('aria-selected', String(insights));
+    $('panel-queue').hidden = insights;
+    $('panel-insights').hidden = !insights;
+    if (insights) loadInsights().catch((error) => toast(error.message));
+  }
+
+  async function enter() {
+    showDashboard();
+    // Metrics tell us whether the city webhook is on (for the resend buttons) before cards render.
+    await loadInsights().catch(() => {});
+    await loadList();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('login-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = $('login-message');
+      message.hidden = true;
+      try {
+        const response = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('password').value }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Login failed.');
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        $('password').value = '';
+        $('default-password').hidden = !data.defaultPassword;
+        await enter();
+      } catch (error) {
+        message.textContent = error.message;
+        message.hidden = false;
+      }
+    });
+    $('logout').addEventListener('click', () => { showLogin(); $('list').replaceChildren(); });
+    $('tab-queue').addEventListener('click', () => selectTab('queue'));
+    $('tab-insights').addEventListener('click', () => selectTab('insights'));
+    ['f-status', 'f-category', 'f-severity', 'f-sort', 'f-overdue'].forEach((id) => $(id).addEventListener('change', loadList));
+    let timer = null;
+    $('f-q').addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(loadList, 300); });
+    $('export').addEventListener('click', exportCsv);
+
+    if (sessionStorage.getItem(TOKEN_KEY)) enter().catch(showLogin);
+  });
 })();

@@ -7,6 +7,11 @@ services:
       - PORT=3000
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
       - WISPRFLOW_API_KEY=${WISPRFLOW_API_KEY:-}
+      - SESSION_SECRET=${SESSION_SECRET:-}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+      - MUNICIPAL_WEBHOOK_URL=${MUNICIPAL_WEBHOOK_URL:-}
+      - MUNICIPAL_WEBHOOK_SECRET=${MUNICIPAL_WEBHOOK_SECRET:-}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

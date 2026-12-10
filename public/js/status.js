@@ -1,149 +1,262 @@
+/* Status lookup by voice or text, plus the citizen checks that keep "resolved" honest. */
 (function () {
   'use strict';
 
-  const form = document.getElementById('status-form');
-  const input = document.getElementById('complaint-id');
-  const micButton = document.getElementById('status-mic');
-  const message = document.getElementById('status-message');
-  const transcript = document.getElementById('status-transcript');
-  const result = document.getElementById('status-result');
-  const languageSelect = document.getElementById('language-select');
+  const $ = (id) => document.getElementById(id);
+  const t = (key, vars) => SadakI18n.t(key, vars);
   let listening = null;
-  let currentComplaint = null;
+  let current = null;
+  let toastTimer = null;
 
-  SadakVoice.initLanguageSelect(languageSelect);
-
-  function normalizeId(value) {
-    const cleaned = String(value || '')
-      .toUpperCase()
-      .replace(/[–—]/g, '-')
-      .replace(/\b(?:DASH|HYPHEN)\b/g, '-')
-      .replace(/\bS\s+S\b/g, 'SS');
-    const digits = cleaned.replace(/\D/g, '');
-    if (digits.length === 10) return `SS-${digits.slice(0, 4)}-${digits.slice(4)}`;
-    return cleaned.replace(/\s+/g, '');
+  function toast(message) {
+    const node = $('toast');
+    node.textContent = message;
+    node.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { node.hidden = true; }, 3500);
   }
 
-  function statusClass(status) {
-    return {
-      Pending: 'status-pending',
-      'In review': 'status-in-review',
-      Resolved: 'status-resolved',
-      Rejected: 'status-rejected',
-    }[status] || 'status-pending';
+  function say(message, kind) {
+    const node = $('status-message');
+    node.hidden = !message;
+    node.textContent = message || '';
+    node.className = `notice${kind ? ` ${kind}` : ''}`;
   }
 
-  function formatDate(value) {
+  function fmt(value) {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN');
+    return Number.isNaN(date.getTime())
+      ? ''
+      : date.toLocaleString(SadakVoice.getLanguage(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
-  function summaryText() {
-    if (!currentComplaint) return '';
-    const note = currentComplaint.adminNote ? ` Admin note: ${currentComplaint.adminNote}.` : '';
-    if (SadakVoice.getLanguage() === 'hi-IN') {
-      return `Shikayat ${currentComplaint.id} ki sthiti ${currentComplaint.status} hai.${note}`;
-    }
-    return `Complaint ${currentComplaint.id} is ${currentComplaint.status}.${note}`;
+  function fmtDay(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(SadakVoice.getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  function renderComplaint(complaint, shouldSpeak = true) {
-    currentComplaint = complaint;
-    result.className = `status-card ${statusClass(complaint.status)}`;
-    result.hidden = false;
-    document.getElementById('result-status').textContent = complaint.status;
-    document.getElementById('result-id').textContent = complaint.id;
-    document.getElementById('result-category').textContent = complaint.category;
-    document.getElementById('result-severity').textContent = complaint.severity;
-    document.getElementById('result-landmark').textContent = complaint.landmark || 'Not provided';
-    document.getElementById('result-created').textContent = formatDate(complaint.createdAt);
-    document.getElementById('result-updated').textContent = formatDate(complaint.updatedAt);
-    document.getElementById('result-note').textContent = complaint.adminNote || 'No admin note yet.';
-    document.getElementById('result-summary').textContent = summaryText();
-    message.textContent = '';
-    if (shouldSpeak) SadakVoice.speak(summaryText());
+  const badgeClass = (status) => status.replace(/\s+/g, '-');
+
+  function headline(complaint) {
+    const note = complaint.adminNote ? t('status.noteSpoken', { note: complaint.adminNote }) : '';
+    return t('status.spoken', {
+      digits: SadakI18n.spokenId(complaint.id),
+      category: t(`cat.${complaint.category}`),
+      status: t(`status.${complaint.status}`),
+      note,
+    });
   }
 
-  async function lookup() {
-    const id = normalizeId(input.value);
-    input.value = id;
-    if (!/^SS-\d{4}-\d{6}$/.test(id)) {
-      message.textContent = 'Enter a complaint number in the format SS-YYYY-NNNNNN.';
-      SadakVoice.speak(message.textContent);
-      result.hidden = true;
+  function render(complaint, speakIt) {
+    current = complaint;
+    const open = ['Pending', 'In review', 'In progress', 'Reopened'].includes(complaint.status);
+    $('result').hidden = false;
+    $('r-id').textContent = complaint.id;
+    const badge = $('r-status');
+    badge.textContent = t(`status.${complaint.status}`);
+    badge.className = `badge ${badgeClass(complaint.status)}`;
+    $('r-headline').textContent = headline(complaint);
+    $('r-created').textContent = fmt(complaint.createdAt);
+    $('r-updated').textContent = fmt(complaint.updatedAt);
+    $('r-due-box').hidden = !open;
+    $('r-due').textContent = fmtDay(complaint.dueBy);
+    $('r-overdue').hidden = !(open && complaint.overdue);
+    $('r-dept').textContent = complaint.department;
+    $('r-ref-box').hidden = !complaint.reference;
+    $('r-ref').textContent = complaint.reference || '';
+    $('r-note').textContent = complaint.adminNote || t('status.noNote');
+    $('r-supporters').hidden = !complaint.supporters;
+    $('r-supporters').textContent = t('status.supporters', { n: complaint.supporters });
+    $('support-box').hidden = !open;
+    $('verify-box').hidden = complaint.status !== 'Resolved';
+    const { confirmedFixed, notFixed } = complaint.verification;
+    $('verify-counts').textContent = [
+      confirmedFixed ? t('verify.confirmed', { yes: confirmedFixed }) : '',
+      notFixed ? t('verify.disputed', { no: notFixed }) : '',
+    ].filter(Boolean).join(' · ');
+    $('r-history').replaceChildren(...complaint.history.slice().reverse().map((entry) => {
+      const li = document.createElement('li');
+      const status = document.createElement('strong');
+      status.textContent = t(`status.${entry.status}`);
+      const when = document.createElement('div');
+      when.className = 'when';
+      when.textContent = fmt(entry.at);
+      li.append(status, when);
+      if (entry.note) {
+        const note = document.createElement('div');
+        note.textContent = entry.note;
+        li.appendChild(note);
+      }
+      return li;
+    }));
+    SadakMine.patch(complaint.id, { status: complaint.status, category: complaint.category });
+    renderMine();
+    if (speakIt) SadakVoice.speak(headline(complaint));
+  }
+
+  async function lookup(text, viaVoice, quiet = false) {
+    const ref = SadakSpoken.extractComplaintRef(text);
+    if (!ref) {
+      $('result').hidden = true;
+      say(t('status.noNumber'), 'warn');
+      SadakVoice.speak(t('status.noNumber'));
       return;
     }
-
-    message.textContent = 'Checking status…';
+    say(t('status.checking'));
+    if (ref.id) $('ref-input').value = ref.id;
+    SadakTrack.event(viaVoice ? 'status_voice' : 'status_lookup');
     try {
-      const response = await fetch(`/api/complaints/${encodeURIComponent(id)}`);
+      const response = await fetch(`/api/complaints/${encodeURIComponent(ref.id || ref.serial)}`);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not check the complaint.');
-      renderComplaint(data);
+      if (response.status === 404) throw new Error(t('status.notFound'));
+      if (!response.ok) throw new Error(data.error || t('err.generic'));
+      say('');
+      $('ref-input').value = data.id;
+      render(data, !quiet);
     } catch (error) {
-      result.hidden = true;
-      message.textContent = error.message;
-      SadakVoice.speak(error.message);
+      $('result').hidden = true;
+      const message = error instanceof TypeError ? t('err.network') : error.message;
+      say(message, 'err');
+      SadakVoice.speak(message);
     }
   }
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    lookup();
-  });
-
-  micButton.addEventListener('click', () => {
-    if (listening) {
-      listening.stop();
-      return;
-    }
-    if (!SadakVoice.supported) {
-      message.textContent = 'Speech recognition is not supported here. Please type the number above.';
-      input.focus();
-      return;
-    }
-
-    transcript.hidden = false;
-    transcript.textContent = 'Listening for your complaint number…';
+  function startVoice() {
+    if (listening) { listening.stop(); return; }
+    if (!SadakVoice.supported) { say(t('say.unsupported'), 'warn'); $('ref-input').focus(); return; }
+    const mic = $('status-mic');
+    mic.classList.add('is-listening');
+    mic.setAttribute('aria-pressed', 'true');
+    $('status-heard').hidden = false;
+    $('status-heard').textContent = t('status.listening');
+    const finish = () => { listening = null; mic.classList.remove('is-listening'); mic.setAttribute('aria-pressed', 'false'); };
     try {
       listening = SadakVoice.startRecognition({
-        onStatus(text) {
-          transcript.hidden = false;
-          transcript.textContent = text;
-        },
-        onText(text) {
-          transcript.textContent = text;
-          input.value = normalizeId(text);
-        },
+        onStatus(text) { $('status-heard').textContent = text; },
+        onText(text) { $('status-heard').textContent = text; },
         onEnd(text) {
-          listening = null;
-          if (text) {
-            input.value = normalizeId(text);
-            lookup();
-          } else {
-            message.textContent = 'No number was heard. Please type it above.';
-          }
+          finish();
+          if (text) lookup(text, true);
+          else { $('status-heard').hidden = true; say(t('say.noSpeech'), 'warn'); }
         },
         onError(error) {
-          listening = null;
-          const code = typeof error === 'string' ? error : error.name;
-          transcript.textContent = code === 'not-allowed' || code === 'NotAllowedError'
-            ? 'Microphone permission was denied. Please type the number.'
-            : (error.message || 'Speech input did not work. Please type the number.');
+          finish();
+          $('status-heard').hidden = true;
+          const kind = SadakVoice.errorKind(error);
+          say(t(kind === 'denied' ? 'say.denied' : kind === 'network' ? 'say.network' : 'say.error'), 'warn');
         },
       });
     } catch (error) {
-      message.textContent = error.message;
+      finish();
+      say(t('say.unsupported'), 'warn');
+    }
+  }
+
+  async function post(path, body) {
+    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || t('err.generic'));
+    return data;
+  }
+
+  async function support() {
+    $('support-button').disabled = true;
+    try {
+      const data = await post(`/api/complaints/${encodeURIComponent(current.id)}/support`);
+      render(data, false);
+      toast(t('status.supported'));
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      $('support-button').disabled = false;
+    }
+  }
+
+  async function verify(fixed) {
+    const mine = SadakMine.get(current.id);
+    try {
+      const data = await post(`/api/complaints/${encodeURIComponent(current.id)}/verify`, { fixed, token: mine && mine.token });
+      render(data, false);
+      const message = fixed ? t('verify.thanksYes') : data.status === 'Reopened' ? t('verify.reopened') : t('verify.thanksNo');
+      toast(message);
+      SadakVoice.speak(message);
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  function renderMine() {
+    const list = SadakMine.list();
+    $('mine-empty').hidden = list.length > 0;
+    $('mine-refresh').hidden = list.length === 0;
+    $('mine-list').replaceChildren(...list.map((item) => {
+      const li = document.createElement('li');
+      const left = document.createElement('div');
+      const id = document.createElement('div');
+      id.className = 'id';
+      id.textContent = item.id;
+      const meta = document.createElement('div');
+      meta.className = 'small muted';
+      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ' · +1' : ''}`;
+      left.append(id, meta);
+      const right = document.createElement('div');
+      right.className = 'row';
+      const badge = document.createElement('span');
+      badge.className = `badge ${badgeClass(item.status || 'Pending')}`;
+      badge.textContent = t(`status.${item.status || 'Pending'}`);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn small';
+      open.textContent = t('status.check');
+      open.addEventListener('click', () => { $('ref-input').value = item.id; lookup(item.id, false); window.scrollTo(0, 0); });
+      right.append(badge, open);
+      li.append(left, right);
+      return li;
+    }));
+  }
+
+  async function refreshAll() {
+    $('mine-refresh').disabled = true;
+    await Promise.all(SadakMine.list().map(async (item) => {
+      try {
+        const response = await fetch(`/api/complaints/${encodeURIComponent(item.id)}`);
+        if (response.ok) {
+          const data = await response.json();
+          SadakMine.patch(item.id, { status: data.status });
+        }
+      } catch (error) { /* offline: keep cached status */ }
+    }));
+    $('mine-refresh').disabled = false;
+    renderMine();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    SadakVoice.initLanguageSelect($('language-select'));
+    const muteButton = $('mute-button');
+    const renderMute = () => {
+      muteButton.setAttribute('aria-pressed', String(!SadakVoice.isMuted()));
+      muteButton.setAttribute('aria-label', t(SadakVoice.isMuted() ? 'voice.off' : 'voice.on'));
+    };
+    muteButton.addEventListener('click', () => SadakVoice.setMuted(!SadakVoice.isMuted()));
+    window.addEventListener('sadak:mute-change', renderMute);
+    renderMute();
+
+    $('status-form').addEventListener('submit', (event) => { event.preventDefault(); lookup($('ref-input').value, false); });
+    $('status-mic').addEventListener('click', startVoice);
+    $('r-hear').addEventListener('click', () => current && SadakVoice.speak(headline(current)));
+    $('support-button').addEventListener('click', support);
+    $('verify-yes').addEventListener('click', () => verify(true));
+    $('verify-no').addEventListener('click', () => verify(false));
+    $('mine-refresh').addEventListener('click', refreshAll);
+    window.addEventListener('sadak:language-change', () => { renderMine(); if (current) render(current, false); });
+
+    renderMine();
+    const requested = new URLSearchParams(window.location.search).get('id');
+    if (requested) { $('ref-input').value = requested; lookup(requested, false); }
+    else if (SadakMine.list().length) {
+      // Returning visitors land on their latest complaint; nothing is read aloud until they ask.
+      lookup(SadakMine.list()[0].id, false, true);
+      refreshAll();
     }
   });
-
-  window.addEventListener('sadak:language-change', () => {
-    if (currentComplaint) renderComplaint(currentComplaint, true);
-  });
-
-  const requestedId = new URLSearchParams(window.location.search).get('id');
-  if (requestedId) {
-    input.value = normalizeId(requestedId);
-    lookup();
-  }
 })();

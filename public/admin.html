@@ -2,81 +2,101 @@
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#3B2A5C">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3b2a5c">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <title>Admin — Sadak Saathi</title>
   <link rel="stylesheet" href="/css/style.css">
-  <script src="/js/liquid-glass.js"></script>
-  <script src="/js/admin.js" defer></script>
 </head>
 <body>
-  <svg class="svg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="liquid-glass" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise"></feTurbulence>
-        <feGaussianBlur in="noise" stdDeviation="3" result="softNoise"></feGaussianBlur>
-        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="28" xChannelSelector="R" yChannelSelector="G" result="displaced"></feDisplacementMap>
-        <feSpecularLighting in="softNoise" surfaceScale="3" specularConstant="0.8" specularExponent="20" lighting-color="#ffffff" result="rim">
-          <feDistantLight azimuth="225" elevation="45"></feDistantLight>
-        </feSpecularLighting>
-        <feComposite in="rim" in2="displaced" operator="in" result="edgeRim"></feComposite>
-        <feComposite in="displaced" in2="edgeRim" operator="arithmetic" k1="0" k2="1" k3="0.65" k4="0"></feComposite>
-      </filter>
-    </defs>
-  </svg>
-
-  <svg class="background-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-    <defs>
-      <radialGradient id="content-scrim" cx="50%" cy="42%" r="72%">
-        <stop offset="0" stop-color="#080B18" stop-opacity="0.58"></stop>
-        <stop offset="0.48" stop-color="#080B18" stop-opacity="0.46"></stop>
-        <stop offset="0.78" stop-color="#080B18" stop-opacity="0.16"></stop>
-        <stop offset="1" stop-color="#080B18" stop-opacity="0"></stop>
-      </radialGradient>
-    </defs>
-    <image href="/image.png" width="1440" height="900" preserveAspectRatio="xMidYMax slice"></image>
-    <rect width="1440" height="900" fill="url(#content-scrim)"></rect>
-  </svg>
-
   <header class="topbar">
-    <a class="brand" href="/">Sadak Saathi</a>
-    <button class="button button-secondary" id="logout-button" type="button" hidden>Log out</button>
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 21 10 3h4l3 18M12 5v4M12 13v4"/></svg></span>
+      <span class="name">Sadak Saathi · Admin</span>
+    </a>
+    <button class="btn small" id="logout" type="button" hidden>Log out</button>
   </header>
 
-  <main class="container admin-container">
-    <section id="login-card" class="card" aria-labelledby="login-title">
-      <h1 id="login-title">Admin login</h1>
-      <form id="login-form">
+  <main class="wide">
+    <section id="login-card" class="card stack">
+      <h1>Admin login</h1>
+      <form id="login-form" class="stack">
         <div class="field">
-          <label for="admin-password">Password</label>
-          <input id="admin-password" type="password" required autocomplete="current-password" placeholder="Enter admin password">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
         </div>
-        <button class="button button-primary" type="submit">Log in</button>
+        <button class="btn primary" type="submit">Log in</button>
+        <p id="login-message" class="notice err" role="alert" hidden></p>
       </form>
-      <p id="login-message" role="status" aria-live="polite"></p>
     </section>
 
-    <section id="dashboard" class="card" aria-labelledby="dashboard-title" hidden>
-      <h1 id="dashboard-title">Complaints</h1>
-      <p id="admin-message" class="status-message" role="status" aria-live="polite"></p>
-      <div class="admin-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Complaint</th>
-              <th>Category</th>
-              <th>Severity</th>
-              <th>Location</th>
-              <th>Status</th>
-              <th>Created</th>
-              <th>Photo</th>
-              <th>Update</th>
-            </tr>
-          </thead>
-          <tbody id="complaint-rows"></tbody>
-        </table>
+    <section id="dashboard" hidden>
+      <p id="default-password" class="notice err" hidden>
+        <strong>Default password in use.</strong> Set ADMIN_PASSWORD in the server environment before sharing this app.
+      </p>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-queue" role="tab" aria-selected="true" type="button">Complaints</button>
+        <button id="tab-insights" role="tab" aria-selected="false" type="button">Insights</button>
+      </div>
+
+      <div id="panel-queue">
+        <div class="toolbar">
+          <input id="f-q" type="search" placeholder="Search number, place, text" aria-label="Search">
+          <select id="f-status" aria-label="Status filter">
+            <option value="open">Open</option>
+            <option value="">All</option>
+            <option value="Pending">Pending</option>
+            <option value="In review">In review</option>
+            <option value="In progress">In progress</option>
+            <option value="Reopened">Reopened</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="f-category" aria-label="Category filter">
+            <option value="">All problems</option>
+            <option>Pothole</option><option>Road damage</option><option>Streetlight</option>
+            <option>Water leakage</option><option>Garbage</option><option>Drain / manhole</option><option>Other</option>
+          </select>
+          <select id="f-severity" aria-label="Severity filter">
+            <option value="">Any severity</option><option>Urgent</option><option>High</option><option>Normal</option><option>Low</option>
+          </select>
+          <select id="f-sort" aria-label="Sort">
+            <option value="priority">Highest priority first</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          <label class="row"><input id="f-overdue" type="checkbox"> Overdue only</label>
+          <button class="btn small" id="export" type="button">Export CSV</button>
+        </div>
+        <p id="list-message" class="muted small" role="status" aria-live="polite"></p>
+        <div id="list"></div>
+      </div>
+
+      <div id="panel-insights" hidden>
+        <div class="stat-grid" id="m-stats"></div>
+        <section class="card stack">
+          <h2>Voice funnel by language</h2>
+          <p class="small muted">Anonymous step counts: started speaking → got a transcript → reached confirm → filed. Compare completion across languages and engines to find accents or phrases that fail.</p>
+          <div class="table-wrap"><table id="m-funnel"></table></div>
+        </section>
+        <section class="card stack">
+          <h2>Open backlog by department</h2>
+          <div class="bars" id="m-dept"></div>
+        </section>
+        <section class="card stack">
+          <h2>Complaints by problem</h2>
+          <div class="bars" id="m-cat"></div>
+        </section>
+        <section class="card stack">
+          <h2>Municipal hand-off</h2>
+          <p id="m-municipal"></p>
+        </section>
       </div>
     </section>
   </main>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/js/admin.js"></script>
 </body>
 </html>

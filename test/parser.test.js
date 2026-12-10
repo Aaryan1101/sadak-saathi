@@ -2,60 +2,117 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseComplaint } = require('../server/parser');
+const { parseComplaint, CATEGORIES, SEVERITIES, skeleton } = require('../shared/parser');
 
-test('parses the required Hinglish pothole example', () => {
-  const result = parseComplaint('Main Sector 12 ke paas gaddha hai, bahut bada hai');
+const p = (text) => parseComplaint(text);
+
+test('the required Hinglish example: pothole, high severity, Sector 12', () => {
+  const result = p('Main Sector 12 ke paas gaddha hai, bahut bada hai, bike wale gir rahe hain');
   assert.equal(result.category, 'Pothole');
   assert.equal(result.severity, 'High');
   assert.equal(result.landmark, 'Sector 12');
-  assert.equal(result.description, 'Main Sector 12 ke paas gaddha hai, bahut bada hai');
+  assert.equal(result.categoryFound, true);
+  assert.equal(result.landmarkFound, true);
 });
 
-test('parses Devanagari Hindi keywords and landmark', () => {
-  const result = parseComplaint('मैं सेक्टर 12 के पास गड्ढा हूँ, बहुत बड़ा है');
+test('Devanagari Hindi: category, severity and landmark', () => {
+  const result = p('सेक्टर 12 के पास गड्ढा है, बहुत बड़ा है');
   assert.equal(result.category, 'Pothole');
   assert.equal(result.severity, 'High');
   assert.equal(result.landmark, 'सेक्टर 12');
+  assert.equal(p('यहाँ बड़ा गड्ढे हैं').category, 'Pothole', 'inflected form गड्ढे');
 });
 
-test('recognizes every category', () => {
+test('Hinglish spelling variants all mean the same thing', () => {
+  ['gaddha', 'gadha', 'gadda', 'gaddhaa', 'gadhha', 'gaddhe', 'khadda', 'khaddha'].forEach((word) => {
+    assert.equal(p(`sadak par ${word} hai`).category, 'Pothole', word);
+  });
+  assert.equal(skeleton('gaddha'), skeleton('gadhha'));
+});
+
+test('every category, in English, Hinglish and Hindi', () => {
   const cases = [
     ['There is a pothole here', 'Pothole'],
+    ['potholes everywhere on MG road', 'Pothole'],
     ['Street light is not working', 'Streetlight'],
+    ['batti band hai', 'Streetlight'],
     ['Paani leakage from pipe', 'Water leakage'],
-    ['Kachra near the road', 'Garbage'],
-    ['Sadak toot and crack', 'Road damage'],
+    ['पानी की पाइप फटी है', 'Water leakage'],
+    ['Kachra utha nahi hai', 'Garbage'],
+    ['कचरा पड़ा है', 'Garbage'],
+    ['sadak tooti hui hai', 'Road damage'],
+    ['road is broken and cracked', 'Road damage'],
+    ['सड़क खराब है', 'Road damage'],
+    ['open manhole near the school', 'Drain / manhole'],
+    ['nali jam ho gayi', 'Drain / manhole'],
     ['Something is wrong', 'Other'],
   ];
-  cases.forEach(([text, category]) => {
-    assert.equal(parseComplaint(text).category, category);
-  });
+  cases.forEach(([text, category]) => assert.equal(p(text).category, category, text));
+  assert.equal(p('Something is wrong').categoryFound, false, 'unknown category triggers the follow-up question');
+  CATEGORIES.forEach((category) => assert.ok(typeof category === 'string'));
 });
 
-test('recognizes severity and gives urgent priority', () => {
-  assert.equal(parseComplaint('urgent small pothole').severity, 'Urgent');
-  assert.equal(parseComplaint('dangerous road').severity, 'High');
-  assert.equal(parseComplaint('chhota gaddha').severity, 'Low');
-  assert.equal(parseComplaint('gaddha').severity, 'Normal');
+test('other Indian languages: pothole words are recognised (beta)', () => {
+  assert.equal(p('रस्त्यावर मोठा खड्डा आहे').category, 'Pothole');
+  assert.equal(p('રસ્તા પર મોટો ખાડો છે').category, 'Pothole');
+  assert.equal(p('রাস্তায় বড় গর্ত').category, 'Pothole');
+  assert.equal(p('சாலையில் பெரிய குழி').category, 'Pothole');
+  assert.equal(p('రోడ్డు మీద గుంత ఉంది').category, 'Pothole');
+  assert.equal(p('ರಸ್ತೆಯಲ್ಲಿ ದೊಡ್ಡ ಗುಂಡಿ').category, 'Pothole');
 });
 
-test('extracts common landmark patterns', () => {
-  assert.equal(parseComplaint('Pothole near City Hospital').landmark, 'City Hospital');
-  assert.equal(parseComplaint('Bus stand ke paas gaddha hai').landmark, 'Bus stand');
-  assert.equal(parseComplaint('Gaddha City Hospital ke saamne').landmark, 'City Hospital');
-  assert.equal(parseComplaint('Gaddha opposite the school').landmark, 'the school');
-  assert.equal(parseComplaint('Gaddha on the road').landmark, '');
+test('severity: urgent, high, low, normal', () => {
+  assert.equal(p('urgent small pothole').severity, 'Urgent');
+  assert.equal(p('gaddhe mein gir kar ek aadmi zakhmi ho gaya').severity, 'Urgent');
+  assert.equal(p('open manhole near school, child fell').severity, 'Urgent');
+  assert.equal(p('dangerous road').severity, 'High');
+  assert.equal(p('bahut bada gaddha').severity, 'High');
+  assert.equal(p('ek accident ho chuka hai yahan').severity, 'High');
+  assert.equal(p('chhota gaddha').severity, 'Low');
+  assert.equal(p('gaddha').severity, 'Normal');
+  assert.equal(p('gaddha').severityFound, false);
 });
 
-test('uses word boundaries instead of substring matches', () => {
-  assert.equal(parseComplaint('smallish issue').severity, 'Normal');
-  assert.equal(parseComplaint('potholes everywhere').category, 'Other');
-  assert.equal(parseComplaint('a pothole is here').category, 'Pothole');
+test('negation: "no accident" must not escalate, and does not leak across clauses', () => {
+  assert.equal(p('koi accident nahi hua, chhota gaddha hai').severity, 'Low');
+  assert.equal(p('no accident but big pothole').severity, 'High');
+  assert.equal(p('gaddha bada nahi hai').severity, 'Normal');
+  assert.equal(p('accident hua hai gaddha ke paas').severity, 'High');
+  assert.equal(p('sadak par accident nahi hua par gaddha bada hai').severity, 'High');
 });
 
-test('normalizes whitespace and caps description length', () => {
-  const result = parseComplaint(`  gaddha   hai  ${'x'.repeat(600)}`);
+test('"light is not working" is the complaint, not a negation', () => {
+  assert.equal(p('Street light is not working near bus stand').category, 'Streetlight');
+});
+
+test('landmarks: sector, "ke paas", "near", Devanagari, and noise-word cleanup', () => {
+  assert.equal(p('Pothole near City Hospital').landmark, 'City Hospital');
+  assert.equal(p('Bus stand ke paas gaddha hai').landmark, 'Bus stand');
+  assert.equal(p('Gaddha City Hospital ke saamne').landmark, 'City Hospital');
+  assert.equal(p('gadhha hai city hospital ke saamne').landmark, 'city hospital');
+  assert.equal(p('Gaddha opposite the school').landmark, 'school');
+  assert.equal(p('Gaddha on the road').landmark, '');
+  assert.equal(p('gaddha hai ward 5 mein').landmark, 'ward 5');
+  assert.equal(p('accident hua hai gaddha ke paas').landmark, '', 'the complaint noun is not a place');
+  assert.equal(p('गांधी चौक के पास गड्ढा है').landmark, 'गांधी चौक');
+});
+
+test('word boundaries: no substring false positives', () => {
+  assert.equal(p('smallish issue').severity, 'Normal');
+  assert.equal(p('a pothole is here').category, 'Pothole');
+  assert.equal(p('the hotel is nice').category, 'Other');
+  assert.equal(p('wholesale market').category, 'Other');
+});
+
+test('normalizes whitespace, strips quotes and caps description length', () => {
+  const result = p(`  "gaddha   hai  ${'x'.repeat(600)}"`);
   assert.ok(!result.description.includes('  '));
   assert.equal(result.description.length, 500);
+  assert.equal(p('').category, 'Other');
+  assert.equal(p(undefined).description, '');
+});
+
+test('exports consistent enums', () => {
+  assert.deepEqual(SEVERITIES, ['Low', 'Normal', 'High', 'Urgent']);
+  assert.ok(CATEGORIES.includes('Other') && CATEGORIES.includes('Drain / manhole'));
 });

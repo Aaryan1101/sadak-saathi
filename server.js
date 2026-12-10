@@ -5,28 +5,58 @@ const express = require('express');
 const { createRouter } = require('./server/routes');
 const { defaultStore } = require('./server/store');
 
+const PAGES = ['status', 'admin', 'impact'];
+
 function createApp(options = {}) {
   const app = express();
+  const store = options.store || defaultStore.get();
 
   app.disable('x-powered-by');
+  // Behind a load balancer or reverse proxy, set TRUST_PROXY=1 so rate limits see real client IPs.
+  if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set('trust proxy', Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
+  }
+
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Frame-Options', 'DENY');
     res.set('Referrer-Policy', 'no-referrer');
+    res.set('Permissions-Policy', 'microphone=(self), geolocation=(self), camera=(self)');
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; script-src 'self'; style-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     );
     next();
   });
 
   // A compressed 1 MB JPEG plus JSON overhead fits within this limit.
-  app.use(express.json({ limit: '1.5mb' }));
-  app.use(createRouter(options));
+  // rawBody is kept so signed municipal callbacks can be verified byte-for-byte.
+  app.use(
+    express.json({
+      limit: '1.5mb',
+      verify(req, res, buffer) {
+        req.rawBody = buffer.toString('utf8');
+      },
+    }),
+  );
+
+  const router = createRouter({ ...options, store });
+  app.locals.municipal = router.municipal;
+  app.locals.store = store;
+  app.use(router);
 
   // Product routes are extensionless while the screen files remain plain HTML.
-  app.get(['/status', '/admin'], (req, res) => {
+  app.get(PAGES.map((page) => `/${page}`), (req, res) => {
     res.sendFile(path.join(__dirname, 'public', `${req.path.slice(1)}.html`));
   });
+  // The service worker must never be cached by the browser's HTTP cache, or updates stall.
+  app.get('/sw.js', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+  });
+  // The parser and spoken-input helpers run in the browser too.
+  app.use('/shared', express.static(path.join(__dirname, 'shared')));
   app.use(express.static(path.join(__dirname, 'public')));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found.' }));
@@ -46,20 +76,29 @@ function createApp(options = {}) {
 }
 
 if (require.main === module) {
-  if (!process.env.ADMIN_PASSWORD) {
-    console.warn('Warning: ADMIN_PASSWORD is not set. Using the prototype default admin123.');
+  const usingDefaultPassword = !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'admin123';
+  if (usingDefaultPassword) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('Refusing to start: set a strong ADMIN_PASSWORD when NODE_ENV=production.');
+      process.exit(1);
+    }
+    console.warn('Warning: using the prototype admin password "admin123". Set ADMIN_PASSWORD before sharing this app.');
   }
-  if (process.env.WISPRFLOW_API_KEY) {
-    console.log('Wispr Flow voice transcription is enabled.');
-  }
+  if (process.env.WISPRFLOW_API_KEY) console.log('Wispr Flow voice transcription is enabled.');
 
   const port = Number(process.env.PORT) || 3000;
-  const app = createApp({ store: defaultStore });
+  const app = createApp();
+  if (app.locals.municipal.enabled) {
+    console.log('Municipal webhook hand-off is enabled.');
+    const timer = setInterval(() => app.locals.municipal.retryDue().catch(() => {}), 60 * 1000);
+    timer.unref();
+    app.locals.municipal.retryDue().catch(() => {});
+  } else {
+    console.log('No MUNICIPAL_WEBHOOK_URL set: complaints are held in the Sadak Saathi desk only.');
+  }
   app.listen(port, '0.0.0.0', () => {
     console.log(`Sadak Saathi is running at http://localhost:${port}`);
   });
 }
 
-module.exports = {
-  createApp,
-};
+module.exports = { createApp };

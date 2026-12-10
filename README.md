@@ -1,98 +1,80 @@
-# Sadak Saathi
+# Sadak Saathi — report a road problem by speaking
 
-Sadak Saathi is a voice-first prototype that lets citizens report potholes, broken roads, streetlights, water leaks, and garbage in Hindi, Hinglish, or English. It uses browser speech recognition, rule-based keyword parsing, optional GPS and photos, duplicate detection, offline queuing, and a password-protected admin screen. Data is stored in a local JSON file; no database or API keys are required.
+Tap one button and say, in Hindi, Hinglish or English (plus eight more Indian languages in beta):
 
-## Run with Docker
+> “Main Sector 12 ke paas gaddha hai, bahut bada hai, bike wale gir rahe hain.”
 
-Requirements: Docker with Docker Compose.
+The app understands the problem, severity and place, asks **at most one follow-up question** (by voice) only if something is missing, files the complaint, reads out a complaint number, and lets the citizen check progress later — by speaking the number.
 
-```sh
-docker compose up
-```
+## The loop that matters: filing → fixing → verifying
 
-Open **http://localhost:3000**. The app starts without a `.env` file. Complaint data persists in `./data/complaints.json` through the Docker volume.
+Easier filing is useless if roads stay broken, so the product is built around *closing the loop*:
 
-To stop the app:
-
-```sh
-docker compose down
-```
-
-## Admin password
-
-For local prototyping, the default password is `admin123`. Set a strong password before sharing the app:
-
-1. Copy `.env.example` to `.env`.
-2. Change `ADMIN_PASSWORD` in `.env`.
-3. Run `docker compose up` again.
-
-Alternatively, export `ADMIN_PASSWORD` in your shell before starting Compose. If the Node server is run directly without this variable, it uses `admin123` and prints a warning. The admin route is `/admin`.
-
-## Wispr Flow partner integration
-
-Sadak Saathi supports the official Wispr Flow Voice Interface API as an optional voice engine. The browser records audio, converts it to mono 16 kHz PCM WAV, and sends it to the Express server. The server forwards it to Wispr Flow with the API key; the key is never exposed to the browser.
-
-1. Obtain hackathon/partner API access from the Wispr Flow developer platform.
-2. Set `WISPRFLOW_API_KEY` in `.env` or the server environment.
-3. Restart the app and choose **Wispr Flow** in the Home voice-engine selector.
-
-The default **Browser speech** engine remains keyless and works without Wispr credentials. Wispr Flow REST transcription returns a final transcript rather than interim words, so the interface shows recording/conversion/transcription progress. API access is approval-based; without a key, the app automatically remains usable with browser speech and text entry.
-
-## Speech support
-
-- Use a recent desktop Chrome browser for the most reliable speech recognition.
-- Microphone input works only on **localhost** or an **HTTPS** URL. A deployed host must provide HTTPS.
-- The browser asks for microphone permission. Denying permission does not block complaints: a text box is available.
-- Speech output uses the browser's built-in voices. Available Hindi/English voices depend on the operating system.
-- Text entry remains usable when speech recognition is unsupported.
+| Step | What it does |
+| --- | --- |
+| Voice report | Speech → category, severity, landmark (shared rule-based parser, runs on the phone, works offline) |
+| Duplicate → “me too” | Open complaints within 100 m (any age) are offered for support instead of re-filing; supporters raise priority |
+| Municipal hand-off | Complaint routed to a department and POSTed (HMAC-signed, with retries) to the city's system; the city can post status back |
+| Priority queue + targets | Admin queue ranks by severity × supporters × age; repair targets (Urgent 2 d, High 5 d, Normal 10 d, Low 15 d) flag overdue work |
+| Citizen verification | When a complaint is marked **Resolved**, citizens can say “yes fixed” / “still broken”. The reporter's “still broken” reopens it at once; three strangers also reopen it |
+| Public accountability | `/impact` shows live aggregates: median days to fix, % within target, open > 14 days, % of “resolved” that citizens confirm, reopen count |
 
 ## Features
 
-- Five screens: Home, Confirm, Success, Status, and Admin.
-- English (`en-IN`) and Hindi (`hi-IN`) speech toggle; Hinglish is accepted in either mode.
-- Optional Wispr Flow partner transcription with a secure server-side API proxy.
-- Interim transcripts, one-shot recognition, and an eight-second silence timeout.
-- Rule-based category, severity, and landmark extraction in `server/parser.js`.
-- Optional high-accuracy GPS with a ten-second timeout; no reverse-geocoding service.
-- Optional camera/photo upload, compressed in the browser to a JPEG no larger than 1 MB.
-- Nearby-complaint warning for the same category within 100 meters during the last seven days.
-- Complaint IDs in `SS-YYYY-NNNNNN` format and public status lookup.
-- Admin status updates and notes, with private photos/coordinates excluded from public responses.
-- Atomic JSON writes and an in-memory limit of 10 complaints per IP per hour.
-- Offline submission queue in `localStorage`, retried on the browser's `online` event.
+**Citizen app (`/`, installable PWA, works offline)**
+- Voice-first flow: mic → transcript → follow-up (only if needed) → confirm → complaint number. After each spoken prompt the app listens for the answer; “haan / bhej do / yes” submits, by voice.
+- Languages for speech input: Hindi/Hinglish, English, and beta Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam. UI in English and Hindi; prompts are spoken in Devanagari so Hindi voices read them properly. When the parser cannot tell the problem type (e.g. in beta languages), one tap on a picture solves it.
+- Negation-aware severity (“koi accident nahi hua” does not escalate), spelling-variant tolerant Hinglish (gaddha/gadha/gadhha/khadda…), Devanagari stems.
+- GPS pin with accuracy, landmark by voice or text; either one is enough, neither is refused.
+- One-tap optional photo (compressed to ≤ 1 MB JPEG), optional phone number so the crew can call (admin-only).
+- Offline queue: complaints made with no signal are saved and sent automatically; “My complaints” remembers every number on the phone.
+- Typed fallback everywhere; mute toggle for voice guidance; WhatsApp share of the number.
+- Optional Wispr Flow engine (server-side proxy; the key never reaches the browser).
 
-## Run without Docker
+**Status (`/status`)**: say/type the full number or just the last six digits (“zero zero four two one seven”, Hindi digit words, Devanagari numerals); timeline, department, city reference, target date, supporters, “me too”, and the “is it really fixed?” check.
 
-Node.js 20 or newer is required.
+**Admin (`/admin`)**: login with short-lived token, priority/overdue/search filters, status + department + public note (a rejection requires a reason), map pin link, private photos, municipal sync status with resend, CSV export (formula-injection safe), and **Insights**: repair stats and a voice funnel by language and engine (started → heard → confirm → filed, typed-fallback and follow-up rates, median time to file).
 
-```sh
-npm install
-npm start
-```
-
-Open **http://localhost:3000**.
-
-## Tests and health check
+## Run
 
 ```sh
-npm test
-curl http://localhost:3000/api/health
+docker compose up        # http://localhost:3000
+# or
+npm install && npm start # Node 20+
 ```
 
-The health endpoint returns `{"ok":true}` and is used by the Docker healthcheck. Tests use temporary data files and do not modify real complaints.
+Demo data for judges (clearly flagged `demo`): `npm run seed` (use `-- --force` if data exists).
 
-## API summary
+Admin password: default `admin123` for local use only (the dashboard shows a red warning, and the server refuses it when `NODE_ENV=production`). Set `ADMIN_PASSWORD` — copy `.env.example` to `.env`.
 
-- `GET /api/voice-config` — report whether Wispr Flow is configured.
-- `POST /api/transcribe` — proxy base64 16 kHz WAV to Wispr Flow.
-- `POST /api/parse` — parse a transcript.
-- `POST /api/complaints` — validate and save a complaint.
-- `GET /api/complaints/:id` — public complaint fields only.
-- `GET /api/complaints/duplicate-check` — nearby recent complaint check.
-- `GET /api/admin/complaints` — latest 200 complaints; requires `x-admin-password`.
-- `PATCH /api/admin/complaints/:id` — update status/note; requires `x-admin-password`.
-- `GET /api/health` — container and service health.
+Microphone and GPS need **localhost or HTTPS**. Chrome's built-in speech recognition needs internet; with no signal the app offers typing and queues the complaint.
 
-## Prototype limitations
+## Municipal integration
 
-Speech recognition quality depends on the browser, microphone, accent, and network service used by the browser. The keyword parser is intentionally simple and may need review for unusual phrasing. The offline queue is device/browser-specific, and this prototype has no user accounts, SMS notifications, or municipal-system integration. Do not use the default admin password for a public deployment.
+City portals differ and rarely expose public APIs, so Sadak Saathi integrates through a webhook adapter and is honest when it is not connected (“Received by the Sadak Saathi desk” vs “Forwarded to the municipal system”).
+
+- Set `MUNICIPAL_WEBHOOK_URL` (+ `MUNICIPAL_WEBHOOK_SECRET`). Each new complaint is POSTed as JSON (`complaintId, category, severity, department, description, landmark, location{lat,lng,accuracyMeters,mapUrl}, supporters, reportedAt, statusUrl`) with header `X-SadakSaathi-Signature: sha256=<hmac of body>`. Respond `200` with optional `{"reference":"PWD/2026/778"}`.
+- Failures retry with backoff (up to 8 attempts); the admin can resend.
+- The city pushes progress to `POST /api/municipal/callback` with `{complaintId, status, note, reference}` signed the same way (`pending|in review|assigned|in progress|resolved|rejected`).
+- No API? Use the admin CSV export for the ward office.
+
+## API
+
+Public: `GET /api/health`, `GET /api/voice-config`, `POST /api/transcribe`, `POST /api/parse`, `POST /api/events` (anonymous funnel), `GET /api/complaints/duplicate-check`, `POST /api/complaints`, `GET /api/complaints/:ref` (full id or 6 digits), `POST /api/complaints/:ref/support`, `POST /api/complaints/:ref/verify`, `GET /api/stats/public`, `POST /api/municipal/callback` (signed).
+Admin (`Authorization: Bearer` from `POST /api/admin/login`): `GET/PATCH /api/admin/complaints[/:id]`, `GET /api/admin/complaints/:id/photo`, `POST /api/admin/complaints/:id/resync`, `GET /api/admin/metrics`, `GET /api/admin/export.csv`.
+
+## Privacy and security
+
+Voice is converted to text and never stored; funnel events carry only step names and timings. Coordinates, phone numbers and photos are admin-only; the public lookup shows no location. Photos are validated JPEGs stored as files. Strict CSP, login rate limiting, per-action rate limits tuned for carrier-NAT networks (`TRUST_PROXY` behind a proxy).
+
+## Tests
+
+`npm test` — 41 tests: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
+
+## Honest limits
+
+- Speech quality depends on the browser engine and accent; the funnel table exists to find where it fails. Beta languages have thinner keyword coverage (a category tap covers the gap).
+- Repair targets are product defaults, not a city's charter; change `SLA_DAYS` in `server/domain.js`.
+- Storage is a single JSON file + photo folder: fine for a ward pilot, move to a database before city scale. Rate-limit buckets and vote de-duplication are in memory.
+- No SMS/push updates yet; citizens check by number or via “My complaints”.
+- The app cannot make a city repair roads. It makes the gap visible and measurable.
