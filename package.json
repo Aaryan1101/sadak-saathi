@@ -10,7 +10,7 @@
     "seed": "node scripts/seed.js",
     "android:rules": "node scripts/gen-android-rules.js",
     "test:android": "sh scripts/test-android-matcher.sh",
-    "android:sync": "node scripts/gen-android-rules.js && cap sync android",
+    "android:sync": "node scripts/gen-android-rules.js && node scripts/build-android-web.js && cap sync android",
     "android:open": "cap open android"
   },
   "engines": {

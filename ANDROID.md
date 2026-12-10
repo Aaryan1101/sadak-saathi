@@ -1,7 +1,11 @@
 # Sadak Saathi for Android
 
-The Android app is a native shell (Capacitor) around the same web app and server, plus a small
-native layer that fixes what a browser cannot do:
+The Android app is a native shell (Capacitor) with the **whole web app packed inside the APK**, so it
+opens instantly and understands speech with no network. A server is still needed for what cannot live
+on one phone: filing the complaint with the city, complaint numbers and status for everyone, “me too”
+and duplicate checks, crowd escalation across many people, and the admin desk. Only `/api` calls leave
+the phone (offline complaints are queued and sent later). On top of that there is a small native layer
+that fixes what a browser cannot do:
 
 | Problem in a browser | What the Android app does |
 | --- | --- |
@@ -11,8 +15,7 @@ native layer that fixes what a browser cannot do:
 | No reliable GPS fix for a reminder | The last known location (≤ 10 minutes old) is stored with the reminder, never the words |
 
 Everything else (parser, duplicates, “me too”, status by number, admin, crowd escalation, offline
-queue) is the existing web app, loaded from your server, so one deployment serves browsers, the
-installed PWA and Android.
+queue) is the existing web app and server, so one backend serves browsers, the installed PWA and Android.
 
 ## Build
 
@@ -22,8 +25,8 @@ which builds a debug APK and uploads it as an artifact; set the repository varia
 
 ```sh
 npm ci
-export SADAK_SERVER_URL=https://your-server.example   # the app loads the web app from here
-npm run android:sync                                    # regenerates the listener rules + cap sync
+export SADAK_SERVER_URL=https://your-server.example   # where the app sends /api calls
+npm run android:sync                                    # listener rules + bundle the web app + cap sync
 cd android && ./gradlew assembleDebug                   # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -64,4 +67,6 @@ and data-safety declarations (the consent screen text is written for this).
   on-device wake-word engine (Porcupine) would fix this and cut battery use; it needs a Picovoice
   AccessKey and a trained keyword, and would replace the loop in `ListenService`.
 - Battery: continuous recognition costs power. Offline mode helps; Porcupine would help much more.
+- The server must allow the app's origin: `https://localhost` is allowed by default; add others with `CORS_ORIGINS`.
+- The bundled app has no server-sent CSP; updating the web app means shipping a new APK.
 - iOS is not covered.

@@ -437,7 +437,7 @@
       if (!response.ok) throw new Error();
       SadakMine.add({ id: target.id, token: '', category: draft.category, status: target.status, createdAt: target.createdAt, supported: true });
       $('dup-panel').hidden = true;
-      $('dup-track').href = `/status?id=${encodeURIComponent(target.id)}`;
+      $('dup-track').href = `${SadakNative.page('/status')}?id=${encodeURIComponent(target.id)}`;
       $('dup-thanks-text').textContent = t('dup.thanks', { id: target.id });
       $('dup-thanks').hidden = false;
       SadakTrack.event('submit');
@@ -556,9 +556,9 @@
       const { id, complaint, municipalConnected } = lastResult;
       $('done-number').textContent = id;
       $('done-where').textContent = t(municipalConnected ? 'done.sent' : 'done.held', { dept: complaint.department });
-      const url = `${location.origin}/status?id=${encodeURIComponent(id)}`;
+      const url = `${SadakNative.publicOrigin()}/status?id=${encodeURIComponent(id)}`;
       $('done-share').href = `https://wa.me/?text=${encodeURIComponent(t('done.shareText', { id, url }))}`;
-      $('done-track').href = `/status?id=${encodeURIComponent(id)}`;
+      $('done-track').href = `${SadakNative.page('/status')}?id=${encodeURIComponent(id)}`;
       SadakVoice.speak(t('done.spoken', { digits: SadakI18n.spokenId(id) }));
     } else {
       SadakVoice.speak(t('done.queuedSpoken'));

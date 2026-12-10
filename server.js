@@ -22,6 +22,23 @@ function createApp(options = {}) {
     app.set('trust proxy', Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
   }
 
+
+  // The Android app is served from https://localhost inside its WebView and calls /api cross-origin.
+  // Only those app origins (and CORS_ORIGINS, comma separated) may; browsers on other sites may not.
+  const appOrigins = new Set(['https://localhost', 'capacitor://localhost', ...String(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean)]);
+  app.use('/api', (req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && appOrigins.has(origin)) {
+      res.set('Access-Control-Allow-Origin', origin);
+      res.set('Vary', 'Origin');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Password, X-SadakSaathi-Signature');
+      res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      res.set('Access-Control-Max-Age', '600');
+      if (req.method === 'OPTIONS') return res.status(204).end();
+    }
+    return next();
+  });
+
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('X-Frame-Options', 'DENY');

@@ -27,7 +27,7 @@ jobs:
           SADAK_SERVER_URL: ${{ vars.SADAK_SERVER_URL }}
         run: |
           test -n "$SADAK_SERVER_URL" || { echo "Set the SADAK_SERVER_URL repository variable"; exit 1; }
-          npx cap sync android
+          npm run android:sync
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon

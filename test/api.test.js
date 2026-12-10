@@ -604,3 +604,15 @@ test('crowd escalation cannot be faked: one network counts for at most two peopl
     assert.equal(store.getById('SS-2026-000001').severity, 'High');
   }, [seedComplaint({ id: 'SS-2026-000001', severity: 'Normal', lat: 28.6139, lng: 77.209 })]);
 });
+
+test('the Android app (https://localhost) may call the API; other sites may not', async () => {
+  await withServer(async ({ api }) => {
+    const app = await api('/api/health', { headers: { Origin: 'https://localhost' } });
+    assert.equal(app.response.headers.get('access-control-allow-origin'), 'https://localhost');
+    const stranger = await api('/api/health', { headers: { Origin: 'https://evil.example' } });
+    assert.equal(stranger.response.headers.get('access-control-allow-origin'), null);
+    const preflight = await api('/api/complaints', { method: 'OPTIONS', headers: { Origin: 'https://localhost', 'Access-Control-Request-Method': 'POST' } });
+    assert.equal(preflight.status, 204);
+    assert.match(preflight.response.headers.get('access-control-allow-headers'), /Authorization/);
+  });
+});

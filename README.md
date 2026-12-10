@@ -40,7 +40,7 @@ Easier filing is useless if roads stay broken, so the product is built around *c
 
 **Admin (`/admin`)**: login with short-lived token, priority/overdue/search filters, status + department + public note (a rejection requires a reason), map pin link, private photos, municipal sync status with resend, CSV export (formula-injection safe), and **Insights**: repair stats and a voice funnel by language and engine (started → heard → confirm → filed, typed-fallback and follow-up rates, median time to file).
 
-**Android app**: `android/` is a Capacitor shell with a native listening service, native Hindi speech for the mic button, and reminder notifications. See [ANDROID.md](ANDROID.md); it has not yet been built on a device.
+**Android app**: `android/` is a Capacitor shell with the web app packed inside (works offline) and a native listening service, native Hindi speech for the mic button, and reminder notifications. See [ANDROID.md](ANDROID.md); it has not yet been built on a device.
 
 ## Run
 
@@ -76,7 +76,7 @@ Voice is converted to text and never stored; funnel events carry only step names
 
 ## Tests
 
-`npm test` — 82 tests, including a Hindi/Hinglish regression corpus and the crowd-spoofing guard: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
+`npm test` — 83 tests, including a Hindi/Hinglish regression corpus and the crowd-spoofing guard: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
 
 ## Honest limits
 
