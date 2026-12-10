@@ -7,7 +7,11 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "android:rules": "node scripts/gen-android-rules.js",
+    "test:android": "sh scripts/test-android-matcher.sh",
+    "android:sync": "node scripts/gen-android-rules.js && cap sync android",
+    "android:open": "cap open android"
   },
   "engines": {
     "node": ">=20"
@@ -15,5 +19,10 @@
   "dependencies": {
     "express": "^4.21.2",
     "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
   }
 }

@@ -5,7 +5,7 @@ const SHELL = [
   '/', '/status', '/impact', '/manifest.webmanifest', '/css/style.css',
   '/shared/parser.js', '/shared/spoken.js',
   '/js/i18n.js', '/js/voice.js', '/js/wispr.js', '/js/mine.js', '/js/photo.js', '/js/offline.js',
-  '/js/track.js', '/js/pwa.js', '/js/map.js', '/js/ambient.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css', '/js/app.js', '/js/status.js', '/js/impact.js',
+  '/js/track.js', '/js/pwa.js', '/js/map.js', '/js/ambient.js', '/js/native.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css', '/js/app.js', '/js/status.js', '/js/impact.js',
   '/icons/icon.svg', '/icons/icon-192.png',
 ];
 

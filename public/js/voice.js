@@ -71,8 +71,10 @@
   function getProvider() {
     // Wispr Flow is the default engine whenever the server has a key, unless the person chose the browser one.
     const saved = localStorage.getItem(PROVIDER_KEY);
-    if (!wisprFlowAvailable) return 'browser';
-    return saved === 'browser' ? 'browser' : 'wispr';
+    const onAndroid = Boolean(window.SadakNative && window.SadakNative.available());
+    if (!wisprFlowAvailable) return onAndroid ? 'android' : 'browser';
+    if (saved === 'browser') return onAndroid ? 'android' : 'browser';
+    return 'wispr';
   }
 
   function setProvider(provider) {
@@ -190,6 +192,34 @@
       return handle;
     }
 
+    if (getProvider() === 'android') {
+      // The Android app's WebView has no Web Speech API: use the system recogniser via the plugin.
+      const native = window.SadakNative.plugin();
+      let partialHandle = null;
+      let ended = false;
+      const handle = { stop() { native.cancelListen().catch(() => {}); } };
+      if (activeRecognition) activeRecognition.stop();
+      activeRecognition = handle;
+      const cleanup = () => {
+        ended = true;
+        if (partialHandle) partialHandle.remove().catch(() => {});
+        if (activeRecognition === handle) activeRecognition = null;
+      };
+      native.addListener('partial', (event) => { if (!ended && onText && event.text) onText(event.text, true); })
+        .then((listener) => { if (ended) listener.remove(); else partialHandle = listener; })
+        .catch(() => {});
+      native.listenOnce({ language }).then((result) => {
+        cleanup();
+        const text = String((result && result.text) || '').trim();
+        if (text && onText) onText(text, false);
+        if (onEnd) onEnd(text);
+      }).catch((error) => {
+        cleanup();
+        if (onError) onError((error && (error.code || error.message)) || 'error');
+      });
+      return handle;
+    }
+
     if (!SpeechRecognition) throw new Error('unsupported');
     if (activeRecognition) activeRecognition.stop();
     const recognition = new SpeechRecognition();
@@ -268,7 +298,7 @@
 
   window.SadakVoice = {
     get supported() {
-      return Boolean(SpeechRecognition) || (wisprFlowAvailable && window.SadakWispr && window.SadakWispr.supported());
+      return Boolean(SpeechRecognition) || Boolean(window.SadakNative && window.SadakNative.available()) || (wisprFlowAvailable && window.SadakWispr && window.SadakWispr.supported());
     },
     get wisprFlowAvailable() { return wisprFlowAvailable; },
     get municipalConnected() { return municipalConnected; },

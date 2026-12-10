@@ -37,7 +37,8 @@
 
   const readState = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (error) { return {}; } };
   const isEnabled = () => Boolean(readState().enabled);
-  const supported = () => Boolean(SpeechRecognition);
+  const native = () => (window.SadakNative ? window.SadakNative.plugin() : null);
+  const supported = () => Boolean(SpeechRecognition) || Boolean(native());
 
   function readReminders() {
     try {
@@ -97,6 +98,7 @@
   }
 
   function start() {
+    if (native()) return; // the Android service does the listening
     if (!running || recognition || pauseCount > 0 || document.hidden || !supported()) return;
     recognition = new SpeechRecognition();
     recognition.lang = SadakVoice.getLanguage();
@@ -135,30 +137,90 @@
     }
   }
 
-  function enable() {
+  async function enable() {
+    const bridge = native();
+    if (bridge) {
+      // Android: a foreground service listens, even with the screen off, behind a visible notification.
+      try {
+        await bridge.start({ language: SadakVoice.getLanguage() });
+      } catch (error) {
+        localStorage.setItem(KEY, JSON.stringify({ enabled: false }));
+        window.dispatchEvent(new CustomEvent('sadak:ambient-error', { detail: (error && error.code) || 'denied' }));
+        return false;
+      }
+      localStorage.setItem(KEY, JSON.stringify({ enabled: true, consentedAt: new Date().toISOString(), engine: 'android' }));
+      running = true;
+      window.dispatchEvent(new CustomEvent('sadak:ambient-state', { detail: { listening: true } }));
+      return true;
+    }
     localStorage.setItem(KEY, JSON.stringify({ enabled: true, consentedAt: new Date().toISOString() }));
     running = true;
     start();
     window.dispatchEvent(new CustomEvent('sadak:ambient-state', { detail: { listening: true } }));
+    return true;
   }
 
   function disable() {
     localStorage.setItem(KEY, JSON.stringify({ enabled: false }));
     running = false;
+    const bridge = native();
+    if (bridge) bridge.stop().catch(() => {});
     halt();
     window.dispatchEvent(new CustomEvent('sadak:ambient-state', { detail: { listening: false } }));
   }
 
+  /** Android: pick up reminders the service heard while the app was closed or in the background. */
+  async function syncNative() {
+    const bridge = native();
+    if (!bridge) return;
+    let pending = [];
+    try { pending = (await bridge.pending()).reminders || []; } catch (error) { return; }
+    if (!pending.length) return;
+    const known = new Set(readReminders().map((item) => item.id));
+    const fresh = pending.filter((item) => !known.has(item.id)).map((item) => {
+      const { heardAtMs, ...reminder } = item; // eslint-disable-line no-unused-vars
+      return reminder;
+    });
+    if (fresh.length) {
+      writeReminders([...fresh, ...readReminders()]);
+      if (!document.hidden) window.dispatchEvent(new CustomEvent('sadak:heard', { detail: fresh[0] }));
+    }
+    // They now live in the app; the notification list no longer needs them.
+    pending.forEach((item) => bridge.clearPending({ id: item.id }).catch(() => {}));
+  }
+
+  async function resumeNative() {
+    const bridge = native();
+    if (!bridge) return;
+    await syncNative();
+    if (!isEnabled()) return;
+    try {
+      const status = await bridge.status();
+      if (!status.running) await bridge.start({ language: SadakVoice.getLanguage() });
+      running = true;
+    } catch (error) { /* permission was withdrawn: the toggle will show it as off next time */ }
+  }
+
   // Our own microphone use (and speech output) always takes priority.
-  window.addEventListener('sadak:mic-start', () => { pauseCount += 1; halt(); });
+  window.addEventListener('sadak:mic-start', () => {
+    pauseCount += 1;
+    const bridge = native();
+    if (bridge && running) bridge.hold().catch(() => {});
+    halt();
+  });
   window.addEventListener('sadak:mic-end', () => {
     pauseCount = Math.max(0, pauseCount - 1);
+    const bridge = native();
+    if (bridge && running) bridge.release().catch(() => {});
     if (pauseCount === 0 && running) { window.clearTimeout(restartTimer); restartTimer = window.setTimeout(start, 1200); }
   });
   document.addEventListener('visibilitychange', () => {
+    if (native()) { if (!document.hidden) syncNative(); return; } // the service keeps listening in the background
     if (document.hidden) halt();
     else if (running) start();
   });
+  // While the app is on screen on Android, notice what the service just heard.
+  window.setInterval(() => { if (native() && !document.hidden) syncNative(); }, 6000);
   window.addEventListener('sadak:language-change', () => { if (running) { halt(); restartTimer = window.setTimeout(start, 400); } });
 
   // ---- reminders ----------------------------------------------------------------------
@@ -177,7 +239,11 @@
     isEnabled,
     enable,
     disable,
-    resumeIfEnabled() { if (isEnabled() && supported()) { running = true; start(); } },
+    resumeIfEnabled() {
+      if (native()) { resumeNative(); return; }
+      if (isEnabled() && supported()) { running = true; start(); }
+    },
+    isNative: () => Boolean(native()),
     reminders: readReminders,
     dismiss,
     movedMeters,

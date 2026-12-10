@@ -1,0 +1,279 @@
+C	Pothole	gaddha
+C	Pothole	gadha
+C	Pothole	gaddhe
+C	Pothole	gadda
+C	Pothole	khadda
+C	Pothole	khaddha
+C	Pothole	pothole
+C	Pothole	potholes
+C	Pothole	गड्ढा
+C	Pothole	गड्ढे
+C	Pothole	गड्डा
+C	Pothole	खड्डा
+C	Drain / manhole	manhole
+C	Drain / manhole	man hole
+C	Drain / manhole	open manhole
+C	Drain / manhole	open drain
+C	Drain / manhole	sewer
+C	Drain / manhole	sewage
+C	Drain / manhole	मैनहोल
+C	Drain / manhole	सीवर
+C	Streetlight	streetlight
+C	Streetlight	street light
+C	Streetlight	स्ट्रीट लाइट
+C	Streetlight	स्ट्रीटलाइट
+C	Water leakage	water leak
+C	Water leakage	water leakage
+C	Water leakage	pipe toot
+C	Garbage	kachra
+C	Garbage	garbage
+C	Garbage	dustbin
+C	Garbage	कचरा
+C	Garbage	कूड़ा
+C	Road damage	sadak toot
+C	Road damage	tooti sadak
+C	Road damage	sadak kharab
+C	Road damage	road damage
+C	Road damage	सड़क टूट
+C	Road damage	टूटी सड़क
+C	Road damage	सड़क खराब
+C	Footpath / encroachment	encroachment
+C	Footpath / encroachment	atikraman
+C	Footpath / encroachment	अतिक्रमण
+C	Traffic signal / signage	traffic signal
+C	Traffic signal / signage	signal kharab
+C	Traffic signal / signage	signal band
+C	Traffic signal / signage	सिग्नल खराब
+C	Traffic signal / signage	सिग्नल बंद
+C	Electrical hazard	hanging wire
+C	Electrical hazard	wire latak
+C	Electrical hazard	taar latak
+C	Electrical hazard	live wire
+C	Electrical hazard	तार लटक
+C	Electrical hazard	खुला तार
+C	Water supply	paani nahi aa
+C	Water supply	pani nahi aa
+C	Water supply	पानी नहीं आ
+C	Water supply	गंदा पानी आ
+C	Public toilet	public toilet
+C	Public toilet	shauchalaya
+C	Public toilet	शौचालय
+C	Stray animals	stray dog
+C	Stray animals	stray dogs
+C	Stray animals	dog bite
+C	Stray animals	dead animal
+C	Stray animals	आवारा
+C	Tree / park	fallen tree
+C	Tree / park	tree fell
+C	Tree / park	ped gir
+C	Tree / park	पेड़ गिर
+C	Pollution / noise	open burning
+C	Pollution / noise	burning garbage
+C	Pollution / noise	kachra jala
+C	Pollution / noise	कचरा जल
+S	Urgent	urgent
+S	Urgent	turant
+S	Urgent	emergency
+S	Urgent	jaldi
+S	Urgent	immediately
+S	Urgent	injured
+S	Urgent	injury
+S	Urgent	zakhmi
+S	Urgent	chot lagi
+S	Urgent	chot aayi
+S	Urgent	khoon
+S	Urgent	blood
+S	Urgent	koi mara
+S	Urgent	mar gaya
+S	Urgent	maut
+S	Urgent	death
+S	Urgent	died
+S	Urgent	ambulance
+S	Urgent	hospital le gaye
+S	Urgent	bachcha gir
+S	Urgent	bacche gir
+S	Urgent	bachche gir
+S	Urgent	child fell
+S	Urgent	children fell
+S	Urgent	kid fell
+S	Urgent	open manhole
+S	Urgent	manhole khula
+S	Urgent	khula manhole
+S	Urgent	live wire
+S	Urgent	current laga
+S	Urgent	bijli ka taar
+S	Urgent	fatal
+S	Urgent	jaan ka khatra
+S	Urgent	jaan khatre
+S	Urgent	jaan jokhim
+S	Urgent	bahut serious
+S	Urgent	तुरंत
+S	Urgent	आपातकाल
+S	Urgent	जल्दी
+S	Urgent	घायल
+S	Urgent	जख्मी
+S	Urgent	ज़ख्मी
+S	Urgent	चोट
+S	Urgent	खून
+S	Urgent	कोई मरा
+S	Urgent	मर गया
+S	Urgent	मौत
+S	Urgent	एम्बुलेंस
+S	Urgent	एंबुलेंस
+S	Urgent	बच्चा गिर
+S	Urgent	बच्चे गिर
+S	Urgent	खुला मैनहोल
+S	Urgent	मैनहोल खुला
+S	Urgent	खुला नाला
+S	Urgent	जान का खतरा
+S	Urgent	जान जोखिम
+S	Urgent	बहुत सीरियस
+S	Urgent	तातडीने
+S	Urgent	ઇમરજન્સી
+S	Urgent	জরুরি
+S	Urgent	அவசரம்
+S	Urgent	అత్యవసరం
+S	Urgent	ತುರ್ತು
+S	Urgent	ਐਮਰਜੈਂਸੀ
+S	High	bahut bada
+S	High	bohot bada
+S	High	bahut badi
+S	High	bahut gehra
+S	High	bahut gahra
+S	High	gehra
+S	High	gahra
+S	High	bada
+S	High	badi
+S	High	huge
+S	High	big
+S	High	very big
+S	High	very large
+S	High	very deep
+S	High	deep
+S	High	big hole
+S	High	large
+S	High	accident
+S	High	accidents
+S	High	durghatna
+S	High	gir rahe
+S	High	gir rahi
+S	High	gir gaya
+S	High	gir gayi
+S	High	gir gaye
+S	High	girte
+S	High	girna
+S	High	fall
+S	High	falling
+S	High	fell
+S	High	slip
+S	High	slipping
+S	High	skid
+S	High	crash
+S	High	dangerous
+S	High	danger
+S	High	khatarnak
+S	High	khatra
+S	High	risky
+S	High	bike wale
+S	High	bike walo
+S	High	scooter
+S	High	two wheeler
+S	High	rickshaw palat
+S	High	school
+S	High	bachche
+S	High	bacche
+S	High	children
+S	High	raat mein dikhta nahi
+S	High	raat ko dikhta nahi
+S	High	at night
+S	High	andhere mein
+S	High	bahut zyada
+S	High	bahut kharab
+S	High	bahut kharaab
+S	High	बहुत बड़ा
+S	High	बहुत बड़ी
+S	High	बहुत गहरा
+S	High	बहुत गहरी
+S	High	गहरा
+S	High	गहरी
+S	High	बड़ा
+S	High	बड़ी
+S	High	दुर्घटना
+S	High	एक्सीडेंट
+S	High	गिर रहे
+S	High	गिर रही
+S	High	गिर गया
+S	High	गिर गई
+S	High	गिर गए
+S	High	गिरते
+S	High	खतरनाक
+S	High	ख़तरनाक
+S	High	खतरा
+S	High	बाइक वाले
+S	High	स्कूल
+S	High	बच्चे
+S	High	रात में दिखता नहीं
+S	High	बहुत ज्यादा
+S	High	बहुत ज़्यादा
+S	High	बहुत खराब
+S	High	मोठा
+S	High	મોટો
+S	High	বড়
+S	High	பெரிய
+S	High	పెద్ద
+S	High	ದೊಡ್ಡ
+S	High	ਵੱਡਾ
+S	Low	chhota
+S	Low	chhoti
+S	Low	chota
+S	Low	choti
+S	Low	thoda
+S	Low	thodi
+S	Low	halka
+S	Low	small
+S	Low	minor
+S	Low	little
+S	Low	slight
+S	Low	छोटा
+S	Low	छोटी
+S	Low	छोटे
+S	Low	थोड़ा
+S	Low	थोड़ी
+S	Low	हल्का
+S	Low	हल्की
+S	Low	लहान
+S	Low	નાનો
+S	Low	ছোট
+S	Low	சிறிய
+S	Low	చిన్న
+S	Low	ಚಿಕ್ಕ
+S	Low	ਛੋਟਾ
+A	-	nahi
+A	-	nahin
+A	-	nhi
+A	-	na
+A	-	not
+A	-	nai
+A	-	नहीं
+A	-	ना
+A	-	न
+A	-	नही
+A	-	नहि
+B	-	no
+B	-	not
+B	-	never
+B	-	without
+B	-	nahi
+B	-	nahin
+B	-	nhi
+B	-	नहीं
+B	-	नही
+K	-	zzclausezz
+K	-	aur
+K	-	and
+K	-	lekin
+K	-	par
+K	-	but
+K	-	और
+K	-	लेकिन
+K	-	पर

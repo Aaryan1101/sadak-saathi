@@ -196,9 +196,12 @@
 
   // Negation only matters for severity ("koi accident nahi hua"). For categories,
   // "street light is not working" is the complaint itself.
-  const NEGATE_AFTER = new Set(['nahi', 'nahin', 'nhi', 'na', 'not', 'nai', 'नहीं', 'ना', 'न', 'नही', 'नहि'].map(normalizeToken));
-  const NEGATE_BEFORE = new Set(['no', 'not', 'never', 'without', 'nahi', 'nahin', 'nhi', 'नहीं', 'नही'].map(normalizeToken));
-  const CLAUSE_BREAK = new Set(['zzclausezz', 'aur', 'and', 'lekin', 'par', 'but', 'और', 'लेकिन', 'पर'].map(normalizeToken));
+  const NEGATE_AFTER_WORDS = ['nahi', 'nahin', 'nhi', 'na', 'not', 'nai', 'नहीं', 'ना', 'न', 'नही', 'नहि'];
+  const NEGATE_BEFORE_WORDS = ['no', 'not', 'never', 'without', 'nahi', 'nahin', 'nhi', 'नहीं', 'नही'];
+  const CLAUSE_BREAK_WORDS = ['zzclausezz', 'aur', 'and', 'lekin', 'par', 'but', 'और', 'लेकिन', 'पर'];
+  const NEGATE_AFTER = new Set(NEGATE_AFTER_WORDS.map(normalizeToken));
+  const NEGATE_BEFORE = new Set(NEGATE_BEFORE_WORDS.map(normalizeToken));
+  const CLAUSE_BREAK = new Set(CLAUSE_BREAK_WORDS.map(normalizeToken));
 
   function tokenize(text) {
     return String(text || '')
@@ -374,5 +377,9 @@
     };
   }
 
-  return { parseComplaint, CATEGORIES, SEVERITIES, skeleton, tokenize };
+  // Raw rule tables, used to generate the Android listener's matcher (scripts/gen-android-rules.js)
+  // so the phone and the server can never disagree about what a word means.
+  const RULES = { CATEGORY_RULES, SEVERITY_RULES, STRONG: [...STRONG], NEGATE_AFTER_WORDS, NEGATE_BEFORE_WORDS, CLAUSE_BREAK_WORDS };
+
+  return { parseComplaint, CATEGORIES, SEVERITIES, skeleton, tokenize, RULES };
 });

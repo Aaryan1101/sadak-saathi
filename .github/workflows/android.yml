@@ -1,0 +1,37 @@
+name: Android app
+
+on:
+  push:
+    branches: [ 'claude/**', main ]
+    paths: [ 'android/**', 'public/**', 'shared/**', 'scripts/**', 'capacitor.config.js', '.github/workflows/android.yml' ]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Server tests and native matcher check
+        run: |
+          npm test
+          sh scripts/test-android-matcher.sh
+      - name: Sync web app into the Android project
+        env:
+          # Set this repository variable to your deployed https server (Settings > Variables > Actions).
+          SADAK_SERVER_URL: ${{ vars.SADAK_SERVER_URL }}
+        run: |
+          test -n "$SADAK_SERVER_URL" || { echo "Set the SADAK_SERVER_URL repository variable"; exit 1; }
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sadak-saathi-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

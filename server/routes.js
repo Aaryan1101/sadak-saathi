@@ -14,7 +14,7 @@ const EVENT_NAMES = [
   'voice_start', 'voice_text', 'voice_error', 'text_fallback', 'followup', 'confirm_view',
   'submit', 'queued', 'status_lookup', 'status_voice',
 ];
-const PROVIDERS = ['browser', 'wispr', 'text'];
+const PROVIDERS = ['browser', 'wispr', 'android', 'text'];
 const HOUR = 60 * 60 * 1000;
 const MAX_PHOTO_DATA_URL = 1024 * 1024;
 

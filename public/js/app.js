@@ -678,7 +678,7 @@
     $('ambient-toggle').checked = on;
     const node = $('ambient-status');
     node.hidden = !on;
-    node.textContent = document.hidden ? t('amb.paused') : t('amb.on');
+    node.textContent = (document.hidden && !SadakAmbient.isNative()) ? t('amb.paused') : t(SadakAmbient.isNative() ? 'amb.onNative' : 'amb.on');
   }
 
   function wireAmbient() {
@@ -689,12 +689,18 @@
     });
     $('ambient-cancel').addEventListener('click', () => { $('ambient-dialog').close(); renderAmbientStatus(); });
     $('ambient-dialog').addEventListener('cancel', () => renderAmbientStatus());
-    $('ambient-agree').addEventListener('click', () => {
+    $('ambient-agree').addEventListener('click', async () => {
       $('ambient-dialog').close();
-      SadakAmbient.enable();
       locate(); // ask for the location permission now, so a later reminder can carry the spot
+      await SadakAmbient.enable();
       renderAmbientStatus();
     });
+    if (SadakAmbient.isNative()) {
+      // On Android the service keeps listening in the background and the wording must say so.
+      document.querySelector('[data-i18n="amb.consent1"]').dataset.i18n = 'amb.consent1native';
+      document.querySelector('[data-i18n="amb.consent4"]').dataset.i18n = 'amb.consent4native';
+      if (window.SadakI18n && SadakI18n.apply) SadakI18n.apply();
+    }
     window.addEventListener('sadak:ambient-error', () => { toast(t('amb.denied')); renderAmbientStatus(); });
     window.addEventListener('sadak:heard', (event) => {
       renderReminders();
