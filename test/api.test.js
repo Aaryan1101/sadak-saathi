@@ -8,7 +8,7 @@ const path = require('node:path');
 const { createStore } = require('../server/store');
 const { haversineMeters } = require('../server/routes');
 const { sign } = require('../server/municipal');
-const { withServer, validComplaint, seedComplaint, FIXED_NOW, TINY_JPEG } = require('./helpers');
+const { withServer, validComplaint, seedComplaint, FIXED_NOW, TINY_JPEG, fromNetwork } = require('./helpers');
 
 const adminHeaders = { 'x-admin-password': 'test-secret' };
 
@@ -538,7 +538,7 @@ test('FIXED_NOW stays in sync with the seeded fixtures', () => {
 
 test('crowd signals: three different people raise priority; one person repeating does not; hotspots without a complaint are listed', async () => {
   await withServer(async ({ api, store }) => {
-    const flag = (deviceId, category = 'Pothole', lat = 28.6139) => api('/api/signals', { method: 'POST', body: { category, lat, lng: 77.209, deviceId } });
+    const flag = (deviceId, category = 'Pothole', lat = 28.6139) => api('/api/signals', { method: 'POST', headers: fromNetwork(deviceId), body: { category, lat, lng: 77.209, deviceId } });
     assert.equal((await flag('device-aaaa-0001')).data.people, 1);
     assert.equal((await flag('device-aaaa-0001')).data.people, 1, 'same install counted once');
     assert.equal(store.getById('SS-2026-000001').severity, 'Normal');
@@ -570,11 +570,11 @@ test('crowd signals: three different people raise priority; one person repeating
 
 test('filing complaints and "me too" count as crowd signals', async () => {
   await withServer(async ({ api, store }) => {
-    const file = (deviceId) => api('/api/complaints', { method: 'POST', body: validComplaint({ severity: 'Normal', deviceId }) });
+    const file = (deviceId) => api('/api/complaints', { method: 'POST', headers: fromNetwork(deviceId), body: validComplaint({ severity: 'Normal', deviceId }) });
     const first = await file('device-aaaa-0001');
     await file('device-bbbb-0002');
     assert.equal(store.getById(first.data.id).severity, 'Normal');
-    await api(`/api/complaints/${first.data.id}/support`, { method: 'POST', body: { deviceId: 'device-cccc-0003' } });
+    await api(`/api/complaints/${first.data.id}/support`, { method: 'POST', headers: fromNetwork('device-cccc-0003'), body: { deviceId: 'device-cccc-0003' } });
     assert.equal(store.getById(first.data.id).severity, 'High');
     assert.equal(store.getById(first.data.id).crowdEscalated, true);
   });
@@ -589,4 +589,18 @@ test('new civic categories route to their own departments and "Other" is always 
       assert.equal(response.data.complaint.department, department);
     }
   });
+});
+
+test('crowd escalation cannot be faked: one network counts for at most two people', async () => {
+  await withServer(async ({ api, store }) => {
+    const sameNetwork = { 'x-forwarded-for': '203.0.113.7' };
+    for (let i = 1; i <= 8; i += 1) {
+      const response = await api('/api/signals', { method: 'POST', headers: sameNetwork, body: { category: 'Pothole', lat: 28.6139, lng: 77.209, deviceId: `fake-device-${String(i).padStart(4, '0')}` } });
+      assert.ok(response.data.people <= 2, `people=${response.data.people}`);
+    }
+    assert.equal(store.getById('SS-2026-000001').severity, 'Normal', 'eight invented devices on one network do not escalate');
+    const other = await api('/api/signals', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { category: 'Pothole', lat: 28.6139, lng: 77.209, deviceId: 'real-device-0001' } });
+    assert.equal(other.data.people, 3, 'a genuinely different network still counts');
+    assert.equal(store.getById('SS-2026-000001').severity, 'High');
+  }, [seedComplaint({ id: 'SS-2026-000001', severity: 'Normal', lat: 28.6139, lng: 77.209 })]);
 });

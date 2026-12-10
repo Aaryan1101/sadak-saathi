@@ -138,3 +138,41 @@ test('strict (ambient) mode ignores weak words but keeps strong ones', () => {
   assert.equal(parseComplaint('park mein chalte hain', { strict: true }).category, 'Other');
   assert.equal(parseComplaint('yahan gaddha hai', { strict: true }).category, 'Pothole');
 });
+
+// ---- real Hindi / Hinglish phrasing (regression corpus) -----------------------------------
+const corpus = [
+  ['गली में बहुत बड़ा गड्ढा हो गया है', 'Pothole'], ['road me khadda hai bahut', 'Pothole'], ['गढ्ढा है रोड पर', 'Pothole'],
+  ['सड़क उखड़ गई है', 'Road damage'], ['road kharab hai poori', 'Road damage'],
+  ['खंभे की लाइट खराब है', 'Streetlight'], ['batti nahi jal rahi raat ko andhera rehta hai', 'Streetlight'],
+  ['paani beh raha hai sadak par', 'Water leakage'], ['पाइप फट गया है पानी बह रहा है', 'Water leakage'],
+  ['kooda uthane koi nahi aaya', 'Garbage'], ['safai nahi hui', 'Garbage'],
+  ['naali band hai ganda paani bhar gaya', 'Drain / manhole'], ['मैनहोल का ढक्कन खुला है', 'Drain / manhole'],
+  ['thele walon ne footpath gher liya', 'Footpath / encroachment'],
+  ['सिग्नल खराब है', 'Traffic signal / signage'],
+  ['करंट लग रहा है खंभे में', 'Electrical hazard'],
+  ['gande paani aa raha hai nal mein', 'Water supply'], ['tanker nahi aaya', 'Water supply'],
+  ['sulabh shauchalay mein paani nahi', 'Public toilet'],
+  ['सड़क पर गाय बैठी रहती हैं', 'Stray animals'], ['bandar pareshan kar rahe hain', 'Stray animals'],
+  ['park ki ghaas badh gayi hai', 'Tree / park'],
+  ['DJ raat bhar bajta hai', 'Pollution / noise'],
+];
+for (const [text, category] of corpus) {
+  test(`corpus: "${text}" -> ${category}`, () => assert.equal(p(text).category, category));
+}
+
+test('"gayi/gaya" (went) is never mistaken for "gaay" (cow)', () => {
+  for (const text of ['sadak toot gayi hai', 'paani nahi aa raha, pipe phat gaya', 'bijli chali gayi'])
+    assert.notEqual(p(text).category, 'Stray animals', text);
+});
+
+test('"night" as a time is not severity; real danger to life is Urgent', () => {
+  assert.equal(p('kal raat se gaddha hai').severity, 'Normal');
+  assert.equal(p('jaan ka khatra hai gaddha').severity, 'Urgent');
+  assert.equal(p('जान का खतरा है, गड्ढा').severity, 'Urgent');
+});
+
+test('"outside my house" is not a usable landmark (so a real place is still asked for)', () => {
+  assert.equal(p('मेरे घर के बाहर नाली जाम है').landmark, '');
+  assert.equal(p('mere ghar ke samne kachra hai').landmark, '');
+  assert.equal(p('sadar bazaar ke samne kachra hai').landmark, 'sadar bazaar');
+});

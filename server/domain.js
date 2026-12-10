@@ -241,13 +241,31 @@ function distanceMeters(lat1, lng1, lat2, lng2) {
 }
 
 /** Distinct people (random install ids) who flagged this category near this point recently. */
+/**
+ * How many different people do these signals stand for? Device ids are free to make, so one
+ * network (hashed `net`) counts for at most MAX_PER_NET people: carrier NAT can honestly put
+ * a few neighbours behind one address, but one person cannot invent a crowd.
+ */
+const MAX_PER_NET = 2;
+function countPeople(signals) {
+  const byNet = new Map();
+  let loose = 0;
+  const seen = new Set();
+  signals.forEach((signal) => {
+    if (seen.has(signal.id)) return;
+    seen.add(signal.id);
+    if (!signal.net) { loose += 1; return; }
+    byNet.set(signal.net, (byNet.get(signal.net) || 0) + 1);
+  });
+  let total = loose;
+  byNet.forEach((count) => { total += Math.min(count, MAX_PER_NET); });
+  return total;
+}
+
 function distinctReporters(signals, category, lat, lng, nowMs) {
   const cutoff = nowMs - SIGNAL_WINDOW_DAYS * DAY_MS;
-  const ids = new Set();
-  signals.forEach((signal) => {
-    if (signal.category === category && signal.t >= cutoff && distanceMeters(lat, lng, signal.lat, signal.lng) <= SIGNAL_RADIUS_M) ids.add(signal.id);
-  });
-  return ids.size;
+  return countPeople(signals.filter((signal) => signal.category === category && signal.t >= cutoff
+    && distanceMeters(lat, lng, signal.lat, signal.lng) <= SIGNAL_RADIUS_M));
 }
 
 /**
@@ -267,7 +285,7 @@ function hotspots(signals, complaints, nowMs, threshold) {
         members.push(otherIndex);
       }
     });
-    const people = new Set(members.map((i) => recent[i].id));
+    const people = { size: countPeople(members.map((i) => recent[i])) };
     if (people.size < threshold) return;
     members.forEach((i) => used.add(i));
     const lat = members.reduce((sum, i) => sum + recent[i].lat, 0) / members.length;
@@ -288,6 +306,8 @@ function hotspots(signals, complaints, nowMs, threshold) {
 }
 
 module.exports = {
+  countPeople,
+  MAX_PER_NET,
   distanceMeters,
   distinctReporters,
   hotspots,

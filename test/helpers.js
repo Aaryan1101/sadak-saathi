@@ -24,6 +24,7 @@ async function withServer(run, seed = [], options = {}) {
     now: () => clock.now,
     ...options,
   });
+  app.set('trust proxy', true); // lets a test play several different networks via x-forwarded-for
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -86,4 +87,7 @@ function seedComplaint(overrides = {}) {
   };
 }
 
-module.exports = { withServer, validComplaint, seedComplaint, FIXED_NOW, TINY_JPEG };
+const fromNetwork = (deviceId) => ({ 'x-forwarded-for': `10.0.0.${Number(String(deviceId).slice(-4))}` });
+
+module.exports = {
+  fromNetwork, withServer, validComplaint, seedComplaint, FIXED_NOW, TINY_JPEG };

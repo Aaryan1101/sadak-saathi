@@ -74,7 +74,7 @@ Voice is converted to text and never stored; funnel events carry only step names
 
 ## Tests
 
-`npm test` — 53 tests: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
+`npm test` — 80 tests, including a Hindi/Hinglish regression corpus and the crowd-spoofing guard: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
 
 ## Honest limits
 
@@ -83,6 +83,6 @@ Voice is converted to text and never stored; funnel events carry only step names
 - Storage is a single JSON file + photo folder: fine for a ward pilot, move to a database before city scale. Rate-limit buckets and vote de-duplication are in memory.
 - **Porcupine is not integrated.** True always-on wake-word detection on device needs a Picovoice AccessKey and a trained keyword file; the built-in listening mode instead uses the browser recogniser, which in Chrome sends audio to Google's speech service (the consent screen says so). Supplying a key and `.ppn` would let the detector in `public/js/ambient.js` be swapped for Porcupine.
 - Browsers cannot listen while the page is hidden or the screen is off, so reminders appear when the app is next open; there is no Web Push yet.
-- Crowd escalation counts only people who tapped Report / Me too / Just flag (anonymous per-install ID, rate-limited but spoofable), never overheard speech.
+- Crowd escalation counts only people who tapped Report / Me too / Just flag, never overheard speech. Device ids are free to make, so one network counts as at most two people (hashed, so no raw IPs are kept); a determined attacker with many networks could still fake a crowd. Admins see the “raised automatically” note in the history and can lower it.
 - No SMS/push updates yet; citizens check by number or via “My complaints”.
 - The app cannot make a city repair roads. It makes the gap visible and measurable.

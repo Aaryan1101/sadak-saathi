@@ -29,16 +29,16 @@
     {
       category: 'Drain / manhole',
       keywords: [
-        'manhole', 'man hole', 'open manhole', 'open drain', 'nali', 'naali', 'nala', 'sewer', 'sewage', 'drain', 'gutter', 'waterlogging', 'water logging', 'jalbharav', 'jal bharav',
-        'मैनहोल', 'ढक्कन', 'नाली', 'नाला', 'सीवर', 'गटर', 'जलभराव', 'जल भराव',
+        'manhole', 'man hole', 'open manhole', 'open drain', 'nali', 'naali', 'nala', 'sewer', 'sewage', 'drain', 'gutter', 'naali band', 'nali band', 'naali jam', 'nali jam', 'naale', 'paani bhar', 'pani bhar', 'water logging', 'waterlogging', 'water logging', 'jalbharav', 'jal bharav',
+        'मैनहोल', 'ढक्कन', 'नाली', 'नाला', 'नाली जाम', 'नाली बंद', 'पानी भर', 'सीवर', 'गटर', 'जलभराव', 'जल भराव',
         'ગટર', 'নর্দমা', 'சாக்கடை', 'డ్రైనేజీ', 'ಚರಂಡಿ', 'ਨਾਲੀ',
       ],
     },
     {
       category: 'Streetlight',
       keywords: [
-        'streetlight', 'street light', 'streetlamp', 'street lamp', 'lamp post', 'batti', 'light band', 'light nahi', 'lights off', 'andhera', 'dark road',
-        'बत्ती', 'बत्तियां', 'अंधेरा', 'स्ट्रीट लाइट', 'स्ट्रीटलाइट', 'लाइट बंद', 'लाइट नहीं',
+        'streetlight', 'street light', 'streetlamp', 'street lamp', 'lamp post', 'batti', 'light band', 'light nahi', 'light kharab', 'light kharaab', 'light bandh', 'khambe ki light', 'khamba light', 'pole light', 'pole ki light', 'roshni nahi', 'lights off', 'andhera', 'dark road',
+        'बत्ती', 'बत्तियां', 'अंधेरा', 'स्ट्रीट लाइट', 'स्ट्रीटलाइट', 'लाइट बंद', 'लाइट नहीं', 'लाइट खराब', 'लाइट ख़राब', 'खंभे की लाइट', 'खम्बे की लाइट', 'रोशनी नहीं',
         'દીવો', 'બત્તી', 'আলো', 'விளக்கு', 'వీధి దీపం', 'ದೀಪ', 'ਬੱਤੀ',
       ],
     },
@@ -91,36 +91,36 @@
     {
       category: 'Water supply',
       keywords: [
-        'no water', 'water supply', 'water not coming', 'paani nahi aa', 'pani nahi aa', 'paani nahi aata', 'pani nahi aata', 'paani ki supply', 'pani ki supply', 'dirty water', 'gandha paani', 'gande paani', 'gandha pani', 'contaminated water', 'smelly water', 'tanker', 'nal mein', 'nal me', 'tap', 'borewell', 'low pressure', 'pressure kam',
-        'पानी नहीं आ', 'पानी की सप्लाई', 'गंदा पानी', 'गंदे पानी', 'नल', 'टैंकर', 'बोरवेल', 'दूषित पानी',
+        'no water', 'water supply', 'water not coming', 'paani nahi aa', 'pani nahi aa', 'paani nahi aata', 'pani nahi aata', 'paani ki supply', 'pani ki supply', 'dirty water supply', 'gandha paani aa', 'ganda paani aa', 'gande paani aa', 'gandha pani aa', 'ganda pani aa', 'gande paani ki supply', 'contaminated water', 'smelly water', 'tanker', 'nal mein', 'nal me', 'tap', 'borewell', 'low pressure', 'pressure kam',
+        'पानी नहीं आ', 'पानी की सप्लाई', 'गंदा पानी आ', 'गंदे पानी की', 'नल', 'टैंकर', 'बोरवेल', 'दूषित पानी',
       ],
     },
     {
       category: 'Public toilet',
       keywords: [
-        'toilet', 'toilets', 'public toilet', 'urinal', 'shauchalaya', 'sulabh', 'washroom', 'toilet band', 'toilet gandi', 'toilet locked',
+        'toilet', 'toilets', 'public toilet', 'urinal', 'shauchalaya', 'shauchalay', 'shauchaalay', 'sulabh', 'sulabh shauchalay', 'washroom', 'toilet band', 'toilet gandi', 'toilet locked',
         'शौचालय', 'सुलभ', 'टॉयलेट', 'मूत्रालय', 'वॉशरूम',
       ],
     },
     {
       category: 'Stray animals',
       keywords: [
-        'stray dog', 'stray dogs', 'stray cattle', 'stray cow', 'stray animals', 'awara', 'aawara', 'avara', 'kutte', 'kutta', 'kuttey', 'gaay', 'gai', 'saand', 'bandar', 'monkey', 'dog bite', 'dead animal', 'dead dog', 'dead cow', 'mara hua jaanwar', 'jaanwar', 'cattle on road', 'cows on road',
+        'stray dog', 'stray dogs', 'stray cattle', 'stray cow', 'stray animals', 'awara', 'aawara', 'avara', 'kutte', 'kutta', 'kuttey', 'gaay baith', 'gai baith', 'gaay ghoom', 'gai ghoom', 'gaay sadak', 'gai sadak', 'cow', 'cows', 'gaayen', 'gaye sadak', 'saand', 'bandar', 'monkey', 'dog bite', 'dead animal', 'dead dog', 'dead cow', 'mara hua jaanwar', 'jaanwar', 'cattle on road', 'cows on road',
         'आवारा', 'कुत्ते', 'कुत्ता', 'गाय', 'सांड', 'बंदर', 'मरा हुआ जानवर', 'मरा जानवर', 'जानवर', 'मृत पशु',
       ],
     },
     {
       category: 'Tree / park',
       keywords: [
-        'fallen tree', 'tree fell', 'tree fallen', 'tree', 'trees', 'ped gir', 'ped', 'pedh', 'branch', 'dali', 'park', 'garden', 'bagicha', 'bench', 'playground', 'tree trimming', 'broken bench',
+        'fallen tree', 'tree fell', 'tree fallen', 'tree', 'trees', 'ped gir', 'ped', 'pedh', 'branch', 'dali', 'park', 'ghaas', 'ghas', 'garden', 'bagicha', 'bench', 'playground', 'tree trimming', 'broken bench',
         'पेड़', 'पेड़ गिर', 'डाली', 'पार्क', 'बगीचा', 'बेंच', 'खेल का मैदान', 'पेड़ की टहनी',
       ],
     },
     {
       category: 'Pollution / noise',
       keywords: [
-        'pollution', 'polluted', 'smoke', 'dhuan', 'dhuaan', 'burning', 'open burning', 'burning garbage', 'kachra jal', 'kachra jala', 'kachra jalaya', 'noise', 'shor', 'loudspeaker', 'loud music', 'dust', 'dhool', 'construction dust', 'bad smell', 'badboo', 'air quality',
-        'प्रदूषण', 'धुआं', 'धुआँ', 'जलाया', 'कचरा जल', 'शोर', 'लाउडस्पीकर', 'धूल', 'बदबू', 'दुर्गंध',
+        'pollution', 'polluted', 'smoke', 'dhuan', 'dhuaan', 'burning', 'open burning', 'burning garbage', 'kachra jal', 'kachra jala', 'kachra jalaya', 'noise', 'shor', 'loudspeaker', 'loud speaker', 'dj', 'sound system', 'tez awaaz', 'tej awaaz', 'tez awaz', 'loud music', 'dust', 'dhool', 'construction dust', 'bad smell', 'badboo', 'air quality',
+        'प्रदूषण', 'धुआं', 'धुआँ', 'जलाया', 'कचरा जल', 'शोर', 'लाउडस्पीकर', 'डीजे', 'तेज आवाज', 'तेज़ आवाज़', 'धूल', 'बदबू', 'दुर्गंध',
       ],
     },
   ];
@@ -131,9 +131,9 @@
       severity: 'Urgent',
       keywords: [
         'urgent', 'turant', 'emergency', 'jaldi', 'immediately', 'injured', 'injury', 'zakhmi', 'chot lagi', 'chot aayi', 'khoon', 'blood', 'koi mara', 'mar gaya', 'maut', 'death', 'died', 'ambulance', 'hospital le gaye',
-        'bachcha gir', 'bacche gir', 'bachche gir', 'child fell', 'children fell', 'kid fell', 'open manhole', 'manhole khula', 'khula manhole', 'live wire', 'current laga', 'bijli ka taar', 'fatal',
+        'bachcha gir', 'bacche gir', 'bachche gir', 'child fell', 'children fell', 'kid fell', 'open manhole', 'manhole khula', 'khula manhole', 'live wire', 'current laga', 'bijli ka taar', 'fatal', 'jaan ka khatra', 'jaan khatre', 'jaan jokhim', 'bahut serious',
         'तुरंत', 'आपातकाल', 'जल्दी', 'घायल', 'जख्मी', 'ज़ख्मी', 'चोट', 'खून', 'कोई मरा', 'मर गया', 'मौत', 'एम्बुलेंस', 'एंबुलेंस', 'बच्चा गिर', 'बच्चे गिर', 'खुला मैनहोल', 'मैनहोल खुला', 'खुला नाला',
-        'तातडीने', 'ઇમરજન્સી', 'জরুরি', 'அவசரம்', 'అత్యవసరం', 'ತುರ್ತು', 'ਐਮਰਜੈਂਸੀ',
+        'जान का खतरा', 'जान जोखिम', 'बहुत सीरियस', 'तातडीने', 'ઇમરજન્સી', 'জরুরি', 'அவசரம்', 'అత్యవసరం', 'ತುರ್ತು', 'ਐਮਰਜੈਂਸੀ',
       ],
     },
     {
@@ -141,8 +141,8 @@
       keywords: [
         'bahut bada', 'bohot bada', 'bahut badi', 'bahut gehra', 'bahut gahra', 'gehra', 'gahra', 'bada', 'badi', 'huge', 'big', 'very big', 'very large', 'very deep', 'deep', 'big hole', 'large',
         'accident', 'accidents', 'durghatna', 'gir rahe', 'gir rahi', 'gir gaya', 'gir gayi', 'gir gaye', 'girte', 'girna', 'fall', 'falling', 'fell', 'slip', 'slipping', 'skid', 'crash',
-        'dangerous', 'danger', 'khatarnak', 'khatra', 'risky', 'bike wale', 'bike walo', 'scooter', 'two wheeler', 'rickshaw palat', 'school', 'bachche', 'bacche', 'children', 'raat', 'at night', 'andhere mein',
-        'बहुत बड़ा', 'बहुत बड़ी', 'बहुत गहरा', 'बहुत गहरी', 'गहरा', 'गहरी', 'बड़ा', 'बड़ी', 'दुर्घटना', 'एक्सीडेंट', 'गिर रहे', 'गिर रही', 'गिर गया', 'गिर गई', 'गिर गए', 'गिरते', 'खतरनाक', 'ख़तरनाक', 'खतरा', 'बाइक वाले', 'स्कूल', 'बच्चे', 'रात',
+        'dangerous', 'danger', 'khatarnak', 'khatra', 'risky', 'bike wale', 'bike walo', 'scooter', 'two wheeler', 'rickshaw palat', 'school', 'bachche', 'bacche', 'children', 'raat mein dikhta nahi', 'raat ko dikhta nahi', 'at night', 'andhere mein', 'bahut zyada', 'bahut kharab', 'bahut kharaab',
+        'बहुत बड़ा', 'बहुत बड़ी', 'बहुत गहरा', 'बहुत गहरी', 'गहरा', 'गहरी', 'बड़ा', 'बड़ी', 'दुर्घटना', 'एक्सीडेंट', 'गिर रहे', 'गिर रही', 'गिर गया', 'गिर गई', 'गिर गए', 'गिरते', 'खतरनाक', 'ख़तरनाक', 'खतरा', 'बाइक वाले', 'स्कूल', 'बच्चे', 'रात में दिखता नहीं', 'बहुत ज्यादा', 'बहुत ज़्यादा', 'बहुत खराब',
         'मोठा', 'મોટો', 'বড়', 'பெரிய', 'పెద్ద', 'ದೊಡ್ಡ', 'ਵੱਡਾ',
       ],
     },
@@ -168,7 +168,7 @@
     'encroachment', 'atikraman', 'अतिक्रमण',
     'traffic signal', 'signal kharab', 'signal band', 'सिग्नल खराब', 'सिग्नल बंद',
     'sadak toot', 'tooti sadak', 'road damage', 'sadak kharab', 'सड़क टूट', 'टूटी सड़क', 'सड़क खराब',
-    'water leak', 'water leakage', 'pipe toot', 'paani nahi aa', 'pani nahi aa', 'पानी नहीं आ', 'गंदा पानी',
+    'water leak', 'water leakage', 'pipe toot', 'paani nahi aa', 'pani nahi aa', 'पानी नहीं आ', 'गंदा पानी आ',
     'public toilet', 'shauchalaya', 'शौचालय',
     'open burning', 'burning garbage', 'kachra jala', 'कचरा जल',
   ]);
@@ -304,6 +304,7 @@
   function placeOrEmpty(landmark) {
     if (!landmark) return '';
     const words = tokenize(landmark).map(normalizeToken);
+    if (/^(?:mera|mere|meri|apne|apna|apni|hamare|hamara|hamari|my|our)?\s*(?:ghar|makan|home|house|gate|ghar ka gate)$/iu.test(landmark.trim()) || /^(?:मेरे|मेरा|मेरी|हमारे|अपने)?\s*(?:घर|मकान|गेट)$/u.test(landmark.trim())) return '';
     return words.length <= 2 && detectCategory(words) ? '' : landmark;
   }
 

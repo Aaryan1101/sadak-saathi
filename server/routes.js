@@ -178,12 +178,15 @@ function createRouter({
    * then raises open complaints at that spot once enough different people agree.
    * Returns how many distinct people have flagged the spot.
    */
-  function recordSignal({ category, lat, lng, deviceId, kind }) {
+  // A hashed network id, so one network cannot pose as a crowd (see domain.countPeople).
+  const netOf = (req) => crypto.createHash('sha256').update(`${sessionSecret || 'sadak-saathi'}|${req.ip}`).digest('hex').slice(0, 10);
+
+  function recordSignal({ category, lat, lng, deviceId, kind, net }) {
     if (!validDeviceId(deviceId) || typeof lat !== 'number' || typeof lng !== 'number') return 0;
     const current = now();
     const already = store.getSignals().some((signal) => signal.id === deviceId && signal.category === category
       && current - signal.t < 24 * HOUR && domain.distanceMeters(lat, lng, signal.lat, signal.lng) <= domain.SIGNAL_RADIUS_M);
-    if (!already) store.addSignal({ t: current, id: deviceId, category, lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), kind });
+    if (!already) store.addSignal({ t: current, id: deviceId, category, lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)), kind, net });
     const people = domain.distinctReporters(store.getSignals(), category, lat, lng, current);
     if (people >= crowdThreshold) {
       store.getAll()
@@ -410,7 +413,7 @@ function createRouter({
 
       if (photoBuffer) store.savePhoto(id, photoBuffer);
       store.insert(complaint);
-      if (coordinates) recordSignal({ category, ...coordinates, deviceId: body.deviceId, kind: 'complaint' });
+      if (coordinates) recordSignal({ category, ...coordinates, deviceId: body.deviceId, kind: 'complaint', net: netOf(req) });
       municipal.dispatch(id);
       res.status(201).json({
         id,
@@ -440,7 +443,7 @@ function createRouter({
     if (!recordVote(req, existing.id, 'support')) {
       return res.json({ ...publicComplaint(existing, now()), alreadyCounted: true });
     }
-    if (typeof existing.lat === 'number') recordSignal({ category: existing.category, lat: existing.lat, lng: existing.lng, deviceId: req.body?.deviceId, kind: 'support' });
+    if (typeof existing.lat === 'number') recordSignal({ category: existing.category, lat: existing.lat, lng: existing.lng, deviceId: req.body?.deviceId, kind: 'support', net: netOf(req) });
     const updated = store.update(existing.id, (draft) => {
       draft.supporters = (draft.supporters || 0) + 1;
       draft.updatedAt = stamp();
@@ -496,7 +499,7 @@ function createRouter({
       if (!validDeviceId(deviceId)) throw new InputError('Invalid device id.');
       const coordinates = coordinatePair(req.body.lat, req.body.lng);
       if (!coordinates) throw new InputError('Location is required.');
-      const people = recordSignal({ category, ...coordinates, deviceId, kind: 'flag' });
+      const people = recordSignal({ category, ...coordinates, deviceId, kind: 'flag', net: netOf(req) });
       res.status(201).json({ ok: true, people });
     } catch (error) {
       if (!(error instanceof InputError)) throw error;
