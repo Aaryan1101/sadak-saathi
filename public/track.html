@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hi-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b42318">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <title>Live location — Sadak Saathi</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 21 10 3h4l3 18M12 5v4M12 13v4"/></svg></span><span class="name">Sadak Saathi</span></span>
+  </header>
+  <main>
+    <h1 id="t-title">…</h1>
+    <p id="t-status" class="notice" role="status" aria-live="polite">…</p>
+    <div id="t-map" class="map tall" aria-label="Map"></div>
+    <p id="t-updated" class="small muted"></p>
+    <div class="row">
+      <a class="btn primary" id="t-open" href="#" rel="noopener noreferrer">Google Maps</a>
+      <a class="btn danger" href="tel:112">112 / आपातकाल</a>
+    </div>
+    <p class="small muted">यह पेज सिर्फ़ लोकेशन और स्थिति दिखाता है। | This page shows only location and status.</p>
+  </main>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/tracker.js"></script>
+</body>
+</html>

@@ -12,10 +12,16 @@
     return cap.Plugins && cap.Plugins.SadakListener ? cap.Plugins.SadakListener : null;
   };
 
+  const ride = () => {
+    const cap = window.Capacitor;
+    if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+    return cap.Plugins && cap.Plugins.SadakRide ? cap.Plugins.SadakRide : null;
+  };
+
   const api = String(window.SADAK_API || '').replace(/\/+$/, '');
 
   // Bundled pages are plain files, so "/status" becomes "/status.html" inside the app.
-  const PAGES = ['/status', '/impact', '/admin'];
+  const PAGES = ['/status', '/impact', '/admin', '/ride'];
   const page = (path) => (api && PAGES.includes(path) ? `${path}.html` : path);
   const publicOrigin = () => api || window.location.origin;
 
@@ -34,5 +40,5 @@
     });
   }
 
-  window.SadakNative = { available: () => Boolean(plugin()), plugin, page, publicOrigin, bundled: Boolean(api) };
+  window.SadakNative = { available: () => Boolean(plugin()), plugin, ride, page, publicOrigin, bundled: Boolean(api) };
 })();

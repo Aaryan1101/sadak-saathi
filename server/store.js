@@ -18,6 +18,7 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
   const photoDir = path.join(directory, 'photos');
   const eventsFile = path.join(directory, 'events.jsonl');
   const signalsFile = path.join(directory, 'signals.jsonl');
+  const alertsFile = path.join(directory, 'alerts.json');
   fs.mkdirSync(photoDir, { recursive: true });
 
   function writeAtomically(targetPath, value) {
@@ -78,6 +79,13 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
   let signals = readLines(signalsFile, 20000);
 
   const clone = (value) => structuredClone(value);
+
+  // Safety alerts (SOS / crash). Small and mutable, so held in memory and rewritten atomically.
+  let alerts = [];
+  if (fs.existsSync(alertsFile)) {
+    try { alerts = JSON.parse(fs.readFileSync(alertsFile, 'utf8')); } catch (error) { throw new Error('alerts.json is damaged; fix or remove it.'); }
+    if (!Array.isArray(alerts)) throw new Error('alerts.json must be a JSON array.');
+  }
 
   return {
     filePath,
@@ -157,6 +165,39 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
 
     getSignals() {
       return clone(signals);
+    },
+
+    // ---- safety alerts ----
+    insertAlert(alert) {
+      alerts = [...alerts, clone(alert)].slice(-2000);
+      writeAtomically(alertsFile, alerts);
+      return clone(alert);
+    },
+
+    getAlert(id) {
+      const found = alerts.find((alert) => alert.id === id);
+      return found ? clone(found) : null;
+    },
+
+    findAlert(predicate) {
+      const found = alerts.find(predicate);
+      return found ? clone(found) : null;
+    },
+
+    updateAlert(id, mutate) {
+      const index = alerts.findIndex((alert) => alert.id === id);
+      if (index === -1) return null;
+      const draft = clone(alerts[index]);
+      mutate(draft);
+      const next = [...alerts];
+      next[index] = draft;
+      writeAtomically(alertsFile, next);
+      alerts = next;
+      return clone(draft);
+    },
+
+    getAlerts() {
+      return clone(alerts);
     },
   };
 }

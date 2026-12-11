@@ -87,5 +87,26 @@
     return null;
   }
 
-  return { spokenDigits, extractComplaintRef, intent };
+  // ---- safety words ----------------------------------------------------------------------------
+  const HELP = ['bachao', 'bachaao', 'bacha lo', 'bachalo', 'help', 'help me', 'madad', 'madad karo', 'meri madad karo', 'sos', 'emergency', 'ambulance', 'ambulance bulao', 'accident ho gaya', 'accident hua', 'hadsa', 'gir gaya', 'gir gayi',
+    'बचाओ', 'बचा लो', 'मदद', 'मदद करो', 'मेरी मदद करो', 'एम्बुलेंस', 'एंबुलेंस', 'एक्सीडेंट हो गया', 'हादसा', 'दुर्घटना हो गई', 'गिर गया', 'गिर गई'];
+  const FINE = ['main theek hoon', 'main theek hun', 'mai theek hu', 'mai theek hoon', 'theek hoon', 'theek hun', 'theek hu', 'main theek', 'sab theek', 'sab theek hai', 'safe hoon', 'safe hu', 'i am fine', "i'm fine", 'i am ok', "i'm ok", 'i am okay', "i'm okay", 'all ok', 'all okay', 'im fine', 'im ok', 'false alarm', 'galti se', 'cancel',
+    'मैं ठीक हूँ', 'मैं ठीक हूं', 'मै ठीक हूँ', 'ठीक हूँ', 'ठीक हूं', 'मैं ठीक', 'सब ठीक', 'सब ठीक है', 'रद्द', 'गलती से'];
+  const NOT_FINE = /\b(?:theek|thik|ok|okay|fine|safe)\s+(?:nahi|nahin|nhi|not)\b|\bnot\s+(?:ok|okay|fine|safe)\b|ठीक\s+(?:नहीं|नही)|\bnahi\s+(?:theek|thik)\b/iu;
+
+  /**
+   * Safety intent for the crash countdown and the SOS screen: 'help' | 'fine' | null.
+   * Doubt always resolves toward help: "I am not fine" and "help, I am fine" never cancel an alert,
+   * only a clear, unqualified "I am fine / cancel" does.
+   */
+  function safetyIntent(text) {
+    const cleaned = String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return null;
+    if (NOT_FINE.test(cleaned)) return 'help';
+    if (HELP.some((phrase) => includesPhrase(cleaned, phrase))) return 'help';
+    if (FINE.some((phrase) => includesPhrase(cleaned, phrase))) return 'fine';
+    return null;
+  }
+
+  return { spokenDigits, extractComplaintRef, intent, safetyIntent };
 });

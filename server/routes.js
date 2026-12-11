@@ -7,6 +7,8 @@ const { extractComplaintRef } = require('../shared/spoken');
 const domain = require('./domain');
 const { createAuth } = require('./auth');
 const { createLimiter, limitMiddleware, clientKey } = require('./limits');
+const { createDispatcher } = require('./alerts');
+const { mountSafety } = require('./safety');
 const { createMunicipal, mapMunicipalStatus } = require('./municipal');
 
 const { STATUSES, LANGUAGES, publicComplaint, adminComplaint, departmentFor } = domain;
@@ -109,6 +111,10 @@ function createRouter({
   municipalWebhookUrl = process.env.MUNICIPAL_WEBHOOK_URL || '',
   municipalSecret = process.env.MUNICIPAL_WEBHOOK_SECRET || '',
   municipalFetch = globalThis.fetch,
+  alertWebhookUrl = process.env.ALERT_WEBHOOK_URL || '',
+  alertWebhookSecret = process.env.ALERT_WEBHOOK_SECRET || '',
+  alertFetch = globalThis.fetch,
+  alertSleep,
   publicBaseUrl = process.env.PUBLIC_BASE_URL || '',
   createLimit = Number(process.env.COMPLAINTS_PER_HOUR) || 30,
   crowdThreshold = Number(process.env.CROWD_THRESHOLD) || 3,
@@ -696,7 +702,10 @@ function createRouter({
     res.send(`﻿${csv}\n`);
   });
 
+  const dispatcher = createDispatcher({ url: alertWebhookUrl, secret: alertWebhookSecret, fetchImpl: alertFetch, sleep: alertSleep, now });
+  mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdmin, InputError, coordinatePair, validDeviceId, netOf });
   router.municipal = municipal;
+  router.dispatcher = dispatcher;
   return router;
 }
 

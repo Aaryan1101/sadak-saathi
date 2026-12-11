@@ -292,3 +292,16 @@ dialog::backdrop { background: rgba(10, 6, 24, 0.6); }
 .switch input { width: 28px; height: 28px; flex: none; accent-color: var(--brand-2); }
 .switch { cursor: pointer; }
 #ambient-dialog li { margin-bottom: 8px; }
+
+/* ---- safe ride ---- */
+.sos-button { display: grid; place-items: center; gap: 2px; width: 100%; min-height: 128px; border: 0; border-radius: var(--radius); background: var(--bad); color: #fff; cursor: pointer; font: inherit; box-shadow: 0 8px 24px rgba(180, 35, 24, 0.35); }
+.sos-button:active { transform: scale(0.98); }
+.sos-big { font-size: 44px; font-weight: 800; letter-spacing: 4px; line-height: 1; }
+.sos-small { font-size: 16px; }
+.countdown-number { font-size: 96px; font-weight: 800; line-height: 1; text-align: center; margin: 8px 0; color: var(--bad); }
+#countdown-dialog { border: 3px solid var(--bad); border-radius: var(--radius); padding: 20px; max-width: 420px; width: calc(100% - 32px); background: var(--card); color: var(--ink); }
+#countdown-dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.btn.big { min-height: 64px; font-size: 22px; }
+.contact-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.log-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.input-row input + input { margin-left: 8px; }

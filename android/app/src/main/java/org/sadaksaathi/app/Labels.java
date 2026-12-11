@@ -55,4 +55,80 @@ final class Labels {
     static String stopLabel(String language) {
         return isHindi(language) ? "रोकें" : "Stop";
     }
+
+    // ---- ride mode -----------------------------------------------------------------------------
+
+    private static final Map<String, String> HAZARD_HI = new HashMap<>();
+    private static final Map<String, String> HAZARD_EN = new HashMap<>();
+
+    static {
+        HAZARD_HI.put("Pothole", "गड्ढा");
+        HAZARD_HI.put("Road damage", "टूटी सड़क");
+        HAZARD_HI.put("Drain / manhole", "खुली नाली या मैनहोल");
+        HAZARD_HI.put("Electrical hazard", "बिजली का खतरा");
+        HAZARD_HI.put("Tree / park", "पेड़ की रुकावट");
+        HAZARD_HI.put("Road roughness", "ऊबड़-खाबड़ सड़क");
+        HAZARD_EN.put("Pothole", "a pothole");
+        HAZARD_EN.put("Road damage", "damaged road");
+        HAZARD_EN.put("Drain / manhole", "an open drain or manhole");
+        HAZARD_EN.put("Electrical hazard", "an electrical hazard");
+        HAZARD_EN.put("Tree / park", "a tree blocking the way");
+        HAZARD_EN.put("Road roughness", "a rough patch");
+    }
+
+    static String hazardWarning(String language, String category, int metres) {
+        if (isHindi(language)) {
+            String name = HAZARD_HI.containsKey(category) ? HAZARD_HI.get(category) : "सड़क की समस्या";
+            return "आगे करीब " + metres + " मीटर पर " + name + " है। धीरे चलें।";
+        }
+        String name = HAZARD_EN.containsKey(category) ? HAZARD_EN.get(category) : "a road problem";
+        return "About " + metres + " metres ahead: " + name + ". Slow down.";
+    }
+
+    static String rideTitle(String language) { return isHindi(language) ? "राइड मोड चालू है" : "Ride mode is on"; }
+
+    static String rideText(String language) {
+        return isHindi(language)
+                ? "तेज़ झटके पर अलर्ट के लिए सजग। रोकने के लिए बटन दबाएँ।"
+                : "Watching for a crash and rough road. Tap Stop to turn off.";
+    }
+
+    static String countdownTitle(String language, String kind) {
+        if ("test".equals(kind)) return isHindi(language) ? "परीक्षण: क्रैश अलर्ट" : "TEST: crash alert";
+        if ("sos".equals(kind)) return isHindi(language) ? "मदद का संदेश भेजा जा रहा है" : "Sending a call for help";
+        return isHindi(language) ? "क्या आपका एक्सीडेंट हुआ?" : "Were you in a crash?";
+    }
+
+    static String countdownText(String language, String kind, int seconds) {
+        if ("test".equals(kind)) return isHindi(language) ? seconds + " सेकंड में परीक्षण अलर्ट (किसी को संदेश नहीं जाएगा)" : "Test alert in " + seconds + " s (no one will be messaged)";
+        return isHindi(language)
+                ? seconds + " सेकंड में आपके परिजनों को संदेश जाएगा। ठीक हों तो “मैं ठीक हूँ” दबाएँ।"
+                : "Your contacts will be messaged in " + seconds + " s. If you are fine, tap “I'm OK”.";
+    }
+
+    static String imOk(String language) { return isHindi(language) ? "मैं ठीक हूँ" : "I'm OK"; }
+
+    static String imSafe(String language) { return isHindi(language) ? "मैं सुरक्षित हूँ" : "I'm safe"; }
+
+    static String sendSms(String language) { return isHindi(language) ? "SMS भेजें" : "Send SMS"; }
+
+    static String sentTitle(String language, boolean test) {
+        if (test) return isHindi(language) ? "परीक्षण पूरा" : "Test finished";
+        return isHindi(language) ? "अलर्ट भेज दिया गया" : "Alert sent";
+    }
+
+    static String sentText(String language, boolean relayed) {
+        if (relayed) return isHindi(language) ? "आपके परिजनों को आपकी लोकेशन भेजी जा रही है। सुरक्षित हों तो बटन दबाएँ।" : "Your contacts are getting your live location. Tap if you are safe.";
+        return isHindi(language) ? "अपने आप संदेश नहीं जा सका। “SMS भेजें” दबाकर खुद भेजें।" : "We could not message them automatically. Tap “Send SMS” to send it yourself.";
+    }
+
+    static String smsText(String language, String name, String kind, double lat, double lng) {
+        String maps = "https://maps.google.com/?q=" + lat + "," + lng;
+        String who = (name == null || name.isEmpty()) ? null : name;
+        if ("crash".equals(kind)) {
+            return "सड़क साथी: " + (who == null ? "मेरा" : who + " का") + " एक्सीडेंट हुआ हो सकता है। मेरी लोकेशन: " + maps
+                    + " | Sadak Saathi: I may have been in a road accident. My location: " + maps;
+        }
+        return "सड़क साथी: मुझे मदद चाहिए। मेरी लोकेशन: " + maps + " | Sadak Saathi: I need help. My location: " + maps;
+    }
 }

@@ -88,3 +88,7 @@ Voice is converted to text and never stored; funnel events carry only step names
 - Crowd escalation counts only people who tapped Report / Me too / Just flag, never overheard speech. Device ids are free to make, so one network counts as at most two people (hashed, so no raw IPs are kept); a determined attacker with many networks could still fake a crowd. Admins see the “raised automatically” note in the history and can lower it.
 - No SMS/push updates yet; citizens check by number or via “My complaints”.
 - The app cannot make a city repair roads. It makes the gap visible and measurable.
+
+## Safe ride
+
+Crash alert to family, SOS, hazard warnings and a trip log — see [SAFETY.md](SAFETY.md) for design, limits and the alert webhook (`ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_SECRET`).

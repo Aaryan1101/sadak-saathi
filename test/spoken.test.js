@@ -33,3 +33,24 @@ test('intent: yes / no / skip / repeat across Hindi, Hinglish and English', () =
   assert.equal(intent('gaddha'), null);
   assert.equal(intent(''), null);
 });
+
+// ---- safety words ----------------------------------------------------------------------------
+const { safetyIntent } = require('../shared/spoken');
+
+test('help words raise the alarm in Hindi, Hinglish and English', () => {
+  for (const phrase of ['bachao', 'bachao bachao', 'help me', 'मदद करो', 'बचाओ', 'madad karo', 'accident ho gaya', 'SOS', 'ambulance bulao', 'एक्सीडेंट हो गया'])
+    assert.equal(safetyIntent(phrase), 'help', phrase);
+});
+
+test('only a clear "I am fine" cancels an alert', () => {
+  for (const phrase of ['main theek hoon', 'Main theek hun', 'मैं ठीक हूँ', 'sab theek hai', "I'm fine", 'I am OK', 'cancel', 'galti se dab gaya', 'false alarm', 'रद्द'])
+    assert.equal(safetyIntent(phrase), 'fine', phrase);
+});
+
+test('doubt never cancels: "not fine" and "help, I am fine" stay as help', () => {
+  for (const phrase of ['main theek nahi hoon', 'theek nahi hai', 'ठीक नहीं हूँ', "I'm not okay", 'not fine', 'help main theek hoon', 'bachao sab theek nahi'])
+    assert.equal(safetyIntent(phrase), 'help', phrase);
+  assert.equal(safetyIntent('kuch nahi'), null);
+  assert.equal(safetyIntent('ruko'), null, 'a stray word from a bystander is not a cancel');
+  assert.equal(safetyIntent(''), null);
+});

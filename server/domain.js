@@ -274,7 +274,7 @@ function distinctReporters(signals, category, lat, lng, nowMs) {
  */
 function hotspots(signals, complaints, nowMs, threshold) {
   const cutoff = nowMs - SIGNAL_WINDOW_DAYS * DAY_MS;
-  const recent = signals.filter((signal) => signal.t >= cutoff);
+  const recent = signals.filter((signal) => signal.t >= cutoff && signal.kind !== 'sensor'); // sensing has its own list
   const used = new Set();
   const spots = [];
   recent.forEach((seed, index) => {
@@ -305,7 +305,59 @@ function hotspots(signals, complaints, nowMs, threshold) {
   return spots.sort((a, b) => b.people - a.people);
 }
 
+const HAZARD_CATEGORIES = ['Pothole', 'Road damage', 'Drain / manhole', 'Electrical hazard', 'Tree / park'];
+const SENSED = 'Road roughness';
+
+/**
+ * "Rough road here" places seen by phone motion sensors (kind 'sensor'). They are kept apart from
+ * citizen flags: a speed breaker also feels like a bump, so sensing only drives driver warnings and
+ * an admin list, and never files or escalates a complaint by itself.
+ */
+function sensedSpots(signals, nowMs, minPeople = 2) {
+  const cutoff = nowMs - 30 * DAY_MS;
+  const recent = signals.filter((signal) => signal.kind === 'sensor' && signal.category === SENSED && signal.t >= cutoff);
+  const used = new Set();
+  const spots = [];
+  recent.forEach((seed, index) => {
+    if (used.has(index)) return;
+    const members = [];
+    recent.forEach((other, otherIndex) => {
+      if (!used.has(otherIndex) && distanceMeters(seed.lat, seed.lng, other.lat, other.lng) <= SIGNAL_RADIUS_M) members.push(otherIndex);
+    });
+    const people = countPeople(members.map((i) => recent[i]));
+    if (people < minPeople) return;
+    members.forEach((i) => used.add(i));
+    const lat = members.reduce((sum, i) => sum + recent[i].lat, 0) / members.length;
+    const lng = members.reduce((sum, i) => sum + recent[i].lng, 0) / members.length;
+    const strength = Math.max(...members.map((i) => recent[i].strength || 1));
+    spots.push({ lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)), people, strength, lastAt: new Date(Math.max(...members.map((i) => recent[i].t))).toISOString() });
+  });
+  return spots;
+}
+
+/** Known road problems near a point: open complaints plus well-confirmed sensed rough spots. */
+function hazardsNear(lat, lng, radiusM, complaints, signals, nowMs) {
+  const list = [];
+  complaints.forEach((complaint) => {
+    if (!isOpen(complaint) || !HAZARD_CATEGORIES.includes(complaint.category) || typeof complaint.lat !== 'number') return;
+    const distance = distanceMeters(lat, lng, complaint.lat, complaint.lng);
+    if (distance <= radiusM) list.push({ key: `c:${complaint.id}`, source: 'complaint', category: complaint.category, severity: complaint.severity, lat: complaint.lat, lng: complaint.lng, distance: Math.round(distance) });
+  });
+  sensedSpots(signals, nowMs).forEach((spot) => {
+    const distance = distanceMeters(lat, lng, spot.lat, spot.lng);
+    if (distance > radiusM) return;
+    // A sensed spot already covered by an open complaint would just repeat the warning.
+    const covered = list.some((item) => item.source === 'complaint' && distanceMeters(item.lat, item.lng, spot.lat, spot.lng) <= SIGNAL_RADIUS_M);
+    if (!covered) list.push({ key: `s:${spot.lat},${spot.lng}`, source: 'sensed', category: SENSED, severity: spot.strength >= 3 ? 'High' : 'Normal', lat: spot.lat, lng: spot.lng, distance: Math.round(distance), people: spot.people });
+  });
+  return list.sort((a, b) => a.distance - b.distance).slice(0, 25);
+}
+
 module.exports = {
+  HAZARD_CATEGORIES,
+  SENSED,
+  sensedSpots,
+  hazardsNear,
   countPeople,
   MAX_PER_NET,
   distanceMeters,
