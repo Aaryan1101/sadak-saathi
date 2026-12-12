@@ -365,6 +365,7 @@
 
   window.SadakVoice = {
     setLevel,
+    get level() { return meter.level; },
     get supported() {
       return Boolean(SpeechRecognition) || Boolean(window.SadakNative && window.SadakNative.available()) || (wisprFlowAvailable && window.SadakWispr && window.SadakWispr.supported());
     },

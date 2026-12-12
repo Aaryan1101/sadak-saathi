@@ -1,8 +1,8 @@
 /* Offline shell. The app opens with no signal; complaints made offline are queued
  * by offline.js and sent later. API calls are never cached. */
-const VERSION = 'sadak-saathi-v13';
+const VERSION = 'sadak-saathi-v14';
 const SHELL = [
-  '/', '/status', '/impact', '/manifest.webmanifest', '/css/style.css', '/css/tokens.css', '/css/base.css', '/fonts/schibsted-grotesk-latin-700-normal.woff2', '/fonts/schibsted-grotesk-latin-500-normal.woff2', '/fonts/instrument-sans-latin-400-normal.woff2', '/fonts/instrument-sans-latin-500-normal.woff2', '/fonts/dm-mono-latin-400-normal.woff2', '/fonts/dm-mono-latin-500-normal.woff2', '/js/nav.js',
+  '/', '/status', '/impact', '/manifest.webmanifest', '/css/style.css', '/css/tokens.css', '/css/base.css', '/fonts/schibsted-grotesk-latin-700-normal.woff2', '/fonts/schibsted-grotesk-latin-500-normal.woff2', '/fonts/instrument-sans-latin-400-normal.woff2', '/fonts/instrument-sans-latin-500-normal.woff2', '/fonts/dm-mono-latin-400-normal.woff2', '/fonts/dm-mono-latin-500-normal.woff2', '/js/nav.js', '/js/fluid.js',
   '/shared/parser.js', '/shared/spoken.js',
   '/js/i18n.js', '/js/voice.js', '/js/wispr.js', '/js/mine.js', '/js/photo.js', '/js/offline.js',
   '/js/track.js', '/js/pwa.js', '/js/map.js', '/js/ambient.js', '/js/native.js', '/js/config.js', '/ride', '/js/ride.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css', '/js/app.js', '/js/status.js', '/js/impact.js',

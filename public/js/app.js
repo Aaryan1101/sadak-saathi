@@ -106,12 +106,24 @@
     setMicCaption('idle');
   }
 
+  let micClock = 0;
   function setMicCaption(state) {
     const caption = $('mic-caption');
     caption.dataset.state = state;
     const stage = document.querySelector('.stage');
     if (stage) stage.dataset.state = state;
     caption.textContent = state === 'listening' ? t('mic.listening') : state === 'working' ? t('mic.working') : t('mic.start');
+    // A running clock while listening, as on any recorder, so a quiet moment never looks like a frozen app.
+    window.clearInterval(micClock);
+    const stop = $('stage-stop');
+    if (stop) stop.disabled = state !== 'listening';
+    if (state === 'listening') {
+      const began = Date.now();
+      micClock = window.setInterval(() => {
+        const seconds = Math.floor((Date.now() - began) / 1000);
+        caption.textContent = `${t('mic.listening')}  ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      }, 500);
+    }
     $('mic').classList.toggle('is-listening', state === 'listening');
     $('mic').setAttribute('aria-pressed', String(state === 'listening'));
   }
@@ -756,6 +768,8 @@
     SadakVoice.initLanguageSelect($('language-select'));
     wireAmbient();
     $('mic').addEventListener('click', startVoice);
+    $('stage-type').addEventListener('click', () => $('type-toggle').click());
+    $('stage-stop').addEventListener('click', () => { if ($('mic').classList.contains('is-listening')) $('mic').click(); });
     $('type-toggle').addEventListener('click', () => {
       $('type-form').hidden = !$('type-form').hidden;
       if (!$('type-form').hidden) $('type-input').focus();

@@ -701,3 +701,15 @@ html[data-level="on"] .stage .is-listening { transform: scale(calc(1.04 + var(--
 .ring.r1 { width: 148px; height: 148px; } .ring.r2 { width: 188px; height: 188px; } .ring.r3 { width: 224px; height: 224px; }
 .stage .mic-button { width: 104px; height: 104px; }
 #view-home > .lede { margin-bottom: var(--space-sm); }
+
+/* ---- Liquid stage: the canvas is the water, the buttons float on it ---- */
+.fluid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage.fluid-on .ring { display: none; }
+.side-btn { position: absolute; z-index: 1; top: calc(50% - 24px); display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: var(--rule-hair) solid var(--color-rule); border-radius: 50%; background: var(--light); color: var(--color-ink); cursor: pointer; box-shadow: 0 3px 0 var(--color-rule); }
+.side-btn.left { left: calc(50% - 132px); } .side-btn.right { left: calc(50% + 84px); }
+.side-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side-btn:disabled { color: var(--color-muted); cursor: default; transform: scale(0.86); }
+.stage:has(.is-listening) .side-btn.right { background: var(--color-ink); color: var(--color-accent); transform: scale(1.08); }
+.side-btn { transition: transform var(--dur-page) var(--ease-spring), background var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.side-btn:active { transform: scale(0.9); }
+.mic-caption { font-variant-numeric: tabular-nums; white-space: pre-wrap; }
