@@ -100,14 +100,17 @@
     ].filter(Boolean).join(', ');
     $('r-history').replaceChildren(...complaint.history.slice().reverse().map((entry) => {
       const li = document.createElement('li');
-      const status = document.createElement('strong');
+      li.className = 'flex flex-col gap-gutter-xs pl-gutter-md border-l-2 border-light-outline-variant dark:border-dark-outline-variant';
+      const status = document.createElement('span');
+      status.className = 'font-title text-title-md tx-on';
       status.textContent = t(`status.${entry.status}`);
-      const when = document.createElement('div');
-      when.className = 'when';
+      const when = document.createElement('span');
+      when.className = 'font-mono text-mono-sm tx-var tabular-nums';
       when.textContent = fmt(entry.at);
       li.append(status, when);
       if (entry.note) {
-        const note = document.createElement('div');
+        const note = document.createElement('span');
+        note.className = 'font-body text-body-md tx-var';
         note.textContent = entry.note;
         li.appendChild(note);
       }

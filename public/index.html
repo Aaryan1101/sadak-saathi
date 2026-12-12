@@ -302,6 +302,21 @@
                 </div>
               </div>
               <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">photo_camera</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md tx-on" data-i18n="photo.title">Photo (optional)</span>
+                    <span id="photo-message" class="font-body text-body-md tx-var" role="status" aria-live="polite" data-i18n="photo.hint">A photo helps the crew, but is not needed.</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <img id="photo-preview" class="w-12 h-12 rounded-lg object-cover" alt="" hidden>
+                  <label id="photo-label" for="photo-input" class="btn-quiet cursor-pointer" data-i18n="photo.addShort">Add photo</label>
+                  <div id="photo-actions" hidden><button id="photo-remove" type="button" class="ic-btn" data-i18n-aria="photo.remove" aria-label="Remove photo"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span></button></div>
+                </div>
+                <input id="photo-input" class="sr-only" type="file" accept="image/*" capture="environment">
+              </div>
+              <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <span class="font-body text-body-md tx-var" data-i18n="confirm.target">Target resolution</span>
                 <span class="font-mono text-mono-sm tx-pri tabular-nums" id="c-target">-</span>
               </div>
@@ -354,11 +369,6 @@
             <input id="c-landmark" type="text" maxlength="120">
             <button id="c-landmark-mic" type="button" aria-pressed="false"></button>
             <textarea id="c-description" maxlength="500"></textarea>
-            <input id="photo-input" type="file" accept="image/*" capture="environment">
-            <label id="photo-label" for="photo-input"></label>
-            <img id="photo-preview" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <div id="photo-actions"><button id="photo-remove" type="button"></button></div>
-            <p id="photo-message"></p>
             <input id="c-name" type="text"><input id="c-phone" type="tel">
             <button id="c-restart" type="button"></button>
             <button id="c-say" type="button" aria-pressed="false"></button>
@@ -512,6 +522,14 @@
             <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.reported">Reported</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-created"></dd></div>
             <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.updated">Last updated</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-updated"></dd></div>
           </dl>
+          <div id="r-overdue" class="notice warn flex items-center gap-gutter-sm" hidden>
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">warning</span>
+            <span data-i18n="status.overdue">Past target date</span>
+          </div>
+          <section class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" aria-labelledby="r-history-title">
+            <h3 id="r-history-title" class="font-title text-title-md tx-on" data-i18n="status.history">What happened</h3>
+            <ol id="r-history" class="flex flex-col gap-gutter-md list-none m-0 p-0"></ol>
+          </section>
           <div class="flex items-center gap-gutter-md">
             <button type="button" id="r-hear" class="btn-secondary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">volume_up</span><span data-i18n="status.hearIt">Hear it</span></button>
             <button type="button" id="support-button" class="btn-primary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">thumb_up</span><span class="tabular-nums" id="support-label"></span></button>
@@ -524,7 +542,7 @@
             </div>
           </footer>
           <div hidden>
-            <p id="r-headline"></p><div id="r-overdue"></div><div id="r-ref-box"><span id="r-ref"></span></div><p id="r-note"></p><p id="r-supporters"></p><div id="support-box"></div><p id="verify-counts"></p><ol id="r-history"></ol>
+            <p id="r-headline"></p><div id="r-ref-box"><span id="r-ref"></span></div><p id="r-note"></p><p id="r-supporters"></p><div id="support-box"></div><p id="verify-counts"></p>
           </div>
         </article>
         <section aria-label="My complaints on this phone" class="flex flex-col gap-gutter-md">

@@ -236,6 +236,8 @@
       'photo.ready': 'Photo added.',
       'photo.working': 'Preparing photo…',
       'photo.hint': 'A photo helps the crew, but is not needed.',
+      'photo.title': 'Photo (optional)',
+      'photo.addShort': 'Add photo',
 
       'contact.title': 'Phone number (optional)',
       'contact.hint': 'Only so the crew can call if they cannot find the spot. Never shown publicly.',
@@ -596,6 +598,8 @@
       'photo.ready': 'फ़ोटो जुड़ गई।',
       'photo.working': 'फ़ोटो तैयार हो रही है…',
       'photo.hint': 'फ़ोटो से टीम को मदद मिलती है, पर ज़रूरी नहीं।',
+      'photo.title': 'फ़ोटो (वैकल्पिक)',
+      'photo.addShort': 'फ़ोटो जोड़ें',
 
       'contact.title': 'फ़ोन नंबर (वैकल्पिक)',
       'contact.hint': 'सिर्फ़ इसलिए कि जगह न मिलने पर टीम फ़ोन कर सके। कहीं सार्वजनिक नहीं दिखेगा।',
