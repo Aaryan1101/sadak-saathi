@@ -33,17 +33,15 @@
   function getLanguage() {
     const saved = localStorage.getItem(LANGUAGE_KEY);
     if (CODES.includes(saved)) return saved;
-    // First visit: follow the phone. Indian phones are very often set to English although the person
-    // speaks Hindi or Hinglish, and the Hindi recogniser also copes with Hinglish, so any Indian
-    // locale starts on Hindi; they can switch with one tap. Only non-Indian English stays English.
+    // First visit: follow the phone. English stays English (Hinglish is understood in every language);
+    // only a phone set to Hindi or another listed language starts in that language.
     const wanted = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).map((l) => String(l).toLowerCase());
     for (const tag of wanted) {
       const match = CODES.find((code) => code.toLowerCase() === tag) || CODES.find((code) => code.slice(0, 2).toLowerCase() === tag.slice(0, 2) && tag.slice(0, 2) !== 'en');
       if (match) return match;
-      if (tag === 'en-in') return 'hi-IN';
       if (tag.startsWith('en')) return 'en-IN';
     }
-    return 'hi-IN';
+    return 'en-IN';
   }
 
   function setLanguage(language) {
