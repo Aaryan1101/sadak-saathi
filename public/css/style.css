@@ -1,6 +1,6 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 1/3, seed voice-first-civic-road-app-94b8·eed0513c·2026-12-12·r0)
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose, retoned to navy, saffron and ivory (deal 1/3, seed voice-first-civic-road-app-94b8·eed0513c·2026-12-12·r0)
  * nav: bottom tab bar, four destinations, back chevron inside a flow · signature: the complaint number as a pharmacy label · states: listening, offline queue, empty, error, full · dose: white + night
- * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
+ * axes: light/grotesk-sans/chromatic-saffron · posture: committed · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, status and impact are plain lists; kept them as tables and rows because the figures are the content */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -29,15 +29,15 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-paper: oklch(13% 0.01 170); --color-paper-2: oklch(17% 0.012 170); --color-paper-3: oklch(22% 0.016 170);
-    --color-ink: oklch(96% 0.01 160); --color-ink-2: oklch(86% 0.012 160); --color-muted: oklch(70% 0.02 165);
-    --color-rule: oklch(30% 0.016 170);
-    --color-accent: oklch(70% 0.14 160); --color-accent-deep: oklch(62% 0.13 160); --color-accent-soft: oklch(34% 0.07 160); --color-accent-ink: oklch(15% 0.02 170);
-    --color-focus: oklch(78% 0.13 160); --color-error: oklch(66% 0.18 27); --color-success: oklch(72% 0.14 150);
-    --light: oklch(19% 0.012 170); --glint: oklch(30% 0.012 170);
+    --color-paper: oklch(16% 0.035 262); --color-paper-2: oklch(20% 0.04 262); --color-paper-3: oklch(25% 0.045 262);
+    --color-ink: oklch(96% 0.012 85); --color-ink-2: oklch(86% 0.014 85); --color-muted: oklch(72% 0.03 262);
+    --color-rule: oklch(32% 0.04 262);
+    --color-accent: oklch(81% 0.16 78); --color-accent-deep: oklch(84% 0.13 80); --color-accent-soft: oklch(36% 0.07 70); --color-accent-ink: oklch(20% 0.05 262);
+    --color-focus: oklch(84% 0.13 80); --color-error: oklch(66% 0.18 27); --color-success: oklch(72% 0.14 150);
+    --light: oklch(21% 0.04 262); --glint: oklch(32% 0.04 262);
     --on-error: oklch(15% 0.02 27);
-    --p-mon: oklch(34% 0.06 22); --p-tue: oklch(36% 0.06 64); --p-wed: oklch(38% 0.06 98); --p-thu: oklch(34% 0.07 160);
-    --p-fri: oklch(34% 0.05 210); --p-sat: oklch(34% 0.05 270); --p-sun: oklch(34% 0.05 322);
+    --p-mon: oklch(34% 0.06 25); --p-tue: oklch(38% 0.07 78); --p-wed: oklch(40% 0.08 80); --p-thu: oklch(27% 0.04 262);
+    --p-fri: oklch(30% 0.045 262); --p-sat: oklch(33% 0.05 262); --p-sun: oklch(28% 0.035 85);
     --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.5);
     --grain: none;
   }
@@ -146,7 +146,7 @@ details[open] > summary.list-row::after { transform: rotate(90deg); }
 }
 .btn:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--glint), 0 0 0 var(--rule-hair) var(--color-rule), 0 0 0 var(--color-rule); }
 .btn svg { width: 20px; height: 20px; fill: currentColor; }
-.btn.primary, .btn.accent { background: linear-gradient(var(--color-accent), var(--color-accent-deep)); color: var(--color-accent-ink); box-shadow: 0 0 0 var(--rule-hair) var(--color-accent-deep), 0 3px 0 var(--color-accent-deep); }
+.btn.primary, .btn.accent { background: linear-gradient(var(--color-accent), color-mix(in oklab, var(--color-accent) 93%, var(--color-ink))); color: var(--color-accent-ink); box-shadow: 0 0 0 var(--rule-hair) var(--color-accent-deep), 0 3px 0 var(--color-accent-deep); }
 .btn.primary:active, .btn.accent:active { box-shadow: 0 0 0 var(--rule-hair) var(--color-accent-deep), 0 0 0 var(--color-accent-deep); }
 .btn.tinted { background: var(--color-accent-soft); color: var(--color-ink); }
 .btn.danger { color: var(--color-error); }
@@ -175,7 +175,7 @@ body.in-flow .tabbar { transform: translateY(110%); pointer-events: none; }
 .mic-wrap { display: grid; place-items: center; gap: var(--space-md); margin: var(--space-lg) 0 var(--space-xl); }
 .mic-button {
   position: relative; display: grid; place-items: center; width: 128px; height: 128px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  background: linear-gradient(var(--color-accent), var(--color-accent-deep)); color: var(--color-accent-ink);
+  background: linear-gradient(var(--color-accent), color-mix(in oklab, var(--color-accent) 93%, var(--color-ink))); color: var(--color-accent-ink);
   box-shadow: inset 0 2px 0 var(--glint), 0 0 0 var(--rule-hair) var(--color-accent-deep), 0 4px 0 var(--color-accent-deep), 0 20px 28px -12px var(--ink-veil);
   transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
 }
@@ -185,7 +185,7 @@ body.in-flow .tabbar { transform: translateY(110%); pointer-events: none; }
 .mic-button.small svg { width: 20px; height: 20px; }
 .mic-button.is-listening::before, .mic-button.is-listening::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-accent); animation: ripple 1.8s var(--ease-out) infinite; }
 .mic-button.is-listening::after { animation-delay: 0.9s; }
-.mic-button.is-listening { background: var(--color-accent-deep); }
+.mic-button.is-listening { background: var(--color-ink); color: var(--color-accent); }
 @keyframes ripple { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
 .mic-caption { margin: 0; color: var(--color-muted); font: 500 var(--text-md) var(--font-body); }
 .transcript { margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--light); font-size: var(--text-md); }
@@ -200,7 +200,7 @@ body.in-flow .tabbar { transform: translateY(110%); pointer-events: none; }
 .notice p:last-child { margin-bottom: 0; }
 .badge { display: inline-block; padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-pill); background: var(--p-fri); color: var(--color-ink); font: 500 var(--text-sm)/1.4 var(--font-body); white-space: nowrap; }
 .badge.Pending, .badge.High { background: var(--p-wed); }
-.badge.Resolved, .badge.synced, .badge.Low { background: var(--color-accent-soft); }
+.badge.Resolved, .badge.synced, .badge.Low { background: color-mix(in oklab, var(--color-success) 22%, var(--color-paper)); }
 .badge.Rejected, .badge.Reopened, .badge.Urgent, .badge.failed, .badge.overdue { background: var(--p-mon); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 
