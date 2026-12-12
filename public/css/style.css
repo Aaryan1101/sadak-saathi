@@ -625,3 +625,79 @@ dialog[open]::backdrop { animation: fade var(--dur-page) var(--ease-out) both; }
 /* Offline bar */
 .offline-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-paper); font: 500 var(--text-sm)/1.3 var(--font-body); text-align: center; transform: translateY(-100%); transition: transform var(--dur-page) var(--ease-spring); pointer-events: none; }
 body.is-offline .offline-bar { transform: none; }
+
+/* ======================================================================================
+   Movement, not fading. Everything that arrives travels: pages slide in from the side their
+   tab lies on and the old page leaves the other way, steps share that axis, sheets rise, items
+   spring up. Controls answer the finger: they sink, stretch and ripple where they are touched.
+   ====================================================================================== */
+@keyframes page-in { from { transform: translateX(calc(var(--dir, 1) * 100%)); } to { transform: none; } }
+@keyframes page-out { to { transform: translateX(calc(var(--dir, 1) * -100%)); } }
+main { animation: page-in var(--dur-page) var(--ease-spring) both; animation-delay: 0s; }
+html.leaving main { animation: page-out var(--dur-short) var(--ease-in) both; }
+@keyframes step-in { from { transform: translateX(calc(var(--step-dir, 1) * 100%)); } to { transform: none; } }
+.step-in { animation: step-in var(--dur-page) var(--ease-spring) both; }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ticket-in { from { transform: translateY(var(--space-2xl)) scale(0.9) rotate(-2deg); } to { transform: none; } }
+@keyframes item-in { from { transform: translateY(var(--space-lg)) scale(0.96); } to { transform: none; } }
+.stagger > *, .mine-list > *, .log-list > *, #examples > *, .result:not([hidden]), .notice:not([hidden]), .alert-panel:not([hidden]) { animation-timing-function: var(--ease-spring); }
+dialog[open]::backdrop { animation: none; }
+dialog[open] { animation: sheet-up var(--dur-page) var(--ease-spring) both; }
+
+/* The home screen is one thumb-high page: the prompts above, the mic anchored low where the thumb rests */
+#view-home { display: flex; flex-direction: column; min-height: calc(100svh - var(--tab-h) - 12rem); }
+#view-home > * { order: 20; }
+#view-home > .stage-title { order: 1; } #view-home > .lede { order: 2; }
+#view-home > #queue-banner, #view-home > #reminder-banner { order: 3; }
+#view-home > .last-card { order: 4; } #view-home > .rail-title { order: 5; } #view-home > .prompts { order: 6; }
+#view-home > .stage { order: 7; margin-top: auto; } #view-home > .mic-caption { order: 8; }
+#view-home > #home-message { order: 9; } #view-home > #live-transcript { order: 10; }
+.stage { height: 288px; margin-top: var(--space-md); }
+.ring.r1 { width: 176px; height: 176px; } .ring.r2 { width: 228px; height: 228px; } .ring.r3 { width: 280px; height: 280px; }
+.stage .mic-button { width: 120px; height: 120px; }
+
+/* The rings are alive. Idle: they drift on their own clocks. Listening: they follow the voice through --level,
+   the inner ring quick and the outer ones late, so a word travels outward like a ripple. */
+@keyframes drift { 0%, 100% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.045) translate(2px, -3px); } }
+.ring { animation: drift 5.5s var(--ease-in-out) infinite; will-change: transform; }
+.ring.r2 { animation-duration: 7s; animation-delay: -2s; } .ring.r3 { animation-duration: 8.5s; animation-delay: -4s; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.stage:has(.is-listening) .ring { animation: breathe 2.2s var(--ease-in-out) infinite; }
+.stage:has(.is-listening) .ring.r2 { animation-delay: 0.3s; } .stage:has(.is-listening) .ring.r3 { animation-delay: 0.6s; }
+html[data-level="on"] .stage .ring { animation: none; }
+html[data-level="on"] .ring.r1 { transform: scale(calc(1 + var(--level, 0) * 0.34)); transition: transform 70ms linear; }
+html[data-level="on"] .ring.r2 { transform: scale(calc(1 + var(--level, 0) * 0.26)); transition: transform 150ms linear; }
+html[data-level="on"] .ring.r3 { transform: scale(calc(1 + var(--level, 0) * 0.17)); transition: transform 260ms linear; }
+html[data-level="on"] .stage .is-listening { transform: scale(calc(1.04 + var(--level, 0) * 0.16)); transition: transform 70ms linear; }
+.stage[data-state="working"] .ring { animation: none; transform: scale(0.88); }
+.stage[data-state="working"] .mic-button { animation: working 1.1s var(--ease-in-out) infinite; }
+@keyframes working { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.94); } }
+
+/* Touch: controls sink under the finger and spring back with overshoot */
+.btn, .chip-btn, .act, .prompt, .tile, .last-card, .avatar, .list-row, .mic-button, .sos-button, .sos-chip, .seg button, .tab { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.stage .mic-button { overflow: visible; }
+.btn:not(:active), .chip-btn:not(:active), .act:not(:active), .prompt:not(:active), .tile:not(:active), .last-card:not(:active), .avatar:not(:active), .seg button:not(:active), .sos-button:not(:active) { transition-timing-function: var(--ease-spring); transition-duration: var(--dur-long); }
+.btn:active, .chip-btn:active, .act:active, .prompt:active, .tile:active, .last-card:active, .seg button:active, .sos-button:active { transform: scale(0.94); }
+.mic-button:active { transform: scale(0.92); }
+.tab:active svg { transform: translateY(2px) scale(0.82); }
+.dock-pill { transition: transform var(--dur-page) var(--ease-spring); }
+.tabbar:active .dock-pill { scale: 0.96 1; }
+.switch input::after { transition: transform var(--dur-page) var(--ease-spring); transform-origin: left center; }
+.switch input:active::after { transform: scaleX(1.3); }
+.switch input:checked::after { transform-origin: right center; }
+.switch input:checked:active::after { transform: translateX(20px) scaleX(1.3); }
+
+/* Ripple: grows from the touch point while held and shrinks back on release, no fading */
+.ripple { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in oklab, currentColor 16%, transparent); transform: translate(-50%, -50%) scale(0); pointer-events: none; transition: transform var(--dur-page) var(--ease-out); }
+.ripple.held { transform: translate(-50%, -50%) scale(var(--grow, 14)); }
+.ripple.gone { transform: translate(-50%, -50%) scale(0); transition-duration: var(--dur-short); transition-timing-function: var(--ease-in); }
+.prompt { min-height: 104px; }
+.stage { height: 252px; margin-top: var(--space-xs); }
+.ring.r1 { width: 160px; height: 160px; } .ring.r2 { width: 206px; height: 206px; } .ring.r3 { width: 250px; height: 250px; }
+.stage .mic-button { width: 112px; height: 112px; }
+.mic-caption { margin-bottom: var(--space-md); }
+.prompt { min-height: 92px; }
+.stage { height: 224px; }
+.ring.r1 { width: 148px; height: 148px; } .ring.r2 { width: 188px; height: 188px; } .ring.r3 { width: 224px; height: 224px; }
+.stage .mic-button { width: 104px; height: 104px; }
+#view-home > .lede { margin-bottom: var(--space-sm); }

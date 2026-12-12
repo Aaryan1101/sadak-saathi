@@ -166,10 +166,17 @@ public class ListenerPlugin extends Plugin {
             oneShot.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) {}
                 @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
                 @Override public void onEvent(int eventType, Bundle params) {}
+
+                /** The recogniser reports loudness in dB (about -2 quiet to 10 loud); the web page moves the mic with it. */
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                    JSObject event = new JSObject();
+                    event.put("rms", rmsdB);
+                    notifyListeners("level", event);
+                }
 
                 @Override
                 public void onPartialResults(Bundle partial) {

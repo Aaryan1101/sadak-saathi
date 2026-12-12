@@ -89,4 +89,28 @@
     const next = tabs[current + (dx < 0 ? 1 : -1)];
     if (next) { buzz(); go(next.getAttribute('href'), current + (dx < 0 ? 1 : -1)); }
   }, { passive: true });
+
+  // Touch ripple: a disc grows under the finger while it is down and shrinks away when it lifts.
+  const RIPPLE = '.btn, .chip-btn, .act, .prompt, .tile, .last-card, .avatar, .list-row, .sos-button, .sos-chip, .seg button, .tab, .mic-button';
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target.closest && event.target.closest(RIPPLE);
+    if (!target || target.disabled || reduce) return;
+    const box = target.getBoundingClientRect();
+    const disc = document.createElement('span');
+    disc.className = 'ripple';
+    disc.style.left = `${event.clientX - box.left}px`;
+    disc.style.top = `${event.clientY - box.top}px`;
+    disc.style.setProperty('--grow', String(Math.ceil(Math.max(box.width, box.height) / 8)));
+    target.append(disc);
+    window.requestAnimationFrame(() => disc.classList.add('held'));
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      disc.classList.add('gone');
+      window.setTimeout(() => disc.remove(), 260);
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => target.removeEventListener(name, release));
+    };
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => target.addEventListener(name, release));
+  }, { passive: true });
 })();

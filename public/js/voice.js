@@ -153,6 +153,69 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
+  // ---- Microphone level ---------------------------------------------------------------
+  // Whatever is listening (the system recogniser in the app, the browser's own, Wispr Flow) reports how
+  // loud the voice is. It is smoothed here and written to --level (0 to 1) on <html>, so the rings and
+  // the mic on screen move with the voice. If no level ever arrives, the stage falls back to a slow breath.
+  const meter = { level: 0, target: 0, frame: 0, stream: null, context: null, input: null };
+
+  function paintLevel() {
+    meter.target *= 0.9; // silence between reports relaxes the rings
+    meter.level += (meter.target - meter.level) * (meter.target > meter.level ? 0.55 : 0.14);
+    document.documentElement.style.setProperty('--level', meter.level.toFixed(3));
+    if (meter.level > 0.004 || meter.target > 0.004) meter.frame = window.requestAnimationFrame(paintLevel);
+    else { meter.frame = 0; meter.level = 0; document.documentElement.style.setProperty('--level', '0'); }
+  }
+
+  function setLevel(value) {
+    meter.target = Math.max(0, Math.min(1, value));
+    document.documentElement.dataset.level = 'on';
+    if (!meter.frame) meter.frame = window.requestAnimationFrame(paintLevel);
+  }
+
+  function meterAttach(stream, ownsStream) {
+    meterStop();
+    try {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      meter.context = new Context();
+      meter.input = meter.context.createMediaStreamSource(stream);
+      const analyser = meter.context.createAnalyser();
+      analyser.fftSize = 512;
+      meter.input.connect(analyser);
+      meter.stream = ownsStream ? stream : null;
+      const samples = new Uint8Array(analyser.fftSize);
+      const read = () => {
+        if (!meter.context) return;
+        analyser.getByteTimeDomainData(samples);
+        let energy = 0;
+        for (let index = 0; index < samples.length; index += 1) { const centred = (samples[index] - 128) / 128; energy += centred * centred; }
+        setLevel(Math.sqrt(energy / samples.length) * 5);
+        meter.reader = window.requestAnimationFrame(read);
+      };
+      read();
+    } catch (error) { meterStop(); }
+  }
+
+  function meterStop() {
+    if (meter.reader) window.cancelAnimationFrame(meter.reader);
+    meter.reader = 0;
+    if (meter.stream) meter.stream.getTracks().forEach((track) => track.stop());
+    if (meter.context) meter.context.close().catch(() => {});
+    meter.stream = null; meter.context = null; meter.input = null;
+  }
+
+  // The browser's recogniser reports no loudness, so the page listens alongside it. If the phone will not
+  // share the microphone, nothing is lost: the stage keeps its slow breath.
+  function meterOwn() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      .then((stream) => { if (activeRecognition) meterAttach(stream, true); else stream.getTracks().forEach((track) => track.stop()); })
+      .catch(() => {});
+  }
+
+  window.addEventListener('sadak:mic-end', () => { meterStop(); meter.target = 0; delete document.documentElement.dataset.level; });
+
   // ---- Recognition ------------------------------------------------------------------
 
   /**
@@ -201,8 +264,13 @@
       const cleanup = () => {
         ended = true;
         if (partialHandle) partialHandle.remove().catch(() => {});
+        if (levelHandle) levelHandle.remove().catch(() => {});
         if (activeRecognition === handle) activeRecognition = null;
       };
+      let levelHandle = null;
+      native.addListener('level', (event) => { if (!ended) setLevel((Number(event.rms) + 2) / 12); })
+        .then((listener) => { if (ended) listener.remove(); else levelHandle = listener; })
+        .catch(() => {});
       native.addListener('partial', (event) => { if (!ended && onText && event.text) onText(event.text, true); })
         .then((listener) => { if (ended) listener.remove(); else partialHandle = listener; })
         .catch(() => {});
@@ -278,6 +346,7 @@
 
     try {
       recognition.start();
+      meterOwn();
     } catch (error) {
       activeRecognition = null;
       throw error;
@@ -295,6 +364,7 @@
   }
 
   window.SadakVoice = {
+    setLevel,
     get supported() {
       return Boolean(SpeechRecognition) || Boolean(window.SadakNative && window.SadakNative.available()) || (wisprFlowAvailable && window.SadakWispr && window.SadakWispr.supported());
     },

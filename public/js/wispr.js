@@ -217,6 +217,7 @@
             energy += normalized * normalized;
           }
           const rms = Math.sqrt(energy / samples.length);
+          if (window.SadakVoice && window.SadakVoice.setLevel) window.SadakVoice.setLevel(rms * 5);
           if (rms > 0.025) {
             heardSpeech = true;
             window.clearTimeout(silenceTimer);
