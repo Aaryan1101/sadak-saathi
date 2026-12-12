@@ -1,15 +1,12 @@
 # One-click server for Sadak Saathi: Render dashboard > New > Blueprint > pick this repository.
-# The disk keeps complaints between restarts (a free instance without a disk would forget them).
+# Free plan: no card needed, but the instance sleeps after 15 idle minutes (first request takes ~50 s)
+# and its files reset on every restart/redeploy, so complaints stored on it are NOT durable.
 services:
   - type: web
     name: sadak-saathi
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: sadak-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
