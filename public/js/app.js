@@ -49,12 +49,15 @@
 
   const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
+  const statusHref = (id) => `/#/status?id=${encodeURIComponent(id)}`;
+
   function renderLast() {
     const card = $('last-card');
     const item = window.SadakMine ? SadakMine.list()[0] : null;
     card.hidden = !item;
     if (!item) return;
-    card.href = `${SadakNative.page('/status')}?id=${encodeURIComponent(item.id)}`;
+    card.href = statusHref(item.id);
+    $('last-link').href = statusHref(item.id);
     $('last-id').textContent = item.id;
     $('last-what').textContent = t(`cat.${item.category}`);
     const status = item.status || 'Pending';
@@ -70,9 +73,9 @@
     document.body.classList.toggle('confirming', view === 'confirm');
     VIEWS.forEach((name) => { $(`view-${name}`).hidden = name !== view; });
     $('confirm-actions').hidden = view !== 'confirm';
-    document.body.classList.toggle('in-flow', ['category', 'landmark', 'confirm'].includes(view));
+    document.body.dataset.flow = view === 'home' ? '' : '1';
     if (push && view !== 'home') window.history.pushState({ view }, '');
-    window.scrollTo(0, 0);
+    $('panel-report').scrollTop = 0;
     if (previous && previous !== view) {
       const entering = $(`view-${view}`);
       entering.style.setProperty('--step-dir', forward ? '1' : '-1');
@@ -87,6 +90,9 @@
     if (window.history.state && window.history.state.view) window.history.back();
     else show('home', false);
   }
+
+  // Leaving the Report tab from the receipt means that report is finished: the tab is clean when you come back.
+  window.addEventListener('sadak:route', (event) => { if (event.detail.tab !== 'report' && currentView === 'done') show('home', false); });
 
   window.addEventListener('popstate', (event) => {
     stopListening();
@@ -115,8 +121,6 @@
     caption.textContent = state === 'listening' ? t('mic.listening') : state === 'working' ? t('mic.working') : t('mic.start');
     // A running clock while listening, as on any recorder, so a quiet moment never looks like a frozen app.
     window.clearInterval(micClock);
-    const stop = $('stage-stop');
-    if (stop) stop.disabled = state !== 'listening';
     if (state === 'listening') {
       const began = Date.now();
       micClock = window.setInterval(() => {
@@ -370,7 +374,53 @@
     nextStep();
   }
 
+  // "Recent places": the last landmarks this phone reported from. There is no live nearby-places data behind this.
+  const PLACES_KEY = 'sadak.places';
+  const places = () => { try { return JSON.parse(localStorage.getItem(PLACES_KEY) || '[]').filter((p) => typeof p === 'string'); } catch (error) { return []; } };
+  function rememberPlace(value) {
+    const place = String(value || '').trim();
+    if (!place) return;
+    try { localStorage.setItem(PLACES_KEY, JSON.stringify([place, ...places().filter((p) => p !== place)].slice(0, 4))); } catch (error) { /* storage full */ }
+  }
+  function renderPlaces() {
+    const list = places();
+    $('landmark-recent-box').hidden = !list.length;
+    $('landmark-recent').replaceChildren(...list.map((place) => {
+      const item = document.createElement('li');
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'place-row';
+      row.setAttribute('aria-pressed', 'false');
+      const icon = document.createElement('span');
+      icon.className = 'ms';
+      icon.textContent = 'history';
+      const label = document.createElement('span');
+      label.className = 'grow';
+      label.textContent = place;
+      row.append(icon, label);
+      row.addEventListener('click', () => {
+        $('landmark-ask-input').value = place;
+        $('landmark-recent').querySelectorAll('.place-row').forEach((other) => other.setAttribute('aria-pressed', String(other === row)));
+      });
+      item.append(row);
+      return item;
+    }));
+  }
+
+  // The target repair time for the chosen severity comes from the public stats, so the number is the city's own.
+  let slaDays = null;
+  function showTarget() {
+    const node = $('c-target');
+    const days = slaDays && slaDays[draft.severity];
+    node.textContent = days ? t('confirm.targetDays', { n: days }) : '-';
+    if (!slaDays) {
+      slaDays = {};
+      fetch('/api/stats/public').then((response) => response.json()).then((stats) => { slaDays = stats.slaDays || {}; if (draft) showTarget(); }).catch(() => { slaDays = null; });
+    }
+  }
+
   function askLandmark() {
+    renderPlaces();
     SadakTrack.event('followup');
     setMicCaption('idle');
     $('landmark-ask-input').value = '';
@@ -391,6 +441,7 @@
     }
     stopListening();
     draft.landmark = landmark;
+    rememberPlace(landmark);
     goConfirm();
   }
 
@@ -432,7 +483,8 @@
       $('c-landmark').value = draft.landmark || '';
       $('c-description').value = draft.description;
     }
-    setNotice($('c-summary'), summaryText());
+    $('c-summary').textContent = summaryText();
+    showTarget();
     renderLocation();
     renderPhoto();
   }
@@ -482,7 +534,7 @@
       if (!response.ok) throw new Error();
       SadakMine.add({ id: target.id, token: '', category: draft.category, status: target.status, createdAt: target.createdAt, supported: true });
       $('dup-panel').hidden = true;
-      $('dup-track').href = `${SadakNative.page('/status')}?id=${encodeURIComponent(target.id)}`;
+      $('dup-track').href = statusHref(target.id);
       $('dup-thanks-text').textContent = t('dup.thanks', { id: target.id });
       $('dup-thanks').hidden = false;
       SadakTrack.event('submit');
@@ -604,7 +656,8 @@
       $('done-where').textContent = t(municipalConnected ? 'done.sent' : 'done.held', { dept: complaint.department });
       const url = `${SadakNative.publicOrigin()}/status?id=${encodeURIComponent(id)}`;
       $('done-share').href = `https://wa.me/?text=${encodeURIComponent(t('done.shareText', { id, url }))}`;
-      $('done-track').href = `${SadakNative.page('/status')}?id=${encodeURIComponent(id)}`;
+      $('done-track').href = statusHref(id);
+      rememberPlace(complaint.landmark || (draft && draft.landmark));
       SadakVoice.speak(t('done.spoken', { digits: SadakI18n.spokenId(id) }));
     } else {
       SadakVoice.speak(t('done.queuedSpoken'));
@@ -769,7 +822,7 @@
     wireAmbient();
     $('mic').addEventListener('click', startVoice);
     $('stage-type').addEventListener('click', () => $('type-toggle').click());
-    $('stage-stop').addEventListener('click', () => { if ($('mic').classList.contains('is-listening')) $('mic').click(); });
+    $('c-hear').addEventListener('click', () => { if (draft) SadakVoice.speak(summaryText()); });
     $('type-toggle').addEventListener('click', () => {
       $('type-form').hidden = !$('type-form').hidden;
       if (!$('type-form').hidden) $('type-input').focus();
@@ -812,7 +865,7 @@
       renderConfirm(false);
       checkDuplicates();
     });
-    $('c-landmark').addEventListener('input', (event) => { draft.landmark = event.target.value.trim(); setNotice($('c-summary'), summaryText()); });
+    $('c-landmark').addEventListener('input', (event) => { draft.landmark = event.target.value.trim(); $('c-summary').textContent = summaryText(); });
     $('c-landmark-mic').addEventListener('click', () => listenForAnswer({
       micId: 'c-landmark-mic',
       onAnswer(text) {
@@ -846,6 +899,7 @@
       const muted = SadakVoice.isMuted();
       muteButton.setAttribute('aria-pressed', String(!muted));
       muteButton.setAttribute('aria-label', t(muted ? 'voice.off' : 'voice.on'));
+      muteButton.querySelector('.ms').textContent = muted ? 'volume_off' : 'volume_up';
     }
     muteButton.addEventListener('click', () => SadakVoice.setMuted(!SadakVoice.isMuted()));
     window.addEventListener('sadak:mute-change', renderMute);

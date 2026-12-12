@@ -5,7 +5,9 @@ const express = require('express');
 const { createRouter } = require('./server/routes');
 const { defaultStore } = require('./server/store');
 
-const PAGES = ['status', 'admin', 'impact', 'ride'];
+const PAGES = ['admin'];
+// The citizen app is one shell; these paths (shared links, bookmarks) open it on the matching tab.
+const TABS = ['status', 'impact', 'ride'];
 // Map tiles default to OpenStreetMap (fine for a pilot; its usage policy asks heavy deployments to use
 // their own tile provider). Set MAP_TILE_URL to e.g. https://tiles.example.com/{z}/{x}/{y}.png.
 const TILE_URL = process.env.MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -71,6 +73,9 @@ function createApp(options = {}) {
   // Product routes are extensionless while the screen files remain plain HTML.
   app.get(PAGES.map((page) => `/${page}`), (req, res) => {
     res.sendFile(path.join(__dirname, 'public', `${req.path.slice(1)}.html`));
+  });
+  app.get(TABS.map((tab) => `/${tab}`), (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
   // The page a contact opens from the alert text: /track/<view token>. The token never reaches logs or referrers.
   app.get('/track/:token', (req, res) => {

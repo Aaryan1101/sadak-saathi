@@ -235,7 +235,7 @@
       open.type = 'button';
       open.className = 'btn small';
       open.textContent = t('status.check');
-      open.addEventListener('click', () => { $('ref-input').value = item.id; lookup(item.id, false); window.scrollTo(0, 0); });
+      open.addEventListener('click', () => { $('ref-input').value = item.id; lookup(item.id, false); $('panel-status').scrollTop = 0; });
       li.append(top, meta, rail, open);
       return li;
     }));
@@ -257,16 +257,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    SadakVoice.initLanguageSelect($('language-select'));
-    const muteButton = $('mute-button');
-    const renderMute = () => {
-      muteButton.setAttribute('aria-pressed', String(!SadakVoice.isMuted()));
-      muteButton.setAttribute('aria-label', t(SadakVoice.isMuted() ? 'voice.off' : 'voice.on'));
-    };
-    muteButton.addEventListener('click', () => SadakVoice.setMuted(!SadakVoice.isMuted()));
-    window.addEventListener('sadak:mute-change', renderMute);
-    renderMute();
-
     $('status-form').addEventListener('submit', (event) => { event.preventDefault(); lookup($('ref-input').value, false); });
     $('status-mic').addEventListener('click', startVoice);
     $('r-hear').addEventListener('click', () => current && SadakVoice.speak(headline(current)));
@@ -277,8 +267,11 @@
     window.addEventListener('sadak:language-change', () => { renderMine(); if (current) render(current, false); });
 
     renderMine();
-    const requested = new URLSearchParams(window.location.search).get('id');
-    if (requested) { $('ref-input').value = requested; lookup(requested, false); }
+    const open = (id) => { $('ref-input').value = id; lookup(id, false); };
+    // Opening this tab with an id (from the receipt, a shared link or "last complaint") looks it up; plain tab switches keep what is there.
+    window.addEventListener('sadak:route', (event) => { const id = event.detail.params.id; if (event.detail.tab === 'status' && id && id !== (current && current.id)) open(id); });
+    const requested = window.SadakShell && SadakShell.params().id;
+    if (requested) open(requested);
     else if (SadakMine.list().length) {
       // Returning visitors land on their latest complaint; nothing is read aloud until they ask.
       lookup(SadakMine.list()[0].id, false, true);

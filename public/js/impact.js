@@ -86,11 +86,10 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    SadakVoice.initLanguageSelect($('language-select'));
-    const muteButton = $('mute-button');
-    muteButton.hidden = true; // nothing is spoken on this page
     window.addEventListener('sadak:language-change', render);
     $('impact-retry').addEventListener('click', load);
     load();
+    let loadedAt = Date.now();
+    window.addEventListener('sadak:route', (event) => { if (event.detail.tab === 'impact' && Date.now() - loadedAt > 60000) { loadedAt = Date.now(); load(); } });
   });
 })();

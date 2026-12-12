@@ -63,6 +63,7 @@
       list.append(person);
     });
     $('contact-add').hidden = contacts().length >= MAX_CONTACTS;
+    $('contact-count').textContent = t('ride.contactCount', { n: contacts().length });
   }
 
   function addContact(event) {
@@ -400,16 +401,6 @@
   // ---- start up -------------------------------------------------------------------------------------
 
   document.addEventListener('DOMContentLoaded', () => {
-    SadakVoice.initLanguageSelect($('language-select'));
-    const muteButton = $('mute-button');
-    const renderMute = () => {
-      muteButton.setAttribute('aria-pressed', String(!SadakVoice.isMuted()));
-      muteButton.setAttribute('aria-label', t(SadakVoice.isMuted() ? 'voice.off' : 'voice.on'));
-    };
-    muteButton.addEventListener('click', () => SadakVoice.setMuted(!SadakVoice.isMuted()));
-    window.addEventListener('sadak:mute-change', renderMute);
-    renderMute();
-
     $('rider-name').value = riderName();
     $('rider-name').addEventListener('change', (event) => { localStorage.setItem(NAME_KEY, event.target.value.trim()); pushConfig(); });
     $('contact-form').addEventListener('submit', addContact);
