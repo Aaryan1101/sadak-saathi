@@ -117,7 +117,7 @@
     const caption = $('mic-caption');
     caption.dataset.state = state;
     const stage = document.querySelector('.stage');
-    if (stage) stage.dataset.state = state;
+    if (stage) { stage.dataset.state = state; stage.classList.toggle('is-listening', state === 'listening'); }
     caption.textContent = state === 'listening' ? t('mic.listening') : state === 'working' ? t('mic.working') : t('mic.start');
     // A running clock while listening, as on any recorder, so a quiet moment never looks like a frozen app.
     window.clearInterval(micClock);
@@ -183,10 +183,10 @@
     };
     if (loc.state === 'ok') {
       const weak = loc.accuracy > 100;
-      setNotice(line, t(weak ? 'gps.weak' : 'gps.found', { m: loc.accuracy }), weak ? 'warn' : 'ok');
+      line.textContent = t(weak ? 'gps.weak' : 'gps.found', { m: loc.accuracy });
     } else {
       const [key, kind] = map[loc.state] || map.idle;
-      setNotice(line, t(key), kind);
+      line.textContent = t(key);
     }
     retry.hidden = !['denied', 'failed'].includes(loc.state);
   }
@@ -198,7 +198,7 @@
         // Manual placement always wins over GPS (the person may have moved away from the spot).
         loc = { state: 'ok', lat, lng, accuracy: 0 };
         pinSource = 'map';
-        setNotice($('c-gps'), t('map.manual'), 'ok');
+        $('c-gps').textContent = t('map.manual');
         $('c-gps-retry').hidden = true;
         checkDuplicates();
       },
@@ -242,7 +242,6 @@
     if (!attemptVoice) SadakTrack.newSession();
     attemptVoice = true;
     SadakTrack.event('voice_start', { lang: SadakVoice.getLanguage(), provider: SadakVoice.getProvider() });
-    $('live-transcript').hidden = false;
     $('live-transcript').textContent = '…';
     setMicCaption('listening');
     locate();
@@ -255,7 +254,7 @@
           listening = null;
           if (!text) {
             setMicCaption('idle');
-            $('live-transcript').hidden = true;
+            $('live-transcript').textContent = t('mic.ready');
             setNotice($('home-message'), t('say.noSpeech'), 'warn');
             SadakVoice.speak(t('say.noSpeech'));
             return;
@@ -350,7 +349,10 @@
   function askCategory() {
     SadakTrack.event('followup');
     setMicCaption('idle');
-    $('category-heard').textContent = draft.transcript;
+    $('category-heard').textContent = `"${draft.transcript}"`;
+    $('category-tiles').querySelectorAll('[data-category]').forEach((tile) => tile.setAttribute('aria-pressed', 'false'));
+    $('category-next').disabled = true;
+    $('category-next').querySelector('span').textContent = t(draft.landmark || loc.state === 'ok' ? 'ask.review' : 'ask.next');
     setNotice($('category-message'), '');
     show('category');
     askThenListen(t('ask.categorySpoken'), 'category-mic', answerCategory);
@@ -365,6 +367,15 @@
     if (categoryRetries >= 2) { chooseCategory('Other'); return; }
     setNotice($('category-message'), t('ask.didntCatch'), 'warn');
     SadakVoice.speak(t('ask.didntCatch'));
+  }
+
+  function markCategory(category) {
+    stopListening();
+    draft.category = category;
+    draft.categoryFound = true;
+    $('category-tiles').querySelectorAll('[data-category]').forEach((tile) => tile.setAttribute('aria-pressed', String(tile.dataset.category === category)));
+    $('category-next').disabled = false;
+    $('category-next').querySelector('span').textContent = t(draft.landmark || loc.state === 'ok' ? 'ask.review' : 'ask.next');
   }
 
   function chooseCategory(category) {
@@ -384,27 +395,32 @@
   }
   function renderPlaces() {
     const list = places();
-    $('landmark-recent-box').hidden = !list.length;
     $('landmark-recent').replaceChildren(...list.map((place) => {
-      const item = document.createElement('li');
       const row = document.createElement('button');
       row.type = 'button';
-      row.className = 'place-row';
-      row.setAttribute('aria-pressed', 'false');
+      row.className = 'spot-row';
+      row.setAttribute('aria-pressed', String(place === $('landmark-ask-input').value.trim()));
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-gutter-md min-w-0';
+      const ring = document.createElement('span');
+      ring.className = 'tile-ic';
       const icon = document.createElement('span');
-      icon.className = 'ms';
-      icon.textContent = 'history';
+      icon.className = 'material-symbols-outlined text-title-lg';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = 'location_on';
+      ring.append(icon);
       const label = document.createElement('span');
-      label.className = 'grow';
+      label.className = 'font-title text-title-md tx-on min-w-0 break-words';
       label.textContent = place;
-      row.append(icon, label);
+      left.append(ring, label);
+      row.append(left);
       row.addEventListener('click', () => {
         $('landmark-ask-input').value = place;
-        $('landmark-recent').querySelectorAll('.place-row').forEach((other) => other.setAttribute('aria-pressed', String(other === row)));
+        $('landmark-recent').querySelectorAll('.spot-row').forEach((other) => other.setAttribute('aria-pressed', String(other === row)));
       });
-      item.append(row);
-      return item;
+      return row;
     }));
+    $('landmark-gpsline').textContent = loc.state === 'ok' ? t('gps.found', { m: loc.accuracy }) : t('gps.retry');
   }
 
   // The target repair time for the chosen severity comes from the public stats, so the number is the city's own.
@@ -472,6 +488,12 @@
       : t('confirm.summaryNoPlace', { category, severity });
   }
 
+  const CATEGORY_ICONS = {
+    Pothole: 'add_road', 'Road damage': 'construction', Streetlight: 'lightbulb', 'Water leakage': 'water_drop', Garbage: 'delete', 'Drain / manhole': 'format_list_bulleted',
+    'Footpath / encroachment': 'directions_walk', 'Traffic signal / signage': 'traffic', 'Electrical hazard': 'electric_bolt', 'Water supply': 'plumbing', 'Public toilet': 'wc',
+    'Stray animals': 'pets', 'Tree / park': 'park', 'Pollution / noise': 'noise_aware', Other: 'more_horiz',
+  };
+
   function renderConfirm(resetInputs) {
     buildSeverityButtons();
     $('c-severity').querySelectorAll('button').forEach((button) => {
@@ -484,6 +506,9 @@
       $('c-description').value = draft.description;
     }
     $('c-summary').textContent = summaryText();
+    $('c-cat-name').textContent = t(`cat.${draft.category}`);
+    $('c-icon').textContent = CATEGORY_ICONS[draft.category] || 'report';
+    $('c-place').textContent = draft.landmark || t('confirm.pinned');
     showTarget();
     renderLocation();
     renderPhoto();
@@ -497,7 +522,10 @@
     show('confirm');
     ensurePicker().then((p) => { if (p) { p.refresh(); syncMap(); } else $('c-map-hint').textContent = t('map.offline'); });
     SadakTrack.event('confirm_view');
-    SadakVoice.speak(`${summaryText()} ${t('confirm.askOk')}`);
+    // Speak first, then listen for "yes, send" so the microphone never hears the app's own voice (no extra button on screen).
+    SadakVoice.speak(`${summaryText()} ${t('confirm.askOk')}`).then((spokeAloud) => {
+      if (spokeAloud && attemptVoice && SadakVoice.supported && !listening && currentView === 'confirm') sayYes();
+    });
     checkDuplicates();
   }
 
@@ -653,7 +681,10 @@
     if (!queued) {
       const { id, complaint, municipalConnected } = lastResult;
       $('done-number').textContent = id;
-      $('done-where').textContent = t(municipalConnected ? 'done.sent' : 'done.held', { dept: complaint.department });
+      $('d-issue').textContent = t(`cat.${complaint.category}`);
+      $('d-place').textContent = complaint.landmark || (draft && draft.landmark) || '-';
+      $('d-target').textContent = $('c-target').textContent;
+      $('done-where').textContent = t('done.assigned', { dept: complaint.department });
       const url = `${SadakNative.publicOrigin()}/status?id=${encodeURIComponent(id)}`;
       $('done-share').href = `https://wa.me/?text=${encodeURIComponent(t('done.shareText', { id, url }))}`;
       $('done-track').href = statusHref(id);
@@ -676,7 +707,7 @@
     nearby = [];
     attemptVoice = false;
     categoryRetries = 0;
-    $('live-transcript').hidden = true;
+    $('live-transcript').textContent = t('mic.ready');
     $('type-input').value = '';
     $('type-form').hidden = true;
     $('dup-thanks').hidden = true;
@@ -839,11 +870,18 @@
       });
     });
 
+    // Tapping a tile only selects it (as in the design); "Next" moves on. Saying the problem still moves on by itself.
     $('category-tiles').addEventListener('click', (event) => {
       const tile = event.target.closest('[data-category]');
-      if (tile) chooseCategory(tile.dataset.category);
+      if (tile) markCategory(tile.dataset.category);
     });
-    document.querySelector('[data-other]').addEventListener('click', () => chooseCategory('Other'));
+    $('category-next').addEventListener('click', () => { if (draft && draft.category && draft.categoryFound) { stopListening(); nextStep(); } });
+    document.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => {
+      stopListening();
+      if (button.dataset.edit === 'category') { markCategory(draft.category); show('category'); }
+      else { $('landmark-ask-input').value = draft.landmark || ''; renderPlaces(); show('landmark'); }
+    }));
+    $('done-close').addEventListener('click', () => $('done-another').click());
     $('category-mic').addEventListener('click', () => listenForAnswer({ micId: 'category-mic', onAnswer: answerCategory }));
 
     $('landmark-mic').addEventListener('click', () => listenForAnswer({
@@ -899,7 +937,7 @@
       const muted = SadakVoice.isMuted();
       muteButton.setAttribute('aria-pressed', String(!muted));
       muteButton.setAttribute('aria-label', t(muted ? 'voice.off' : 'voice.on'));
-      muteButton.querySelector('.ms').textContent = muted ? 'volume_off' : 'volume_up';
+      muteButton.querySelector('.material-symbols-outlined').textContent = muted ? 'volume_off' : 'volume_up';
     }
     muteButton.addEventListener('click', () => SadakVoice.setMuted(!SadakVoice.isMuted()));
     window.addEventListener('sadak:mute-change', renderMute);

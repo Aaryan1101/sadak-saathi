@@ -11,7 +11,8 @@
     "android:rules": "node scripts/gen-android-rules.js",
     "test:android": "sh scripts/test-android-matcher.sh",
     "android:sync": "node scripts/gen-android-rules.js && node scripts/build-android-web.js && cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "build:css": "tailwindcss -c tailwind.config.js -i src/app.src.css -o public/css/app.css --minify"
   },
   "engines": {
     "node": ">=20"
@@ -23,6 +24,9 @@
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
-    "@capacitor/core": "^7.6.11"
+    "@capacitor/core": "^7.6.11",
+    "@tailwindcss/container-queries": "^0.1.1",
+    "@tailwindcss/forms": "^0.5.11",
+    "tailwindcss": "^3.4.19"
   }
 }

@@ -1,28 +1,36 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#b42318">
+  <meta name="theme-color" content="#090a0c">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <title>Live location, Sadak Saathi</title>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="track-page">
-  <header class="app-header"><span class="brand"><span class="brand-mark"><span class="ms fill sm">campaign</span></span>Sadak Saathi</span></header>
-  <main class="track-main">
-    <h1 id="t-title">…</h1>
-    <p id="t-status" class="notice" role="status" aria-live="polite">…</p>
-    <div id="t-map" class="map tall" aria-label="Map"></div>
-    <p id="t-updated" class="small muted"></p>
-    <div class="row">
-      <a class="btn primary" id="t-open" href="#" rel="noopener noreferrer">Google Maps</a>
-      <a class="btn danger" href="tel:112">112 / आपातकाल</a>
+<body class="overflow-auto">
+  <header class="app-header flex items-center gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="flex items-center gap-gutter-sm mx-auto w-full max-w-md">
+      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container"><span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">campaign</span></span>
+      <span class="font-headline text-title-lg tx-on">Sadak Saathi</span>
     </div>
-    <p class="small muted">यह पेज सिर्फ़ लोकेशन और स्थिति दिखाता है। | This page shows only location and status.</p>
+  </header>
+  <main class="track-main max-w-md mx-auto flex flex-col gap-gutter-xl px-page-margin pb-gutter-xl">
+    <section class="flex flex-col gap-gutter-md">
+      <h1 id="t-title" class="font-headline text-headline-lg tx-on">…</h1>
+      <p id="t-status" class="notice" role="status" aria-live="polite">…</p>
+    </section>
+    <div id="t-map" class="map tall" aria-label="Map"></div>
+    <p id="t-updated" class="font-mono text-mono-sm tx-var"></p>
+    <div class="flex flex-col gap-gutter-md">
+      <a class="btn-primary" id="t-open" href="#" rel="noopener noreferrer"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">share</span><span>Google Maps</span></a>
+      <a class="btn-danger" href="tel:112"><span class="material-symbols-outlined text-title-lg mr-gutter-sm" aria-hidden="true">call</span><span>112 / आपातकाल</span></a>
+    </div>
+    <p class="font-label text-label-md tx-var">यह पेज सिर्फ़ लोकेशन और स्थिति दिखाता है। | This page shows only location and status.</p>
   </main>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/js/tracker.js"></script>

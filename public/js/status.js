@@ -71,6 +71,7 @@
     const open = ['Pending', 'In review', 'In progress', 'Reopened'].includes(complaint.status);
     $('result').hidden = false;
     $('r-id').textContent = complaint.id;
+    $('r-title').textContent = complaint.description || `${t(`cat.${complaint.category}`)}${complaint.landmark ? `, ${complaint.landmark}` : ''}`;
     const badge = $('r-status');
     badge.textContent = t(`status.${complaint.status}`);
     badge.className = `badge ${badgeClass(complaint.status)}`;
@@ -87,9 +88,12 @@
     $('r-note').textContent = complaint.adminNote || t('status.noNote');
     $('r-supporters').hidden = !complaint.supporters;
     $('r-supporters').textContent = t('status.supporters', { n: complaint.supporters });
-    $('support-box').hidden = !open;
+    $('support-button').hidden = !open;
+    $('support-label').textContent = t('status.meToo', { n: complaint.supporters || 0 });
     $('verify-box').hidden = complaint.status !== 'Resolved';
     const { confirmedFixed, notFixed } = complaint.verification;
+    $('verify-yes-label').textContent = t('verify.yesN', { n: confirmedFixed || 0 });
+    $('verify-no-label').textContent = t('verify.noN', { n: notFixed || 0 });
     $('verify-counts').textContent = [
       confirmedFixed ? t('verify.confirmed', { yes: confirmedFixed }) : '',
       notFixed ? t('verify.disputed', { no: notFixed }) : '',
@@ -211,38 +215,32 @@
   function renderMine() {
     const list = SadakMine.list();
     $('mine-empty').hidden = list.length > 0;
-    $('mine-refresh').hidden = list.length === 0;
     $('mine-list').replaceChildren(...list.map((item) => {
       const li = document.createElement('li');
       li.className = 'mine-card';
-      const top = document.createElement('div');
-      top.className = 'mine-top';
+      const text = document.createElement('div');
+      text.className = 'flex flex-col gap-gutter-xs min-w-0';
       const id = document.createElement('span');
       id.className = 'id';
       id.textContent = item.id;
-      const badge = document.createElement('span');
-      badge.className = `badge ${badgeClass(item.status || 'Pending')}`;
-      badge.textContent = t(`status.${item.status || 'Pending'}`);
-      top.append(id, badge);
-      const meta = document.createElement('p');
-      meta.className = 'small muted';
-      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ', +1' : ''}`;
-      const rail = document.createElement('ol');
-      rail.className = 'rail slim';
-      rail.setAttribute('aria-hidden', 'true');
-      fillRail(rail, item.status || 'Pending');
+      const title = document.createElement('span');
+      title.className = 'font-title text-title-md tx-on';
+      title.textContent = t(`cat.${item.category}`);
+      const meta = document.createElement('span');
+      meta.className = 'font-body text-body-md tx-var';
+      meta.textContent = t(`status.${item.status || 'Pending'}`);
+      text.append(id, title, meta);
       const open = document.createElement('button');
       open.type = 'button';
-      open.className = 'btn small';
+      open.className = 'btn-quiet';
       open.textContent = t('status.check');
       open.addEventListener('click', () => { $('ref-input').value = item.id; lookup(item.id, false); $('panel-status').scrollTop = 0; });
-      li.append(top, meta, rail, open);
+      li.append(text, open);
       return li;
     }));
   }
 
   async function refreshAll() {
-    $('mine-refresh').disabled = true;
     await Promise.all(SadakMine.list().map(async (item) => {
       try {
         const response = await fetch(`/api/complaints/${encodeURIComponent(item.id)}`);
@@ -252,7 +250,6 @@
         }
       } catch (error) { /* offline: keep cached status */ }
     }));
-    $('mine-refresh').disabled = false;
     renderMine();
   }
 
@@ -263,7 +260,6 @@
     $('support-button').addEventListener('click', support);
     $('verify-yes').addEventListener('click', () => verify(true));
     $('verify-no').addEventListener('click', () => verify(false));
-    $('mine-refresh').addEventListener('click', refreshAll);
     window.addEventListener('sadak:language-change', () => { renderMine(); if (current) render(current, false); });
 
     renderMine();

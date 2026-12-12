@@ -1,12 +1,12 @@
 /* Offline shell. The app opens with no signal; complaints made offline are queued
  * by offline.js and sent later. API calls are never cached. */
-const VERSION = 'sadak-saathi-v16';
+const VERSION = 'sadak-saathi-v17';
 const SHELL = [
   '/', '/status', '/impact', '/ride', '/manifest.webmanifest', '/css/app.css',
-  '/fonts/schibsted-grotesk-latin-700-normal.woff2', '/fonts/schibsted-grotesk-latin-500-normal.woff2', '/fonts/lato-latin-400-normal.woff2', '/fonts/lato-latin-700-normal.woff2', '/fonts/spline-mono-latin-500-normal.woff2', '/fonts/material-symbols.woff2',
+  '/fonts/schibsted-grotesk-latin-700-normal.woff2', '/fonts/schibsted-grotesk-latin-600-normal.woff2', '/fonts/schibsted-grotesk-latin-500-normal.woff2', '/fonts/spline-mono-latin-600-normal.woff2', '/fonts/lato-latin-400-normal.woff2', '/fonts/lato-latin-700-normal.woff2', '/fonts/spline-mono-latin-500-normal.woff2', '/fonts/material-symbols.woff2',
   '/shared/parser.js', '/shared/spoken.js',
   '/js/i18n.js', '/js/voice.js', '/js/wispr.js', '/js/mine.js', '/js/photo.js', '/js/offline.js',
-  '/js/track.js', '/js/pwa.js', '/js/map.js', '/js/ambient.js', '/js/native.js', '/js/config.js', '/js/shell.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
+  '/js/track.js', '/js/pwa.js', '/js/map.js', '/js/ambient.js', '/js/native.js', '/js/config.js', '/js/shell.js', '/js/theme.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/js/app.js', '/js/status.js', '/js/ride.js', '/js/impact.js',
   '/icons/icon.svg', '/icons/icon-192.png',
 ];

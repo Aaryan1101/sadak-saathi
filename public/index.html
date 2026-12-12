@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,200 +9,329 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <title>Sadak Saathi</title>
+  <script src="/js/theme.js"></script>
   <link rel="preload" href="/fonts/material-symbols.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body data-tab="report">
-  <!-- Persistent layout: this header, the dock and the toast are mounted once and never re-render when the tab changes. -->
-  <header class="app-header">
-    <a class="brand" href="/#/report" data-go="report"><span class="brand-mark"><span class="ms fill sm">campaign</span></span><span data-i18n="app.name">Sadak Saathi</span></a>
-    <div class="hdr-actions">
-      <a class="sos-chip" href="/#/ride" data-go="ride" aria-label="Emergency SOS"><span class="ms fill sm">sos</span></a>
-      <button class="icon-btn" id="mute-button" type="button" aria-pressed="true" data-i18n-aria="voice.on" aria-label="Voice guidance on"><span class="ms">volume_up</span></button>
-      <label class="chip-select"><span class="ms sm" aria-hidden="true">translate</span><select id="language-select" aria-label="Language / भाषा"></select></label>
+  <!-- Persistent layout: the header, the dock and the toast are mounted once and never re-render when the tab changes. -->
+  <header class="app-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="flex items-center gap-gutter-sm mx-auto w-full max-w-md justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+          <span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">campaign</span>
+        </span>
+        <span class="font-headline text-title-lg tx-on" data-i18n="app.name">Sadak Saathi</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <button class="ic-btn" id="mute-button" type="button" aria-pressed="true" data-i18n-aria="voice.on" aria-label="Voice guidance on"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">volume_up</span></button>
+        <label class="chip">
+          <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">translate</span>
+          <select id="language-select" class="bg-transparent border-0 p-0 pr-0 focus:ring-0 font-label text-label-md tx-on appearance-none" aria-label="Language / भाषा"></select>
+        </label>
+      </div>
     </div>
   </header>
 
   <!-- All four tab screens stay mounted. The shell toggles [hidden] and keeps each one's scroll, inputs and data. -->
   <div class="viewport" id="viewport">
     <section class="panel" id="panel-report" data-panel="report" aria-label="Report">
-      <div class="inner">
+      <div class="panel-col">
+
       <!-- HOME: the voice stage -->
-      <div class="view" id="view-home" aria-labelledby="home-title">
-        <div class="page-head center">
-          <h1 id="home-title" class="headline" data-i18n="rep.head">Report an issue</h1>
-          <p class="sub" data-i18n="rep.langs">Hindi · Hinglish · English</p>
-        </div>
-
-        <div id="queue-banner" class="notice warn row between" hidden>
-          <span id="queue-text"></span>
-          <button class="btn small" id="queue-send" type="button" data-i18n="home.sendNow">Send now</button>
-        </div>
-        <div id="reminder-banner" class="notice warn stack" hidden role="alert">
-          <p id="reminder-text"></p>
-          <p id="reminder-more" class="small"></p>
-          <div class="row">
-            <button class="btn accent small" id="reminder-report" type="button" data-i18n="amb.report">Report it</button>
-            <button class="btn small" id="reminder-flag" type="button" data-i18n="amb.flag">Just flag it</button>
-            <button class="btn small" id="reminder-later" type="button" data-i18n="amb.later">Later</button>
-          </div>
-        </div>
-
-        <div class="stage-row">
-          <button class="side-btn" id="stage-type" type="button" data-i18n-aria="stage.type" aria-label="Type instead"><span class="ms">keyboard</span></button>
-          <div class="stage" id="stage" data-state="idle">
-            <span class="fluid-ring outer" aria-hidden="true"></span><span class="fluid-ring mid" aria-hidden="true"></span><span class="fluid-ring inner" aria-hidden="true"></span>
-            <button class="orb" id="mic" type="button" aria-pressed="false" data-i18n-aria="mic.aria" aria-label="Start speaking your complaint">
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <g class="lift">
-                  <path class="wave c" d="M0 56 Q25 44 50 56 T100 56 T150 56 T200 56 V120 H0Z"/>
-                  <path class="wave b" d="M0 62 Q25 52 50 62 T100 62 T150 62 T200 62 V120 H0Z"/>
-                  <path class="wave a" d="M0 70 Q25 60 50 70 T100 70 T150 70 T200 70 V120 H0Z"/>
-                </g>
-              </svg>
-              <span class="ms fill">mic</span>
-            </button>
-          </div>
-          <a class="side-btn" id="last-link" href="/#/status" data-go="status" data-i18n-aria="home.last" aria-label="Your last complaint"><span class="ms">receipt_long</span></a>
-        </div>
-        <p class="mic-caption" id="mic-caption" role="status" aria-live="polite" data-i18n="mic.start">Tap to speak</p>
-        <p id="home-message" class="notice warn" role="status" aria-live="polite" hidden></p>
-        <p id="live-transcript" class="transcript center" aria-live="polite" hidden></p>
-
-        <a class="last-card" id="last-card" href="/#/status" data-go="status" hidden>
-          <span class="last-meta"><span class="last-kicker" data-i18n="home.last">Your last complaint</span><span class="last-id" id="last-id"></span><span class="last-what" id="last-what"></span></span>
-          <span class="badge" id="last-status"></span>
-        </a>
-
-        <h2 class="kicker center" id="try-title" data-i18n="home.try">Try saying</h2>
-        <div class="prompts" id="examples" aria-labelledby="try-title">
-          <button class="example prompt" type="button"><span data-i18n="home.example1">Main Sector 12 ke paas gaddha hai, bahut bada hai</span></button>
-          <button class="example prompt" type="button"><span data-i18n="home.example2">Gandhi Chowk par streetlight band hai, andhera rehta hai</span></button>
-          <button class="example prompt" type="button"><span data-i18n="home.example3">Park ke bahar kachra pada hai aur awara kutte bahut hain</span></button>
-        </div>
-
-        <button id="type-toggle" type="button" hidden></button>
-        <form id="type-form" class="card stack" hidden>
-          <label class="sr-only" for="type-input" data-i18n="home.type">Type instead</label>
-          <textarea id="type-input" maxlength="500" required data-i18n-placeholder="home.typePlaceholder" placeholder="e.g. Big pothole near City Hospital, bikes are slipping"></textarea>
-          <button class="btn primary block" type="submit" data-i18n="home.continue">Continue</button>
-        </form>
-        <div class="row center-row"><button class="btn tinted small" id="install-button" type="button" hidden data-i18n="home.install">Install app</button></div>
-
-        <section class="listen-card" id="ambient-card">
-          <label class="switch">
-            <span><span class="row-title" data-i18n="amb.title">Listening mode (beta)</span><span class="row-sub" data-i18n="amb.desc">While this app is open, it listens for problem words and gently reminds you to report.</span></span>
-            <input type="checkbox" id="ambient-toggle" role="switch" aria-label="Listening mode">
-          </label>
-          <p id="ambient-status" class="footnote" role="status" aria-live="polite" hidden></p>
+      <div class="view flex-1 flex flex-col justify-between gap-gutter-xl" id="view-home" aria-labelledby="home-title">
+        <section class="flex flex-col items-center text-center gap-gutter-xs pt-gutter-md">
+          <h1 id="home-title" class="font-headline text-headline-lg tx-on" data-i18n="rep.head">Report an issue</h1>
+          <p class="font-body text-body-md tx-var" data-i18n="rep.langs">Hindi · Hinglish · English</p>
         </section>
-        <details id="engine-box" class="card" hidden>
-          <summary data-i18n="home.engine">Voice engine</summary>
-          <div class="pill-field mt-10">
-            <select id="engine" aria-label="Voice engine">
-              <option value="browser" data-i18n="home.engineBrowser">Browser speech (default)</option>
-              <option value="wispr" data-i18n="home.engineWispr">Wispr Flow</option>
-            </select>
+
+        <div id="queue-banner" class="notice warn flex items-center justify-between gap-gutter-md" hidden>
+          <span id="queue-text"></span>
+          <button class="btn-quiet" id="queue-send" type="button" data-i18n="home.sendNow">Send now</button>
+        </div>
+        <div id="reminder-banner" class="notice warn flex flex-col gap-gutter-sm" hidden role="alert">
+          <p id="reminder-text"></p>
+          <p id="reminder-more" class="text-body-md"></p>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button class="btn-quiet" id="reminder-report" type="button" data-i18n="amb.report">Report it</button>
+            <button class="btn-quiet" id="reminder-flag" type="button" data-i18n="amb.flag">Just flag it</button>
+            <button class="btn-quiet" id="reminder-later" type="button" data-i18n="amb.later">Later</button>
           </div>
-        </details>
-        <p class="footnote center" data-i18n="home.privacy">Your voice is turned into text and not stored. Location is used only to pin the spot.</p>
+        </div>
+
+        <section aria-label="Voice capture" class="flex flex-col items-center gap-gutter-xl py-gutter-lg">
+          <div class="flex items-center justify-center gap-gutter-lg w-full">
+            <button id="stage-type" class="ic-btn-lg" type="button" data-i18n-aria="stage.type" aria-label="Type instead"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">keyboard</span></button>
+            <div class="relative flex items-center justify-center w-48 h-48 shrink-0 stage" id="stage" data-state="idle">
+              <span aria-hidden="true" class="fluid-ring-outer pointer-events-none absolute inset-0"></span>
+              <span aria-hidden="true" class="fluid-ring-mid pointer-events-none absolute inset-2.5"></span>
+              <span aria-hidden="true" class="fluid-ring-inner pointer-events-none absolute inset-5"></span>
+              <button id="mic" type="button" aria-pressed="false" data-i18n-aria="mic.aria" aria-label="Start speaking your complaint" class="fluid-mic-orb relative z-10 inline-flex items-center justify-center w-36 h-36 rounded-full overflow-hidden tx-on">
+                <svg viewBox="0 0 160 160" aria-hidden="true" class="pointer-events-none absolute inset-0 w-full h-full">
+                  <defs>
+                    <linearGradient id="fluidWaveGradA" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#6B9BF2" stop-opacity="0.48"/><stop offset="65%" stop-color="#4A7BE0" stop-opacity="0.16"/><stop offset="100%" stop-color="#0C0F16" stop-opacity="0"/></linearGradient>
+                    <linearGradient id="fluidWaveGradB" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#9BC0FF" stop-opacity="0.42"/><stop offset="60%" stop-color="#6B9BF2" stop-opacity="0.12"/><stop offset="100%" stop-color="#0C0F16" stop-opacity="0"/></linearGradient>
+                    <linearGradient id="fluidCrestGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#6B9BF2" stop-opacity="0.15"/><stop offset="35%" stop-color="#E3EEFF" stop-opacity="0.95"/><stop offset="65%" stop-color="#93B8FA" stop-opacity="0.9"/><stop offset="100%" stop-color="#6B9BF2" stop-opacity="0.15"/></linearGradient>
+                    <radialGradient id="fluidCenterGlow" cx="50%" cy="54%" r="48%"><stop offset="0%" stop-color="#93B8FA" stop-opacity="0.28"/><stop offset="100%" stop-color="#6B9BF2" stop-opacity="0"/></radialGradient>
+                  </defs>
+                  <circle cx="80" cy="86" r="68" fill="url(#fluidCenterGlow)"/>
+                  <g class="wave-lift">
+                    <g class="wave-layer-a"><path d="M-40 94 C -5 70, 25 112, 60 88 C 95 64, 125 110, 160 86 C 195 62, 225 104, 240 88 L 240 165 L -40 165 Z" fill="url(#fluidWaveGradA)"/><path d="M-40 94 C -5 70, 25 112, 60 88 C 95 64, 125 110, 160 86 C 195 62, 225 104, 240 88" fill="none" stroke="rgba(147,184,250,0.45)" stroke-width="1.2"/></g>
+                    <g class="wave-layer-b"><path d="M-40 88 C 0 112, 32 66, 72 90 C 112 114, 144 68, 184 92 C 212 108, 228 84, 240 86 L 240 165 L -40 165 Z" fill="url(#fluidWaveGradB)"/><path d="M-40 88 C 0 112, 32 66, 72 90 C 112 114, 144 68, 184 92 C 212 108, 228 84, 240 86" fill="none" stroke="rgba(195,219,255,0.55)" stroke-width="1.4"/></g>
+                    <g class="wave-layer-c"><path d="M-40 86 C -10 64, 18 106, 52 84 C 86 62, 114 106, 148 84 C 182 62, 210 102, 240 84" fill="none" stroke="url(#fluidCrestGrad)" stroke-width="2" stroke-linecap="round"/></g>
+                  </g>
+                </svg>
+                <span class="relative z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface/45 backdrop-blur-md shadow-sm">
+                  <span class="material-symbols-outlined text-headline-md fill text-dark-on-surface" aria-hidden="true">mic</span>
+                </span>
+              </button>
+            </div>
+            <a id="last-link" class="ic-btn-lg" href="/#/status" data-go="status" data-i18n-aria="home.last" aria-label="View last complaint"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">receipt_long</span></a>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs text-center">
+            <span id="mic-caption" class="font-title text-title-md tx-on" role="status" aria-live="polite" data-i18n="mic.start">Tap to speak</span>
+            <span id="live-transcript" class="font-mono text-mono-sm tx-var tabular-nums" aria-live="polite" data-i18n="mic.ready">Mic ready · Voice not stored</span>
+          </div>
+          <p id="home-message" class="notice warn text-center" role="status" aria-live="polite" hidden></p>
+          <div class="flex flex-wrap items-center justify-center gap-gutter-sm" id="examples">
+            <button type="button" class="example chip chip-var"><span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">mic</span><span data-i18n="home.example1">"Sector 12 gaddha"</span></button>
+            <button type="button" class="example chip chip-var"><span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">mic</span><span data-i18n="home.example2">"Streetlight band hai"</span></button>
+          </div>
+          <button id="type-toggle" type="button" hidden></button>
+          <form id="type-form" class="w-full flex flex-col gap-gutter-sm" hidden>
+            <div class="flex gap-gutter-sm">
+              <label class="sr-only" for="type-input" data-i18n="home.type">Type instead</label>
+              <input id="type-input" type="text" maxlength="500" required class="field flex-1" data-i18n-placeholder="home.typePlaceholder" placeholder="Describe the issue...">
+              <button type="submit" class="btn-primary !w-auto" data-i18n="home.continue">Next</button>
+            </div>
+          </form>
+        </section>
+
+        <section aria-label="Listening mode settings" id="ambient-card">
+          <label class="toggle-card">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md tx-on" data-i18n="amb.title">Listening mode</span>
+              <span class="font-body text-body-md tx-var" data-i18n="amb.desc">Auto-detect road keywords while open</span>
+            </div>
+            <input type="checkbox" class="switch-input" id="ambient-toggle" role="switch" aria-label="Listening mode">
+          </label>
+          <p id="ambient-status" class="font-label text-label-md tx-var mt-gutter-sm" role="status" aria-live="polite" hidden></p>
+        </section>
+
+        <!-- Needed by scripts, not part of the screen: shown only when the situation asks for them. -->
+        <div hidden>
+          <a id="last-card" href="/#/status"><span id="last-id"></span><span id="last-what"></span><span id="last-status"></span></a>
+          <button id="install-button" type="button" data-i18n="home.install">Install app</button>
+          <div id="engine-box"><select id="engine"><option value="browser">Browser</option><option value="wispr">Wispr Flow</option></select></div>
+        </div>
       </div>
 
       <!-- STEP 1: category -->
-      <div class="view" id="view-category" hidden aria-labelledby="category-title">
-        <div class="task-head">
-          <button class="icon-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="ms">arrow_back</span></button>
-          <h1 id="category-title" data-i18n="ask.categoryTitle">What kind of problem is it?</h1>
-          <span class="step-chip" data-i18n="step.1">Step 1 of 3</span>
+      <div class="view flex flex-1 flex-col" id="view-category" hidden aria-labelledby="category-title">
+        <header class="task-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <button class="ic-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></button>
+            <span class="font-headline text-title-lg tx-on" data-i18n="step.newReport">New report</span>
+          </div>
+          <span class="font-mono text-mono-sm tx-pri tabular-nums px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant" data-i18n="step.1">Step 1 of 3</span>
+        </header>
+        <div class="task-body">
+          <div class="flex flex-col gap-gutter-xl">
+            <div class="card-ghost glass px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container shrink-0"><span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">mic</span></span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-md tx-var" data-i18n="ask.heardNote">Heard voice note</span>
+                <span class="font-body text-body-md tx-on break-words" id="category-heard"></span>
+              </div>
+            </div>
+            <section class="flex flex-col gap-gutter-xs">
+              <h1 id="category-title" class="font-headline text-headline-lg tx-on text-balance" data-i18n="ask.categoryTitle">Choose issue category</h1>
+              <p class="font-body text-body-md tx-var" data-i18n="ask.categoryHint">Auto-matched from your voice. Tap to change if needed.</p>
+            </section>
+            <section aria-label="Issue categories" id="category-tiles" class="grid grid-cols-2 gap-gutter-md">
+          <button type="button" class="tile" aria-pressed="false" data-category="Pothole">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_road</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Pothole">Pothole</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Road damage">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">construction</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Road damage">Broken road</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Streetlight">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">lightbulb</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Streetlight">Streetlight</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Water leakage">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">water_drop</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Water leakage">Water leak</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Garbage">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Garbage">Garbage</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Drain / manhole">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">format_list_bulleted</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Drain / manhole">Drain / manhole</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Footpath / encroachment">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">directions_walk</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Footpath / encroachment">Footpath / encroachment</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Traffic signal / signage">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">traffic</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Traffic signal / signage">Traffic signal / sign</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Electrical hazard">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">electric_bolt</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Electrical hazard">Electrical hazard</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Water supply">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">plumbing</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Water supply">No / dirty water</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Public toilet">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">wc</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Public toilet">Public toilet</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Stray animals">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Stray animals">Stray animals</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Tree / park">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">park</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Tree / park">Tree / park</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Pollution / noise">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">noise_aware</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Pollution / noise">Pollution / noise</span>
+          </button>
+          <button type="button" class="tile" aria-pressed="false" data-category="Other" data-other="1">
+            <span class="tile-ic"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">more_horiz</span></span>
+            <span class="font-title text-title-md tx-on" data-i18n="cat.Other">Other</span>
+          </button>
+            </section>
+            <p id="category-message" class="notice" role="status" aria-live="polite" hidden></p>
+          </div>
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md">
+            <button class="btn-primary" id="category-next" type="button" disabled><span data-i18n="ask.next">Next: Pin landmark</span></button>
+          </div>
+          <button id="category-mic" type="button" hidden aria-pressed="false"></button>
         </div>
-        <p class="heard-pill" id="category-heard"></p>
-        <div class="tiles" id="category-tiles">
-          <button class="tile" type="button" data-category="Pothole"><span class="ms">add_road</span><span data-i18n="cat.Pothole">Pothole</span></button>
-          <button class="tile" type="button" data-category="Road damage"><span class="ms">construction</span><span data-i18n="cat.Road damage">Broken road</span></button>
-          <button class="tile" type="button" data-category="Streetlight"><span class="ms">lightbulb</span><span data-i18n="cat.Streetlight">Streetlight</span></button>
-          <button class="tile" type="button" data-category="Water leakage"><span class="ms">water_drop</span><span data-i18n="cat.Water leakage">Water leak</span></button>
-          <button class="tile" type="button" data-category="Garbage"><span class="ms">delete</span><span data-i18n="cat.Garbage">Garbage</span></button>
-          <button class="tile" type="button" data-category="Drain / manhole"><span class="ms">format_list_bulleted</span><span data-i18n="cat.Drain / manhole">Drain / manhole</span></button>
-          <button class="tile" type="button" data-category="Footpath / encroachment"><span class="ms">directions_walk</span><span data-i18n="cat.Footpath / encroachment">Footpath / encroachment</span></button>
-          <button class="tile" type="button" data-category="Traffic signal / signage"><span class="ms">traffic</span><span data-i18n="cat.Traffic signal / signage">Traffic signal / sign</span></button>
-          <button class="tile" type="button" data-category="Electrical hazard"><span class="ms">electric_bolt</span><span data-i18n="cat.Electrical hazard">Electrical hazard</span></button>
-          <button class="tile" type="button" data-category="Water supply"><span class="ms">plumbing</span><span data-i18n="cat.Water supply">No / dirty water</span></button>
-          <button class="tile" type="button" data-category="Public toilet"><span class="ms">wc</span><span data-i18n="cat.Public toilet">Public toilet</span></button>
-          <button class="tile" type="button" data-category="Stray animals"><span class="ms">pets</span><span data-i18n="cat.Stray animals">Stray animals</span></button>
-          <button class="tile" type="button" data-category="Tree / park"><span class="ms">park</span><span data-i18n="cat.Tree / park">Tree / park</span></button>
-          <button class="tile" type="button" data-category="Pollution / noise"><span class="ms">noise_aware</span><span data-i18n="cat.Pollution / noise">Pollution / noise</span></button>
-          <button class="tile" type="button" data-other="1"><span class="ms">more_horiz</span><span data-i18n="cat.Other">Other</span></button>
-        </div>
-        <div class="row center-row">
-          <button class="mic-button" id="category-mic" type="button" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><span class="ms fill">mic</span></button>
-        </div>
-        <p id="category-message" class="notice" role="status" aria-live="polite" hidden></p>
       </div>
 
       <!-- STEP 2: landmark -->
-      <div class="view" id="view-landmark" hidden aria-labelledby="landmark-title">
-        <div class="task-head">
-          <button class="icon-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="ms">arrow_back</span></button>
-          <h1 id="landmark-title" data-i18n="ask.landmarkTitle">Which landmark is nearby?</h1>
-          <span class="step-chip" data-i18n="step.2">Step 2 of 3</span>
+      <div class="view flex flex-1 flex-col" id="view-landmark" hidden aria-labelledby="landmark-title">
+        <header class="task-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <button class="ic-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></button>
+            <span class="font-headline text-title-lg tx-on" data-i18n="step.pin">Pin landmark</span>
+          </div>
+          <span class="font-mono text-mono-sm tx-pri tabular-nums px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant" data-i18n="step.2">Step 2 of 3</span>
+        </header>
+        <div class="task-body">
+          <div class="flex flex-col gap-gutter-xl">
+            <section class="flex flex-col gap-gutter-xs">
+              <h1 id="landmark-title" class="font-headline text-headline-lg tx-on text-balance" data-i18n="ask.landmarkTitle">Where is the problem?</h1>
+              <p class="font-body text-body-md tx-var" data-i18n="ask.landmarkHint">Pick a nearby landmark so crews find it fast.</p>
+            </section>
+            <div class="flex flex-col gap-gutter-md">
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-title-lg tx-var absolute left-4 pointer-events-none" aria-hidden="true">search</span>
+                <input id="landmark-ask-input" type="text" maxlength="120" data-i18n-placeholder="ask.landmarkPlaceholder" placeholder="Search or say landmark..." aria-label="Landmark" class="field !pl-12 !pr-12 search-pill-input">
+                <button type="button" id="landmark-mic" class="mic-chip absolute right-2 !w-9 !h-9" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">mic</span></button>
+              </div>
+              <button type="button" id="landmark-gps" class="flex items-center gap-gutter-sm px-gutter-sm text-left">
+                <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">my_location</span>
+                <span id="landmark-gpsline" class="font-mono text-mono-sm tx-var tabular-nums" data-i18n="gps.retry">Use my location</span>
+              </button>
+              <p id="landmark-message" class="notice" role="status" aria-live="polite" hidden></p>
+            </div>
+            <section aria-label="Recent places" id="landmark-recent" class="flex flex-col gap-gutter-sm"></section>
+          </div>
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md">
+            <button class="btn-primary" id="landmark-save" type="button"><span data-i18n="ask.review">Review report</span></button>
+          </div>
+          <button id="landmark-map" type="button" hidden></button>
         </div>
-        <div class="search-field">
-          <span class="ms" aria-hidden="true">search</span>
-          <input id="landmark-ask-input" type="text" maxlength="120" data-i18n-placeholder="ask.landmarkPlaceholder" placeholder="e.g. opposite City Hospital" aria-label="Landmark">
-          <button class="mic-button" id="landmark-mic" type="button" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><span class="ms fill">mic</span></button>
-        </div>
-        <p id="landmark-message" class="notice" role="status" aria-live="polite" hidden></p>
-        <div id="landmark-recent-box" hidden>
-          <h2 class="kicker" data-i18n="landmark.recent">Recent places</h2>
-          <ul class="place-list" id="landmark-recent"></ul>
-        </div>
-        <div class="row">
-          <button class="btn tinted small" id="landmark-gps" type="button"><span class="ms sm">my_location</span><span data-i18n="gps.retry">Use my location</span></button>
-          <button class="btn tinted small" id="landmark-map" type="button"><span class="ms sm">location_on</span><span data-i18n="ask.pinMap">Pin it on the map instead</span></button>
-        </div>
-        <button class="btn primary block big" id="landmark-save" type="button" data-i18n="ask.review">Review report</button>
       </div>
 
       <!-- STEP 3: confirm -->
-      <div class="view" id="view-confirm" hidden aria-labelledby="confirm-title">
-        <div class="task-head">
-          <button class="icon-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="ms">arrow_back</span></button>
-          <h1 id="confirm-title" data-i18n="confirm.title">Ready to send</h1>
-          <span class="step-chip" data-i18n="step.3">Step 3 of 3</span>
-        </div>
-        <section class="card summary-card">
-          <p class="sentence" id="c-summary" role="status" aria-live="polite"></p>
-          <figure class="said"><figcaption data-i18n="confirm.heard">You said</figcaption><blockquote id="c-transcript"></blockquote></figure>
-          <p class="where-line"><span data-i18n="confirm.target">Target resolution</span>: <strong id="c-target">-</strong></p>
-          <button class="btn tinted small" id="c-hear" type="button"><span class="ms sm">volume_up</span><span data-i18n="confirm.hear">Hear summary</span></button>
-        </section>
-
-        <div id="dup-panel" class="notice warn stack" hidden>
-          <div>
-            <strong data-i18n="dup.title">Already reported nearby</strong>
-            <p id="dup-body"></p>
-            <ul id="dup-list" class="small plain-list"></ul>
+      <div class="view flex flex-1 flex-col" id="view-confirm" hidden aria-labelledby="confirm-title">
+        <header class="task-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <button class="ic-btn" type="button" data-back data-i18n-aria="nav.back" aria-label="Back"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></button>
+            <span class="font-headline text-title-lg tx-on" data-i18n="step.confirm">Confirm report</span>
           </div>
-          <div class="row">
-            <button class="btn accent small" id="dup-support" type="button" data-i18n="dup.support">Me too, add my voice</button>
-            <button class="btn small" id="dup-new" type="button" data-i18n="dup.new">This is a different spot</button>
+          <span class="font-mono text-mono-sm tx-pri tabular-nums px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant" data-i18n="step.3">Step 3 of 3</span>
+        </header>
+        <div class="task-body">
+          <div class="flex flex-col gap-gutter-xl">
+            <section class="flex flex-col gap-gutter-xs">
+              <h1 id="confirm-title" class="font-headline text-headline-lg tx-on text-balance" data-i18n="confirm.title">Ready to send</h1>
+              <p class="font-body text-body-md tx-var" data-i18n="confirm.hint">Check the details below before sending to the civic desk.</p>
+            </section>
+            <article class="card">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container shrink-0"><span class="material-symbols-outlined text-title-lg fill" id="c-icon" aria-hidden="true">add_road</span></span>
+                  <div class="flex flex-col">
+                    <span class="font-headline text-title-lg tx-on" id="c-cat-name"></span>
+                    <span class="font-body text-body-md tx-var" id="c-dept"></span>
+                  </div>
+                </div>
+                <button type="button" class="font-label text-label-md tx-pri" data-edit="category"><span data-i18n="confirm.edit">Edit</span></button>
+              </div>
+              <div class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <div class="flex items-start justify-between gap-gutter-md">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="material-symbols-outlined text-title-lg tx-pri mt-0.5" aria-hidden="true">location_on</span>
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-md tx-on" id="c-place"></span>
+                      <span class="font-body text-body-md tx-var" id="c-gps" role="status" aria-live="polite"></span>
+                    </div>
+                  </div>
+                  <button type="button" class="font-label text-label-md tx-pri shrink-0" data-edit="landmark"><span data-i18n="confirm.edit">Edit</span></button>
+                </div>
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg tx-pri mt-0.5" aria-hidden="true">mic</span>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md tx-var" data-i18n="confirm.voiceNote">Voice transcript</span>
+                    <span class="font-body text-body-md tx-on" id="c-transcript"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <span class="font-body text-body-md tx-var" data-i18n="confirm.target">Target resolution</span>
+                <span class="font-mono text-mono-sm tx-pri tabular-nums" id="c-target">-</span>
+              </div>
+            </article>
+            <div class="flex justify-center">
+              <button type="button" id="c-hear" class="btn-hear"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">volume_up</span><span data-i18n="confirm.hear">Hear summary</span></button>
+            </div>
+            <p id="c-message" class="notice err" role="alert" hidden></p>
+            <div id="dup-panel" class="notice warn flex flex-col gap-gutter-md" hidden>
+              <div><strong data-i18n="dup.title">Already reported nearby</strong><p id="dup-body"></p><ul id="dup-list" class="text-body-md list-disc pl-5"></ul></div>
+              <div class="flex flex-wrap gap-gutter-sm">
+                <button class="btn-quiet" id="dup-support" type="button" data-i18n="dup.support">Me too, add my voice</button>
+                <button class="btn-quiet" id="dup-new" type="button" data-i18n="dup.new">This is a different spot</button>
+              </div>
+            </div>
+            <div id="dup-thanks" class="notice ok flex flex-col gap-gutter-md" hidden>
+              <p id="dup-thanks-text"></p>
+              <div class="flex flex-wrap gap-gutter-sm">
+                <a class="btn-quiet" id="dup-track" href="/#/status" data-go="status" data-i18n="done.track">Track status</a>
+                <button class="btn-quiet" id="dup-done" type="button" data-i18n="done.another">Report another</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div id="dup-thanks" class="notice ok stack" hidden>
-          <p id="dup-thanks-text"></p>
-          <div class="row">
-            <a class="btn small" id="dup-track" href="/#/status" data-go="status" data-i18n="done.track">Track status</a>
-            <button class="btn small" id="dup-done" type="button" data-i18n="done.another">Report another</button>
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md" id="confirm-actions">
+            <button class="btn-primary" id="c-submit" type="button"><span data-i18n="confirm.submit">Send complaint</span></button>
           </div>
-        </div>
-
-        <div class="field-block">
-          <p class="field-label" data-i18n="confirm.severity">How serious?</p>
-          <div class="seg" id="c-severity" role="group" data-i18n-aria="confirm.severity" aria-label="How serious?"></div>
-        </div>
-        <label class="pill-field" for="c-category"><span class="field-label" data-i18n="confirm.category">Problem</span>
-          <select id="c-category">
+          <!-- Details the scripts still read and write (severity from the words spoken, the exact pin from GPS). Not part of the screen. -->
+          <div hidden>
+            <div id="c-severity"></div>
+            <select id="c-category">
             <option value="Pothole" data-i18n="cat.Pothole">Pothole</option>
             <option value="Road damage" data-i18n="cat.Road damage">Broken road</option>
             <option value="Streetlight" data-i18n="cat.Streetlight">Streetlight</option>
@@ -218,249 +347,272 @@
             <option value="Tree / park" data-i18n="cat.Tree / park">Tree / park</option>
             <option value="Pollution / noise" data-i18n="cat.Pollution / noise">Pollution / noise</option>
             <option value="Other" data-i18n="cat.Other">Other</option>
-          </select></label>
-
-        <div class="map-card">
-          <div id="c-map" class="map" role="application" aria-label="Map: drag the pin to the exact spot"></div>
-          <button class="map-chip" id="c-gps-retry" type="button" hidden data-i18n="gps.retry">Use my location</button>
-        </div>
-        <p id="c-gps" class="where-line" role="status" aria-live="polite"></p>
-        <p id="c-map-hint" class="where-line" data-i18n="map.hint">Tap the map or drag the pin to the exact spot.</p>
-
-        <div class="pill-field">
-          <span class="ms" aria-hidden="true">location_on</span>
-          <label class="sr-only" for="c-landmark" data-i18n="confirm.landmark">Landmark</label>
-          <input id="c-landmark" type="text" maxlength="120" data-i18n-placeholder="confirm.landmarkPlaceholder" placeholder="Sector 12, near City Hospital">
-          <button class="mic-button" id="c-landmark-mic" type="button" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><span class="ms fill">mic</span></button>
-        </div>
-        <div class="field-block">
-          <label class="field-label" for="c-description" data-i18n="confirm.description">Details</label>
-          <textarea id="c-description" maxlength="500"></textarea>
-        </div>
-        <div class="duo">
-          <div class="photo-tile">
-            <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
-            <label class="drop" id="photo-label" for="photo-input"><span class="ms">photo_camera</span><span data-i18n="photo.add">Take or choose a photo</span></label>
-            <img id="photo-preview" class="photo-preview" alt="" hidden src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-            <div class="row" id="photo-actions" hidden>
-              <label class="link" for="photo-input" data-i18n="photo.change">Change</label>
-              <button class="link danger" id="photo-remove" type="button" data-i18n="photo.remove">Remove</button>
-            </div>
-            <p id="photo-message" class="footnote" role="status" aria-live="polite" data-i18n="photo.hint">A photo helps the crew, but is not needed.</p>
+            </select>
+            <button id="c-gps-retry" type="button"></button>
+            <p id="c-map-hint"></p>
+            <div id="c-map" class="map"></div>
+            <input id="c-landmark" type="text" maxlength="120">
+            <button id="c-landmark-mic" type="button" aria-pressed="false"></button>
+            <textarea id="c-description" maxlength="500"></textarea>
+            <input id="photo-input" type="file" accept="image/*" capture="environment">
+            <label id="photo-label" for="photo-input"></label>
+            <img id="photo-preview" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+            <div id="photo-actions"><button id="photo-remove" type="button"></button></div>
+            <p id="photo-message"></p>
+            <input id="c-name" type="text"><input id="c-phone" type="tel">
+            <button id="c-restart" type="button"></button>
+            <button id="c-say" type="button" aria-pressed="false"></button>
+            <p id="c-summary"></p>
           </div>
-          <details class="contact-tile">
-            <summary data-i18n="contact.title">Phone number (optional)</summary>
-            <p class="footnote" data-i18n="contact.hint">Only so the crew can call if they cannot find the spot. Never shown publicly.</p>
-            <label class="pill-field" for="c-name"><span class="field-label" data-i18n="contact.name">Name</span><input id="c-name" type="text" maxlength="60" autocomplete="name"></label>
-            <label class="pill-field" for="c-phone"><span class="field-label" data-i18n="contact.phone">Mobile number</span><input id="c-phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel"></label>
-          </details>
         </div>
-        <p id="c-message" class="notice err" role="alert" hidden></p>
-        <button class="link-btn" id="c-restart" type="button" data-i18n="confirm.back">Start over</button>
       </div>
 
       <!-- DONE -->
-      <div class="view" id="view-done" hidden aria-labelledby="done-title">
-        <div class="ticket stack">
-          <div class="done-hero">
-            <div class="done-orb" aria-hidden="true"><span class="ms">check_circle</span></div>
-            <h1 id="done-title" class="headline" data-i18n="done.title">Complaint received</h1>
-            <p class="sub" id="done-where"></p>
-            <div id="done-numbered" class="stack center-items">
-              <p class="ticket-kicker" data-i18n="done.keep">Save this number</p>
-              <button class="id-pill" id="done-copy" type="button"><span id="done-number"></span><span class="ms sm">content_copy</span></button>
-              <p class="footnote" data-i18n="done.tapCopy">Tap ID to copy</p>
+      <div class="view flex flex-1 flex-col" id="view-done" hidden aria-labelledby="done-title">
+        <header class="task-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container"><span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">campaign</span></span>
+            <span class="font-headline text-title-lg tx-on" data-i18n="app.name">Sadak Saathi</span>
+          </div>
+          <button type="button" id="done-close" class="ic-btn" data-i18n-aria="done.close" aria-label="Close receipt"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span></button>
+        </header>
+        <div class="task-body ticket">
+          <div class="flex flex-col items-center text-center gap-gutter-lg pt-gutter-md">
+            <div class="receipt-orb inline-flex items-center justify-center w-24 h-24 rounded-full"><span class="material-symbols-outlined text-display-lg tx-pri fill" aria-hidden="true">check_circle</span></div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 id="done-title" class="font-headline text-headline-lg tx-on" data-i18n="done.title">Complaint sent</h1>
+              <p class="font-body text-body-md tx-var" id="done-where"></p>
+            </div>
+            <div id="done-numbered" class="flex flex-col items-center gap-gutter-lg w-full">
+              <button type="button" id="done-copy" class="fx inline-flex items-center gap-gutter-sm min-h-11 px-gutter-lg py-gutter-sm rounded-full border border-light-outline-variant dark:border-dark-outline-variant glass">
+                <span class="font-mono text-mono-lg tx-pri tabular-nums" id="done-number"></span>
+                <span class="material-symbols-outlined text-title-lg tx-var" aria-hidden="true">content_copy</span>
+              </button>
+              <span class="font-label text-label-md tx-var" data-i18n="done.tapCopy">Tap ID to copy</span>
+              <article class="card w-full text-left !gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-md"><span class="font-body text-body-md tx-var" data-i18n="done.issue">Issue</span><span class="font-title text-title-md tx-on" id="d-issue"></span></div>
+                <div class="flex items-center justify-between gap-gutter-md"><span class="font-body text-body-md tx-var" data-i18n="done.landmark">Landmark</span><span class="font-title text-title-md tx-on text-right" id="d-place"></span></div>
+                <div class="flex items-center justify-between gap-gutter-md"><span class="font-body text-body-md tx-var" data-i18n="done.target">Target repair</span><span class="font-mono text-mono-sm tx-pri tabular-nums" id="d-target"></span></div>
+              </article>
+            </div>
+            <div id="done-queued" class="notice warn w-full text-left" hidden>
+              <strong data-i18n="done.queuedTitle">Saved on this phone</strong>
+              <p data-i18n="done.queuedBody">No internet right now.</p>
             </div>
           </div>
-          <div class="acts">
-            <a class="act" id="done-share" target="_blank" rel="noopener" href="#"><span class="ms">share</span><span data-i18n="done.share">Share on WhatsApp</span></a>
-            <button class="act" id="done-hear" type="button"><span class="ms">volume_up</span><span data-i18n="done.hear">Hear number</span></button>
+          <div class="flex flex-col gap-gutter-md pt-gutter-md">
+            <a class="btn-primary" id="done-track" href="/#/status" data-go="status"><span data-i18n="done.track">Track status</span></a>
+            <button class="btn-secondary" id="done-another" type="button"><span data-i18n="done.another">Report another</span></button>
           </div>
+          <div hidden><a id="done-share" href="#"></a><button id="done-hear" type="button"></button></div>
         </div>
-        <div id="done-queued" class="notice warn stack" hidden>
-          <strong data-i18n="done.queuedTitle">Saved on this phone</strong>
-          <p data-i18n="done.queuedBody">No internet right now.</p>
-        </div>
-        <a class="btn primary block big" id="done-track" href="/#/status" data-go="status" data-i18n="done.track">Track status</a>
-        <button class="btn block" id="done-another" type="button" data-i18n="done.another">Report another</button>
       </div>
       </div>
     </section>
 
     <section class="panel" id="panel-ride" data-panel="ride" aria-label="Safe ride" hidden>
-      <div class="inner">
-        <div class="page-head center">
-          <h1 class="headline" data-i18n="ride.title">Safe ride</h1>
-          <p class="sub" data-i18n="ride.hint">If you are hurt, your family gets your live location. It never calls 112 by itself.</p>
-        </div>
-        <section id="alert-panel" class="alert-panel" hidden aria-live="assertive">
-          <h2 id="alert-title" class="headline-md" data-i18n="ride.alertOut">Alert sent</h2>
-          <p id="alert-text" class="notice"></p>
-          <div class="acts">
-            <a class="act" id="alert-sms" href="#" hidden><span class="ms">sms</span><span data-i18n="ride.sendSms">Send SMS to contacts</span></a>
-            <button class="act" id="alert-share" type="button" hidden><span class="ms">share</span><span data-i18n="ride.shareLink">Share live location</span></button>
-            <a class="act urgent" href="tel:112"><span class="ms">call</span><span data-i18n="ride.call112">Call 112</span></a>
-          </div>
-          <button class="btn primary block" id="alert-safe" type="button" data-i18n="ride.imSafe">I am safe</button>
+      <div class="panel-col">
+        <section class="flex flex-col items-center text-center gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg tx-on" data-i18n="ride.title">Safe ride</h1>
+          <p class="font-body text-body-md tx-var" data-i18n="ride.sub">Instant SOS · Crash detection</p>
         </section>
-        <div class="sos-wrap">
-          <button class="sos-button" id="sos-button" type="button" aria-describedby="sos-help">
-            <span class="sos-big">SOS</span>
-            <span class="sos-small" data-i18n="ride.sosTap">Tap for help</span>
+        <section id="alert-panel" class="card !bg-light-tertiary-container dark:!bg-dark-tertiary-container" hidden aria-live="assertive">
+          <h2 id="alert-title" class="font-headline text-title-lg tx-on" data-i18n="ride.alertOut">Alert sent</h2>
+          <p id="alert-text" class="font-body text-body-md tx-on"></p>
+          <div class="flex flex-col gap-gutter-sm">
+            <a class="btn-secondary" id="alert-sms" href="#" hidden><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">sms</span><span data-i18n="ride.sendSms">Send SMS to contacts</span></a>
+            <button class="btn-secondary" id="alert-share" type="button" hidden><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">share</span><span data-i18n="ride.shareLink">Share live location</span></button>
+            <a class="btn-danger" href="tel:112"><span class="material-symbols-outlined text-title-lg mr-gutter-sm" aria-hidden="true">call</span><span data-i18n="ride.call112">Call 112</span></a>
+            <button class="btn-primary" id="alert-safe" type="button" data-i18n="ride.imSafe">I am safe</button>
+          </div>
+        </section>
+        <section aria-label="Emergency SOS" class="flex flex-col items-center gap-gutter-md py-gutter-sm text-center">
+          <button id="sos-button" type="button" aria-describedby="voice-heard" class="fx inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-sos-red text-on-sos-red ring-8 ring-light-tertiary-container dark:ring-dark-tertiary-container">
+            <span class="material-symbols-outlined text-display-lg fill" aria-hidden="true">sos</span>
+            <span class="font-label text-label-lg" data-i18n="ride.sosTap">Tap for SOS</span>
           </button>
-          <button class="status-pill" id="voice-sos" type="button"><span class="ms fill sm">record_voice_over</span><span data-i18n="ride.sayHelp">Say “bachao”</span></button>
-          <p id="sos-help" class="footnote center" data-i18n="ride.sosHelp">Tap if you need help. You get a few seconds to cancel.</p>
-          <p id="voice-heard" class="transcript center" aria-live="polite" hidden></p>
-        </div>
-        <section class="tile-card" id="ride-card">
-          <label class="switch">
-            <span><span class="row-title" data-i18n="ride.mode">Ride mode</span><span class="row-sub" data-i18n="ride.modeDesc">Watches for a crash and rough roads while you drive. Needs location access.</span></span>
-            <input type="checkbox" id="ride-toggle" role="switch" aria-label="Ride mode">
+          <button id="voice-sos" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">record_voice_over</span>
+            <span class="font-label text-label-md tx-var" data-i18n="ride.sayHelp">Say "Bachao" anytime</span>
+          </button>
+          <p id="voice-heard" class="font-mono text-mono-sm tx-var" aria-live="polite" hidden></p>
+        </section>
+        <section aria-label="Crash detection" class="flex flex-col gap-gutter-sm">
+          <label class="toggle-card" id="ride-card">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md tx-on" data-i18n="ride.mode">Ride mode</span>
+              <span class="font-body text-body-md tx-var" data-i18n="ride.modeDesc">Auto-alert on crash or rough road</span>
+            </div>
+            <input type="checkbox" class="switch-input" id="ride-toggle" role="switch" aria-label="Ride mode">
           </label>
-          <p id="ride-status" class="footnote" role="status" aria-live="polite" hidden></p>
-        </section>
-        <p id="browser-only" class="notice" hidden data-i18n="ride.browserOnly">Crash detection and ride mode work only in the Android app. SOS works here.</p>
-        <div class="row center-row"><button class="chip-btn" id="test-crash" type="button"><span class="ms sm">science</span><span data-i18n="ride.test">Test with a pretend crash</span></button></div>
-
-        <section class="card stack" aria-labelledby="people-title">
-          <div class="trip-head"><h2 id="people-title" class="title-lg" data-i18n="ride.contacts">Emergency contacts</h2><span class="label-md muted" id="contact-count"></span></div>
-          <ul id="contact-list" class="avatars"></ul>
-          <button class="btn tinted small self-start" id="contact-add" type="button"><span class="ms sm">person_add</span><span data-i18n="ride.addContact">Add contact</span></button>
-          <label class="pill-field" for="rider-name"><span class="field-label" data-i18n="ride.yourName">Your name</span><input id="rider-name" type="text" maxlength="40" autocomplete="name" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
-          <p class="footnote" data-i18n="ride.contactsHint">Up to 3 people. Stored on this phone and sent only when you raise an alert.</p>
-        </section>
-
-        <section class="card stack" aria-labelledby="trip-title">
-          <div class="trip-head">
-            <h2 id="trip-title" class="title-lg" data-i18n="ride.log">Trip log</h2>
-            <span class="row"><button class="link" id="log-share" type="button" data-i18n="ride.logShare">Share log</button><button class="link danger" id="log-clear" type="button" data-i18n="ride.logClear">Clear</button></span>
+          <p id="ride-status" class="font-label text-label-md tx-var" role="status" aria-live="polite" hidden></p>
+          <p id="browser-only" class="notice" hidden data-i18n="ride.browserOnly">Crash detection and ride mode work only in the Android app. SOS works here.</p>
+          <div class="flex justify-end">
+            <button type="button" id="test-crash" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high tx-var border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">science</span><span data-i18n="ride.test">Test pretend crash</span>
+            </button>
           </div>
-          <ol id="log-list" class="log-list"></ol>
-          <p id="log-empty" class="muted small" data-i18n="ride.logEmpty">Nothing yet.</p>
-          <p class="footnote" data-i18n="ride.logHint">Kept on this phone. Share it as evidence for a road complaint or a claim.</p>
         </section>
+        <section aria-label="Emergency contacts" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 id="people-title" class="font-title text-title-md tx-on" data-i18n="ride.contacts">Emergency contacts</h2>
+            <span class="font-label text-label-md tx-var" id="contact-count"></span>
+          </div>
+          <div class="flex items-center gap-gutter-lg">
+            <ul id="contact-list" class="flex items-center gap-gutter-lg list-none m-0 p-0"></ul>
+            <button type="button" id="contact-add" class="flex flex-col items-center gap-gutter-xs">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-dashed border-light-outline dark:border-dark-outline tx-pri"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span></span>
+              <span class="font-label text-label-md tx-var" data-i18n="ride.addShort">Add</span>
+            </button>
+          </div>
+        </section>
+        <article class="card !gap-gutter-md bg-light-surface-container dark:bg-dark-surface-container">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div>
+              <h3 id="trip-title" class="font-title text-title-md tx-on" data-i18n="ride.log">Trip log</h3>
+              <p class="font-body text-body-md tx-var" id="rider-label"></p>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" id="log-share" class="btn-quiet !min-h-9 !px-gutter-md" data-i18n="ride.logShare">Share</button>
+              <button type="button" id="log-clear" class="btn-quiet !min-h-9 !px-gutter-md !bg-light-surface-container-low dark:!bg-dark-surface-container-low tx-var" data-i18n="ride.logClear">Clear</button>
+            </div>
+          </header>
+          <ul id="log-list" class="flex flex-col gap-gutter-sm list-none m-0 p-0"></ul>
+          <p id="log-empty" class="font-body text-body-md tx-var" data-i18n="ride.logEmpty">Nothing yet.</p>
+        </article>
       </div>
     </section>
 
     <section class="panel" id="panel-status" data-panel="status" aria-label="Check status" hidden>
-      <div class="inner">
-        <div class="page-head">
-          <h1 class="headline" data-i18n="status.title">Check complaint status</h1>
-          <p class="sub" data-i18n="status.hint">Say or type your complaint number, or just the last 6 digits.</p>
-        </div>
-        <form id="status-form" class="lookup" novalidate>
-          <div class="search-field">
-            <span class="ms" aria-hidden="true">search</span>
-            <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" data-i18n-placeholder="status.placeholder" placeholder="Complaint number" aria-label="Complaint number">
-            <button class="mic-button" id="status-mic" type="button" aria-pressed="false" data-i18n-aria="status.speak" aria-label="Say my number"><span class="ms fill">mic</span></button>
-          </div>
-          <p id="status-heard" class="transcript" aria-live="polite" hidden></p>
-          <button class="btn primary block" type="submit" data-i18n="status.check">Check</button>
+      <div class="panel-col">
+        <section class="flex flex-col gap-gutter-md">
+          <h1 class="font-headline text-headline-lg tx-on text-center" data-i18n="status.title">Check status</h1>
+          <form id="status-form" class="search-pill" novalidate>
+            <span class="material-symbols-outlined text-title-lg tx-var" aria-hidden="true">search</span>
+            <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" class="mono" data-i18n-placeholder="status.placeholder" placeholder="Say or type last 6 digits" aria-label="Complaint number">
+            <button type="button" id="status-mic" class="mic-chip" aria-pressed="false" data-i18n-aria="status.speak" aria-label="Say my number"><span class="material-symbols-outlined text-title-lg fill" aria-hidden="true">mic</span></button>
+            <button type="submit" class="sr-only" data-i18n="status.check">Check</button>
+          </form>
+          <p id="status-heard" class="font-mono text-mono-sm tx-var" aria-live="polite" hidden></p>
           <p id="status-message" class="notice" role="status" aria-live="polite" hidden></p>
-        </form>
-        <div class="skel-stack" id="result-skel" hidden aria-hidden="true"><span class="skel hero"></span><span class="skel"></span><span class="skel"></span></div>
-        <article id="result" class="result" hidden aria-live="polite">
-          <div class="result-head"><span id="r-id" class="number-inline"></span><span id="r-status" class="badge"></span></div>
-          <ol class="rail" id="r-rail" aria-hidden="true"></ol>
-          <p id="r-headline" class="notice"></p>
-          <div id="r-overdue" class="notice err" hidden data-i18n="status.overdue">Past target date</div>
-          <dl class="facts">
-            <div><dt data-i18n="status.reported">Reported</dt><dd id="r-created"></dd></div>
-            <div><dt data-i18n="status.updated">Last update</dt><dd id="r-updated"></dd></div>
-            <div id="r-due-box"><dt data-i18n="status.dueBy">Target fix date</dt><dd id="r-due"></dd></div>
-            <div><dt data-i18n="status.dept">Department</dt><dd id="r-dept"></dd></div>
-            <div id="r-ref-box" hidden><dt data-i18n="status.ref">City reference</dt><dd id="r-ref"></dd></div>
-          </dl>
-          <div><p class="section-label" data-i18n="status.note">Note from the city</p><p id="r-note"></p></div>
-          <p id="r-supporters" class="small muted" hidden></p>
-          <div class="row">
-            <button class="btn small" id="r-hear" type="button"><span class="ms sm">hearing</span><span data-i18n="done.hear">Hear</span></button>
-            <span id="support-box" hidden><button class="btn accent small" id="support-button" type="button" data-i18n="status.support">Me too, I see this problem as well</button></span>
-          </div>
-          <div id="verify-box" class="notice warn stack" hidden>
-            <strong data-i18n="verify.title">Is the road really fixed?</strong>
-            <p data-i18n="verify.body">The city marked this as resolved. Your check keeps “resolved” honest.</p>
-            <div class="row">
-              <button class="btn small" id="verify-yes" type="button" data-i18n="verify.yes">Yes, it is fixed</button>
-              <button class="btn danger small" id="verify-no" type="button" data-i18n="verify.no">No, still broken</button>
+        </section>
+        <div class="flex flex-col gap-gutter-sm" id="result-skel" hidden aria-hidden="true"><span class="skel hero"></span><span class="skel"></span></div>
+        <article id="result" class="card" hidden aria-live="polite">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span id="r-id" class="font-mono text-mono-lg tx-pri tabular-nums"></span>
+              <h2 id="r-title" class="font-headline text-title-lg tx-on text-balance"></h2>
             </div>
-            <p id="verify-counts" class="small"></p>
+            <span id="r-status" class="badge"></span>
+          </header>
+          <ol class="rail" id="r-rail" aria-label="Complaint progress"></ol>
+          <dl class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.dept">Department</dt><dd class="font-body text-body-md tx-on" id="r-dept"></dd></div>
+            <div class="flex flex-col gap-gutter-xs" id="r-due-box"><dt class="font-label text-label-md tx-var" data-i18n="status.dueBy">Target fix</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-due"></dd></div>
+            <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.reported">Reported</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-created"></dd></div>
+            <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.updated">Last updated</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-updated"></dd></div>
+          </dl>
+          <div class="flex items-center gap-gutter-md">
+            <button type="button" id="r-hear" class="btn-secondary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">volume_up</span><span data-i18n="status.hearIt">Hear it</span></button>
+            <button type="button" id="support-button" class="btn-primary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">thumb_up</span><span class="tabular-nums" id="support-label"></span></button>
           </div>
-          <div><p class="section-label" data-i18n="status.history">What happened</p><ol class="timeline" id="r-history"></ol></div>
+          <footer class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" id="verify-box" hidden>
+            <span class="font-title text-title-md tx-on" data-i18n="verify.q">Is it really fixed?</span>
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" id="verify-yes" class="btn-secondary !min-h-11 flex-1"><span class="tabular-nums" id="verify-yes-label"></span></button>
+              <button type="button" id="verify-no" class="btn-secondary !min-h-11 flex-1"><span class="tabular-nums" id="verify-no-label"></span></button>
+            </div>
+          </footer>
+          <div hidden>
+            <p id="r-headline"></p><div id="r-overdue"></div><div id="r-ref-box"><span id="r-ref"></span></div><p id="r-note"></p><p id="r-supporters"></p><div id="support-box"></div><p id="verify-counts"></p><ol id="r-history"></ol>
+          </div>
         </article>
-        <section class="stack" aria-labelledby="mine-title">
-          <div class="row between">
-            <h2 id="mine-title" class="title-lg" data-i18n="status.mine">My complaints on this phone</h2>
-            <button class="btn small" id="mine-refresh" type="button" data-i18n="status.refresh">Refresh all</button>
-          </div>
-          <div id="mine-empty" class="empty-state">
-            <p class="muted small" data-i18n="status.mineEmpty">Complaints you file from this phone will be listed here.</p>
-            <a class="btn accent small" href="/#/report" data-go="report" data-i18n="status.reportFirst">Report a problem</a>
-          </div>
-          <ul id="mine-list" class="mine-list"></ul>
+        <section aria-label="My complaints on this phone" class="flex flex-col gap-gutter-md">
+          <h2 id="mine-title" class="font-headline text-title-lg tx-on" data-i18n="status.mine">My complaints on this phone</h2>
+          <p id="mine-empty" class="font-body text-body-md tx-var" data-i18n="status.mineEmpty">Complaints you file from this phone will be listed here.</p>
+          <ul id="mine-list" class="flex flex-col gap-gutter-sm list-none m-0 p-0"></ul>
+          <button id="mine-refresh" type="button" hidden></button>
         </section>
       </div>
     </section>
 
     <section class="panel" id="panel-impact" data-panel="impact" aria-label="Impact" hidden>
-      <div class="inner" id="impact-main" data-state="loading">
-        <div class="page-head">
-          <h1 class="headline" data-i18n="impact.title">Are roads getting fixed?</h1>
-          <p class="sub" data-i18n="impact.lede">Filing a complaint is easy. What matters is whether the road gets repaired. These numbers are live and public.</p>
-        </div>
+      <div class="panel-col" id="impact-main" data-state="loading">
         <p id="impact-empty" class="notice" hidden data-i18n="impact.none">No complaints yet.</p>
-        <div class="notice err stack" id="impact-error" hidden>
+        <div class="notice err flex flex-col gap-gutter-md" id="impact-error" hidden>
           <p data-i18n="err.network">Could not reach the server. Please try again.</p>
-          <button class="btn small" id="impact-retry" type="button" data-i18n="err.retry">Try again</button>
+          <button class="btn-quiet self-start" id="impact-retry" type="button" data-i18n="err.retry">Try again</button>
         </div>
-        <div class="skel-stack" id="impact-skel" aria-hidden="true"><span class="skel hero"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
-        <div class="stat-grid" id="impact-stats"></div>
-        <section class="plain-section"><h2 class="title-lg" data-i18n="impact.byCategory">By problem</h2><div class="bars" id="impact-categories"></div></section>
-        <section class="plain-section"><h2 class="title-lg" data-i18n="impact.targets">Repair targets (days)</h2><div class="chips" id="impact-sla"></div><p class="notice" data-i18n="impact.honest">A complaint only counts as fixed when citizens agree.</p></section>
-        <p class="footer"><a href="/admin" data-i18n="nav.staff">Staff sign-in</a></p>
+        <div class="flex flex-col gap-gutter-sm" id="impact-skel" aria-hidden="true"><span class="skel hero"></span><span class="skel"></span><span class="skel"></span></div>
+        <section class="flex flex-col items-center text-center gap-gutter-xs pt-gutter-sm" id="impact-hero">
+          <h1 class="font-display text-display-lg-mobile tx-pri tabular-nums" id="impact-pct"></h1>
+          <span class="font-headline text-title-lg tx-on" data-i18n="impact.big">Confirmed fixed by citizens</span>
+          <p class="font-body text-body-md tx-var tabular-nums" id="impact-resolved"></p>
+        </section>
+        <section aria-label="Complaint ledger" class="flex flex-col gap-gutter-md" id="impact-ledger">
+          <h2 class="font-headline text-title-lg tx-on" data-i18n="impact.ledger">Civic ledger</h2>
+          <div class="grid grid-cols-2 gap-gutter-sm" id="impact-stats"></div>
+        </section>
+        <article class="card !gap-gutter-md" id="impact-bycat">
+          <header><h2 class="font-headline text-title-lg tx-on" data-i18n="impact.byCategory">By problem</h2></header>
+          <div class="flex flex-col gap-gutter-md" id="impact-categories"></div>
+        </article>
+        <section aria-label="Repair targets by severity" class="flex flex-col gap-gutter-md" id="impact-targets">
+          <h2 class="font-headline text-title-lg tx-on" data-i18n="impact.targets">Repair targets</h2>
+          <div class="grid grid-cols-4 gap-gutter-sm text-center" id="impact-sla"></div>
+          <footer class="text-center pt-gutter-sm"><a href="/admin" class="font-label text-label-md tx-var underline" data-i18n="nav.staff">Municipal staff sign-in</a></footer>
+        </section>
       </div>
     </section>
   </div>
 
-  <div class="action-bar" id="confirm-actions" hidden>
-    <div class="inner">
-      <button class="btn primary big" id="c-submit" type="button" data-i18n="confirm.submit">Send complaint</button>
-      <button class="btn big" id="c-say" type="button" aria-pressed="false"><span class="ms fill sm">mic</span><span data-i18n="confirm.sayYes">Say “send”</span></button>
+  <nav class="tabbar" id="tabbar" aria-label="Primary navigation">
+    <div class="dock">
+      <span class="dock-pill" aria-hidden="true"></span>
+      <a class="tab" href="/#/report" data-tab="report" aria-current="page">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">graphic_eq</span>
+        <span class="font-label text-label-md" data-i18n="nav.report">Report</span>
+      </a>
+      <a class="tab" href="/#/ride" data-tab="ride">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield</span>
+        <span class="font-label text-label-md" data-i18n="nav.ride">Safe ride</span>
+      </a>
+      <a class="tab" href="/#/status" data-tab="status">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">assignment</span>
+        <span class="font-label text-label-md" data-i18n="nav.status">Check status</span>
+      </a>
+      <a class="tab" href="/#/impact" data-tab="impact">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+        <span class="font-label text-label-md" data-i18n="nav.impact">Impact</span>
+      </a>
     </div>
-  </div>
-
-  <nav class="tabbar" id="tabbar" aria-label="Main">
-    <span class="dock-pill" aria-hidden="true"></span>
-    <a class="tab" href="/#/report" data-tab="report" aria-current="page"><span class="ms">graphic_eq</span><span data-i18n="nav.report">Report</span></a>
-    <a class="tab" href="/#/ride" data-tab="ride"><span class="ms">shield</span><span data-i18n="nav.ride">Safe ride</span></a>
-    <a class="tab" href="/#/status" data-tab="status"><span class="ms">assignment</span><span data-i18n="nav.status">Check status</span></a>
-    <a class="tab" href="/#/impact" data-tab="impact"><span class="ms">bar_chart</span><span data-i18n="nav.impact">Impact</span></a>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="ambient-dialog" aria-labelledby="ambient-dialog-title">
-    <h2 id="ambient-dialog-title" data-i18n="amb.consentTitle">Turn on listening mode?</h2>
-    <ul class="stack small"><li data-i18n="amb.consent1"></li><li data-i18n="amb.consent2"></li><li data-i18n="amb.consent3"></li><li data-i18n="amb.consent4"></li></ul>
-    <div class="row"><button class="btn primary" id="ambient-agree" type="button" data-i18n="amb.agree">Agree, turn on</button><button class="btn" id="ambient-cancel" type="button" data-i18n="amb.cancel">Cancel</button></div>
+    <h2 id="ambient-dialog-title" class="font-headline text-headline-md tx-on mb-gutter-md" data-i18n="amb.consentTitle">Turn on listening mode?</h2>
+    <ul class="flex flex-col gap-gutter-sm font-body text-body-md tx-var list-disc pl-5"><li data-i18n="amb.consent1"></li><li data-i18n="amb.consent2"></li><li data-i18n="amb.consent3"></li><li data-i18n="amb.consent4"></li></ul>
+    <div class="flex flex-col gap-gutter-sm mt-gutter-xl"><button class="btn-primary" id="ambient-agree" type="button" data-i18n="amb.agree">Agree, turn on</button><button class="btn-secondary" id="ambient-cancel" type="button" data-i18n="amb.cancel">Cancel</button></div>
   </dialog>
   <dialog id="contact-dialog" aria-labelledby="contact-title">
-    <h2 id="contact-title" data-i18n="ride.addContact">Add contact</h2>
-    <form id="contact-form" class="stack" novalidate>
-      <label class="pill-field" for="contact-name"><span class="field-label" data-i18n="ride.contactName">Contact name</span><input id="contact-name" type="text" maxlength="40" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
-      <label class="pill-field" for="contact-phone"><span class="field-label" data-i18n="ride.contactPhone">Phone number</span><input id="contact-phone" type="tel" inputmode="tel" maxlength="20" data-i18n-placeholder="ride.required" placeholder="Required"></label>
+    <h2 id="contact-title" class="font-headline text-headline-md tx-on mb-gutter-md" data-i18n="ride.addContact">Add contact</h2>
+    <form id="contact-form" class="flex flex-col gap-gutter-md" novalidate>
+      <input id="rider-name" type="text" maxlength="40" autocomplete="name" class="field" data-i18n-placeholder="ride.yourName" placeholder="Your name" aria-label="Your name">
+      <input id="contact-name" type="text" maxlength="40" class="field" data-i18n-placeholder="ride.contactName" placeholder="Contact name" aria-label="Contact name">
+      <input id="contact-phone" type="tel" inputmode="tel" maxlength="20" class="field" data-i18n-placeholder="ride.contactPhone" placeholder="Phone number" aria-label="Phone number">
       <p id="contact-message" class="notice err" role="status" hidden></p>
-      <button class="btn primary block" type="submit" data-i18n="ride.addContact">Add contact</button>
-      <button class="link-btn" id="contact-cancel" type="button" data-i18n="amb.cancel">Cancel</button>
+      <button class="btn-primary" type="submit" data-i18n="ride.addContact">Add contact</button>
+      <button class="btn-secondary" id="contact-cancel" type="button" data-i18n="amb.cancel">Cancel</button>
     </form>
   </dialog>
   <dialog id="countdown-dialog" aria-labelledby="countdown-title">
-    <h2 id="countdown-title"></h2>
-    <p id="countdown-number" class="countdown-number" aria-live="assertive">30</p>
-    <p id="countdown-text" class="center"></p>
-    <div class="stack">
-      <button class="btn accent block big" id="countdown-ok" type="button" data-i18n="ride.imOk">I'm OK</button>
-      <button class="btn block" id="countdown-voice" type="button" data-i18n="ride.sayOk">Say “main theek hoon”</button>
-      <button class="btn danger block" id="countdown-now" type="button" data-i18n="ride.sendNow">Send now</button>
+    <h2 id="countdown-title" class="font-headline text-headline-md tx-on text-center"></h2>
+    <p id="countdown-number" class="font-display text-display-lg tx-tert text-center tabular-nums" aria-live="assertive">30</p>
+    <p id="countdown-text" class="font-body text-body-md tx-var text-center"></p>
+    <div class="flex flex-col gap-gutter-sm mt-gutter-xl">
+      <button class="btn-primary" id="countdown-ok" type="button" data-i18n="ride.imOk">I'm OK</button>
+      <button class="btn-secondary" id="countdown-voice" type="button" data-i18n="ride.sayOk">Say “main theek hoon”</button>
+      <button class="btn-danger" id="countdown-now" type="button" data-i18n="ride.sendNow">Send now</button>
     </div>
   </dialog>
 

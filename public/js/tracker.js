@@ -33,7 +33,7 @@
       status.className = 'notice ok';
       status.textContent = 'वे सुरक्षित हैं। | They say they are safe.';
     } else {
-      status.className = data.kind === 'test' ? 'notice warn' : 'notice bad';
+      status.className = data.kind === 'test' ? 'notice warn' : 'notice err';
       status.textContent = data.kind === 'test'
         ? 'यह सिर्फ़ एक परीक्षण है। | This is only a test.'
         : 'कृपया तुरंत फ़ोन करें, और ज़रूरत हो तो 112 पर कॉल करें। | Please call them now, and call 112 if you cannot reach them.';

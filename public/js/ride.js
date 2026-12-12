@@ -63,6 +63,7 @@
       list.append(person);
     });
     $('contact-add').hidden = contacts().length >= MAX_CONTACTS;
+    $('rider-label').textContent = riderName();
     $('contact-count').textContent = t('ride.contactCount', { n: contacts().length });
   }
 
@@ -125,12 +126,23 @@
     list.replaceChildren();
     log().forEach((entry) => {
       const item = document.createElement('li');
+      item.className = 'log-row';
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-gutter-sm min-w-0';
+      const quiet = entry.kind === 'ride' || entry.kind === 'safe' || entry.kind === 'cancelled';
+      const icon = document.createElement('span');
+      icon.className = `material-symbols-outlined text-title-lg ${quiet ? 'tx-var' : 'tx-pri'}`;
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = quiet ? 'play_circle' : 'warning';
       const text = document.createElement('span');
+      text.className = `font-body text-body-md ${quiet ? 'tx-var' : 'tx-on'}`;
       text.textContent = describe(entry);
+      left.append(icon, text);
       const time = document.createElement('time');
+      time.className = 'font-mono text-mono-sm tx-var tabular-nums shrink-0';
       time.dateTime = entry.t;
       time.textContent = when(entry);
-      item.append(text, time);
+      item.append(left, time);
       list.append(item);
     });
     $('log-empty').hidden = log().length > 0;
@@ -355,7 +367,7 @@
     $('ride-toggle').checked = on;
     const status = $('ride-status');
     status.hidden = !on;
-    status.className = 'footnote';
+    status.className = 'font-label text-label-md tx-var';
     status.textContent = t('ride.on');
   }
 
@@ -402,7 +414,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('rider-name').value = riderName();
-    $('rider-name').addEventListener('change', (event) => { localStorage.setItem(NAME_KEY, event.target.value.trim()); pushConfig(); });
+    $('rider-name').addEventListener('change', (event) => { localStorage.setItem(NAME_KEY, event.target.value.trim()); renderContacts(); pushConfig(); });
     $('contact-form').addEventListener('submit', addContact);
     $('contact-add').addEventListener('click', () => { $('contact-message').hidden = true; $('contact-dialog').showModal(); $('contact-name').focus(); });
     $('contact-cancel').addEventListener('click', () => $('contact-dialog').close());
