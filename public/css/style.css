@@ -577,3 +577,51 @@ html.leaving main { animation: page-out var(--dur-short) var(--ease-in) both; }
 .btn[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
 .seg button { transition: transform var(--dur-short) var(--ease-spring), background var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
 .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { transform: translateY(-2px); }
+
+/* ======================================================================================
+   Screen states and transition grammar (after Material motion and the usual state checklist)
+   - Tabs have no parent/child link, so they fade through: out fast, in slightly scaled up.
+   - Steps of one task share an axis: forward enters from the right, back from the left.
+   - One thing becoming another (a card, a sheet) rises or drops with a spring.
+   - Every data screen has four states: loading (skeleton), content, empty (says what to do), error (retry).
+   - Offline is a state of every screen: one slim bar, never a per-screen error.
+   ====================================================================================== */
+@keyframes page-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes page-out { to { opacity: 0; transform: scale(0.99); } }
+main { animation-delay: 60ms; }
+html.leaving main { animation: page-out var(--dur-short) var(--ease-in) both; animation-delay: 0s; }
+
+/* Skeletons keep the shape of what is coming, so nothing jumps when it arrives */
+.skel-stack { display: grid; gap: var(--space-sm); margin-bottom: var(--space-xl); }
+.skel { display: block; height: 52px; border-radius: var(--radius-input); background: linear-gradient(90deg, var(--color-paper-3) 30%, var(--color-paper-2) 50%, var(--color-paper-3) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+.skel.hero { height: 132px; border-radius: var(--radius-card); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skel-stack[hidden], .state-error[hidden] { display: none; }
+
+/* Error with a way out */
+.state-error { display: grid; justify-items: start; gap: var(--space-sm); margin-bottom: var(--space-lg); }
+.state-error p { margin: 0; }
+
+/* The page behind a loading or failed state shows nothing half-built */
+#impact-main[data-state="loading"] .plain-section, #impact-main[data-state="error"] .plain-section, #impact-main[data-state="loading"] #impact-stats, #impact-main[data-state="error"] #impact-stats { display: none; }
+#impact-main[data-state="empty"] #impact-stats, #impact-main[data-state="empty"] .plain-section:first-of-type { display: none; }
+
+/* Items arrive one after another, never all at once */
+.stagger > *, .mine-list > *, .log-list > *, #examples > * { animation: item-in var(--dur-page) var(--ease-out) both; }
+.stagger > :nth-child(2), .mine-list > :nth-child(2), .log-list > :nth-child(2), #examples > :nth-child(2) { animation-delay: 60ms; }
+.stagger > :nth-child(3), .mine-list > :nth-child(3), .log-list > :nth-child(3), #examples > :nth-child(3) { animation-delay: 120ms; }
+.stagger > :nth-child(4), .mine-list > :nth-child(4), .log-list > :nth-child(4) { animation-delay: 180ms; }
+.stagger > :nth-child(n+5) { animation-delay: 240ms; }
+@keyframes item-in { from { opacity: 0; transform: translateY(var(--space-sm)); } to { opacity: 1; transform: none; } }
+
+/* Results and banners appear in place instead of popping */
+.result:not([hidden]), .notice:not([hidden]), .alert-panel:not([hidden]) { animation: item-in var(--dur-page) var(--ease-out) both; }
+
+/* Dialogs rise from the bottom of the screen with their backdrop fading in */
+dialog[open] { animation: sheet-up var(--dur-page) var(--ease-spring) both; }
+dialog[open]::backdrop { animation: fade var(--dur-page) var(--ease-out) both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Offline bar */
+.offline-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-paper); font: 500 var(--text-sm)/1.3 var(--font-body); text-align: center; transform: translateY(-100%); transition: transform var(--dur-page) var(--ease-spring); pointer-events: none; }
+body.is-offline .offline-bar { transform: none; }

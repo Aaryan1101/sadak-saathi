@@ -123,6 +123,7 @@
       return;
     }
     say(t('status.checking'));
+    if (!quiet) { $('result').hidden = true; $('result-skel').hidden = false; }
     if (ref.id) $('ref-input').value = ref.id;
     SadakTrack.event(viaVoice ? 'status_voice' : 'status_lookup');
     try {
@@ -132,8 +133,10 @@
       if (!response.ok) throw new Error(data.error || t('err.generic'));
       say('');
       $('ref-input').value = data.id;
+      $('result-skel').hidden = true;
       render(data, !quiet);
     } catch (error) {
+      $('result-skel').hidden = true;
       $('result').hidden = true;
       const message = error instanceof TypeError ? t('err.network') : error.message;
       say(message, 'err');

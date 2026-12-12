@@ -5,6 +5,21 @@
 
   const bar = document.querySelector('.tabbar');
   if (!bar) return;
+  // Offline is a state of every screen, not an error of one: a slim bar slides in and out.
+  const offlineBar = document.createElement('div');
+  offlineBar.className = 'offline-bar';
+  offlineBar.setAttribute('role', 'status');
+  const syncOffline = () => {
+    const text = window.SadakI18n && window.SadakI18n.t ? window.SadakI18n.t('state.offline') : 'You are offline.';
+    offlineBar.textContent = text;
+    document.body.classList.toggle('is-offline', !navigator.onLine);
+  };
+  document.body.prepend(offlineBar);
+  window.addEventListener('online', syncOffline);
+  window.addEventListener('offline', syncOffline);
+  window.addEventListener('sadak:language-change', syncOffline);
+  syncOffline();
+
   const tabs = Array.from(bar.querySelectorAll('a.tab'));
   const current = tabs.findIndex((tab) => tab.getAttribute('aria-current') === 'page');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

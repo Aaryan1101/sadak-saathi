@@ -318,6 +318,8 @@
       'status.Reopened': 'Reopened',
 
       'err.network': 'Could not reach the server. Please try again.',
+      'err.retry': 'Try again',
+      'state.offline': 'You are offline. Reports are saved on this phone and sent when you are back.',
       'err.generic': 'Something went wrong. Please try again.',
       'footer.line': 'Sadak Saathi, a citizen voice for safer roads',
     },
@@ -634,6 +636,8 @@
       'status.Reopened': 'दोबारा खुली',
 
       'err.network': 'सर्वर तक नहीं पहुँच पाए। कृपया फिर कोशिश कीजिए।',
+      'err.retry': 'फिर कोशिश करें',
+      'state.offline': 'आप ऑफ़लाइन हैं। शिकायतें इस फ़ोन में सुरक्षित हैं और नेटवर्क आते ही भेजी जाएँगी।',
       'err.generic': 'कुछ गड़बड़ हुई। कृपया फिर कोशिश कीजिए।',
       'footer.line': 'सड़क साथी, सुरक्षित सड़कों के लिए नागरिकों की आवाज़',
     },

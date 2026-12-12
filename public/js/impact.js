@@ -65,14 +65,23 @@
     }));
   }
 
+  // Loading, content, empty, error: one state at a time, set on <main> so CSS decides what is visible.
+  function setState(state) {
+    $('impact-main').dataset.state = state;
+    $('impact-skel').hidden = state !== 'loading';
+    $('impact-error').hidden = state !== 'error';
+  }
+
   async function load() {
+    setState('loading');
     try {
       const response = await fetch('/api/stats/public');
+      if (!response.ok) throw new Error('bad response');
       stats = await response.json();
       render();
+      setState(stats.total > 0 ? 'content' : 'empty');
     } catch (error) {
-      $('impact-empty').hidden = false;
-      $('impact-empty').textContent = t('err.network');
+      setState('error');
     }
   }
 
@@ -81,6 +90,7 @@
     const muteButton = $('mute-button');
     muteButton.hidden = true; // nothing is spoken on this page
     window.addEventListener('sadak:language-change', render);
+    $('impact-retry').addEventListener('click', load);
     load();
   });
 })();

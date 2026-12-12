@@ -24,11 +24,16 @@
       <select class="lang-select" id="language-select" aria-label="Language / भाषा"></select>
     </div>
   </header>
-  <main class="wide">
+  <main class="wide" id="impact-main" data-state="loading">
     <h1 data-i18n="impact.title">Are roads getting fixed?</h1>
     <p class="lede" data-i18n="impact.lede">Filing a complaint is easy. What matters is whether the road gets repaired. These numbers are live and public.</p>
     <p id="impact-empty" class="notice" hidden data-i18n="impact.none">No complaints yet.</p>
-    <div class="stat-grid" id="impact-stats"></div>
+    <div class="state-error notice" id="impact-error" hidden>
+      <p data-i18n="err.network">Could not reach the server. Please try again.</p>
+      <button class="btn small" id="impact-retry" type="button" data-i18n="err.retry">Try again</button>
+    </div>
+    <div class="skel-stack" id="impact-skel" aria-hidden="true"><span class="skel hero"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+    <div class="stat-grid stagger" id="impact-stats"></div>
     <section class="plain-section">
       <h2 data-i18n="impact.byCategory">By problem</h2>
       <div class="bars" id="impact-categories"></div>
