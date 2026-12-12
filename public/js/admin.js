@@ -262,13 +262,35 @@
     adminMap = await SadakMap.overview($('admin-map'), list.complaints, spots.hotspots, null);
   }
 
+  function fillTable(table, head, rows, empty) {
+    if (!rows.length) { table.replaceChildren(el('tbody', {}, el('tr', {}, el('td', { text: empty })))); return; }
+    table.replaceChildren(
+      el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { text: h })))),
+      el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((cell) => el('td', { text: String(cell) }))))),
+    );
+  }
+
+  async function loadSafety() {
+    const [alerts, rough] = await Promise.all([json('/api/admin/alerts'), json('/api/admin/road-roughness')]);
+    const relay = $('safety-relay');
+    relay.className = `notice ${alerts.dispatchConfigured ? 'ok' : 'warn'}`;
+    relay.textContent = alerts.dispatchConfigured
+      ? 'Alert relay is configured: contacts are messaged automatically.'
+      : 'No alert relay configured (ALERT_WEBHOOK_URL). Riders get a one-tap SMS on their own phone instead. Set the relay before a public launch.';
+    fillTable($('safety-alerts'), ['When', 'Type', 'Status', 'Contacts', 'Delivery', 'Where'],
+      alerts.alerts.map((a) => [new Date(a.createdAt).toLocaleString(), a.kind, a.outcome || a.status, a.contacts, a.dispatch || '—', `${a.lat.toFixed(4)}, ${a.lng.toFixed(4)}`]), 'No alerts yet.');
+    fillTable($('safety-rough'), ['Riders', 'Roughness', 'Last reported', 'Where'],
+      (rough.spots || []).map((s) => [s.people, s.strength, new Date(s.lastAt).toLocaleString(), `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}`]), 'No rough road reported yet.');
+  }
+
   function selectTab(name) {
-    const tabs = { queue: 'panel-queue', insights: 'panel-insights', map: 'panel-map' };
+    const tabs = { queue: 'panel-queue', insights: 'panel-insights', map: 'panel-map', safety: 'panel-safety' };
     Object.entries(tabs).forEach(([key, panel]) => {
       $(`tab-${key}`).setAttribute('aria-selected', String(key === name));
       $(panel).hidden = key !== name;
     });
     if (name === 'insights') loadInsights().catch((error) => toast(error.message));
+    if (name === 'safety') loadSafety().catch((error) => toast(error.message));
     if (name === 'map') loadMap().catch((error) => toast(error.message));
   }
 
@@ -301,6 +323,7 @@
     $('tab-queue').addEventListener('click', () => selectTab('queue'));
     $('tab-insights').addEventListener('click', () => selectTab('insights'));
     $('tab-map').addEventListener('click', () => selectTab('map'));
+    $('tab-safety').addEventListener('click', () => selectTab('safety'));
     ['f-status', 'f-category', 'f-severity', 'f-sort', 'f-overdue'].forEach((id) => $(id).addEventListener('change', loadList));
     let timer = null;
     $('f-q').addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(loadList, 300); });

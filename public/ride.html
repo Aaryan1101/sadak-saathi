@@ -42,7 +42,7 @@
     <section class="card stack">
       <button class="sos-button" id="sos-button" type="button" aria-describedby="sos-help">
         <span class="sos-big">SOS</span>
-        <span class="sos-small" data-i18n="ride.sosLabel">Need help</span>
+        <span class="sos-small" data-i18n="ride.sosTap">Tap for help</span>
       </button>
       <p id="sos-help" class="small muted center" data-i18n="ride.sosHelp">Tap, then you have 5 seconds to cancel. Your contacts get your live location.</p>
       <div class="row">
@@ -86,8 +86,6 @@
       <ul id="log-list" class="plain-list log-list"></ul>
       <p id="log-empty" class="small muted" data-i18n="ride.logEmpty">Nothing yet.</p>
     </section>
-
-    <p class="row"><a class="pill-link" href="/" data-i18n="nav.report">Report</a> <a class="pill-link" href="/status" data-i18n="nav.status">Check status</a></p>
   </main>
 
   <dialog id="countdown-dialog" aria-labelledby="countdown-title">
@@ -101,6 +99,12 @@
     </div>
   </dialog>
 
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 16v5"/></svg><span data-i18n="nav.report">Report</span></a>
+    <a class="tab" href="/ride" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="nav.ride">Safe ride</span></a>
+    <a class="tab" href="/status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3l1-2Z"/><path d="M9 12h6M9 16h4"/></svg><span data-i18n="nav.status">Status</span></a>
+    <a class="tab" href="/impact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="nav.impact">Impact</span></a>
+  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="/js/config.js"></script>
   <script src="/js/native.js"></script>

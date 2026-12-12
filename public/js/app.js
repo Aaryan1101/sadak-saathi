@@ -53,6 +53,7 @@
     currentView = view;
     VIEWS.forEach((name) => { $(`view-${name}`).hidden = name !== view; });
     $('confirm-actions').hidden = view !== 'confirm';
+    document.body.classList.toggle('in-flow', view !== 'home');
     if (push && view !== 'home') window.history.pushState({ view }, '');
     window.scrollTo(0, 0);
   }

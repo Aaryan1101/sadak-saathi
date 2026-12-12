@@ -41,6 +41,7 @@
         <button id="tab-queue" role="tab" aria-selected="true" type="button">Complaints</button>
         <button id="tab-insights" role="tab" aria-selected="false" type="button">Insights</button>
         <button id="tab-map" role="tab" aria-selected="false" type="button">Map</button>
+        <button id="tab-safety" role="tab" aria-selected="false" type="button">Safety</button>
       </div>
 
       <div id="panel-queue">
@@ -78,6 +79,20 @@
       <div id="panel-map" hidden>
         <p class="small muted">Pins are open complaints by severity. Red circles are spots where several people flagged the same problem (crowd hotspots).</p>
         <div id="admin-map" class="map tall"></div>
+      </div>
+
+      <div id="panel-safety" hidden>
+        <p id="safety-relay" class="notice"></p>
+        <section class="card stack">
+          <h2>SOS and crash alerts</h2>
+          <p class="small muted">Phone numbers are hidden. Test alerts are listed but never sent.</p>
+          <div class="table-wrap"><table id="safety-alerts"></table></div>
+        </section>
+        <section class="card stack">
+          <h2>Rough road reported by riders</h2>
+          <p class="small muted">Sensed by phones (at least 2 different riders). Speed breakers feel like potholes, so these never become complaints on their own.</p>
+          <div class="table-wrap"><table id="safety-rough"></table></div>
+        </section>
       </div>
 
       <div id="panel-insights" hidden>
