@@ -43,7 +43,7 @@
       const row = document.createElement('li');
       row.className = 'list-row';
       const label = document.createElement('span');
-      label.textContent = `${contact.name || t('ride.unnamed')} · ${contact.phone}`;
+      label.textContent = `${contact.name || t('ride.unnamed')}, ${contact.phone}`;
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'link danger';
@@ -97,17 +97,18 @@
     renderLog();
   }
 
+  const when = (entry) => new Date(entry.t).toLocaleString(SadakVoice.getLanguage(), { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+
   function describe(entry) {
-    const time = new Date(entry.t).toLocaleString(SadakVoice.getLanguage(), { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
     const where = typeof entry.lat === 'number' ? ` (${entry.lat.toFixed(4)}, ${entry.lng.toFixed(4)})` : '';
     switch (entry.kind) {
-      case 'bump': return `${time} · ${t('ride.log.bump', { level: t(`ride.level${entry.strength || 1}`) })}${where}`;
-      case 'hazard': return `${time} · ${t('ride.log.hazard', { category: t(`cat.${entry.category}`) || entry.category, m: entry.metres })}`;
-      case 'alert': return `${time} · ${t(entry.test ? 'ride.log.test' : 'ride.log.alert')}${where}`;
-      case 'safe': return `${time} · ${t('ride.log.safe')}`;
-      case 'cancelled': return `${time} · ${t('ride.log.cancelled')}`;
-      case 'ride': return `${time} · ${t(entry.on ? 'ride.log.rideOn' : 'ride.log.rideOff')}`;
-      default: return time;
+      case 'bump': return `${t('ride.log.bump', { level: t(`ride.level${entry.strength || 1}`) })}${where}`;
+      case 'hazard': return t('ride.log.hazard', { category: t(`cat.${entry.category}`) || entry.category, m: entry.metres });
+      case 'alert': return `${t(entry.test ? 'ride.log.test' : 'ride.log.alert')}${where}`;
+      case 'safe': return t('ride.log.safe');
+      case 'cancelled': return t('ride.log.cancelled');
+      case 'ride': return t(entry.on ? 'ride.log.rideOn' : 'ride.log.rideOff');
+      default: return '';
     }
   }
 
@@ -116,14 +117,19 @@
     list.replaceChildren();
     log().forEach((entry) => {
       const item = document.createElement('li');
-      item.textContent = describe(entry);
+      const text = document.createElement('span');
+      text.textContent = describe(entry);
+      const time = document.createElement('time');
+      time.dateTime = entry.t;
+      time.textContent = when(entry);
+      item.append(text, time);
       list.append(item);
     });
     $('log-empty').hidden = log().length > 0;
   }
 
   async function shareLog() {
-    const text = [`Sadak Saathi — ${t('ride.log')}`, ...log().map(describe)].join('\n');
+    const text = [`Sadak Saathi — ${t('ride.log')}`, ...log().map((entry) => `${describe(entry)}, ${when(entry)}`)].join('\n');
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (error) { /* cancelled */ } }
     try { await navigator.clipboard.writeText(text); toast(t('ride.copied')); } catch (error) { toast(text.slice(0, 200)); }
   }

@@ -130,12 +130,12 @@
     const where = el('div', { class: 'small' });
     where.append(el('span', { text: complaint.landmark || 'No landmark' }));
     if (complaint.mapUrl) {
-      where.append(' · ', el('a', { href: complaint.mapUrl, target: '_blank', rel: 'noopener', text: `Open map pin (${complaint.lat}, ${complaint.lng}${complaint.accuracy ? ` ±${complaint.accuracy} m` : ''})` }));
+      where.append(', ', el('a', { href: complaint.mapUrl, target: '_blank', rel: 'noopener', text: `Open map pin (${complaint.lat}, ${complaint.lng}${complaint.accuracy ? ` ±${complaint.accuracy} m` : ''})` }));
     }
 
     const body = el('div', { class: 'row between' },
       el('div', {}, el('p', { text: complaint.description }), where,
-        el('p', { class: 'small muted', text: `Reported ${fmt(complaint.createdAt)} · target ${fmt(complaint.dueBy)} · ${complaint.language} · ${complaint.inputMode}${complaint.provider ? `/${complaint.provider}` : ''}${complaint.contactPhone ? ` · ☎ ${complaint.contactPhone}${complaint.contactName ? ` (${complaint.contactName})` : ''}` : ''}` })),
+        el('p', { class: 'small muted', text: `Reported ${fmt(complaint.createdAt)}, target ${fmt(complaint.dueBy)}, ${complaint.language}, ${complaint.inputMode}${complaint.provider ? `/${complaint.provider}` : ''}${complaint.contactPhone ? `, ☎ ${complaint.contactPhone}${complaint.contactName ? ` (${complaint.contactName})` : ''}` : ''}` })),
     );
     if (complaint.hasPhoto) {
       const image = el('img', { class: 'thumb', alt: `Photo for ${complaint.id}` });
@@ -148,7 +148,7 @@
     const actions = el('div', { class: 'actions' }, save, message);
     const syncLine = el('span', { class: 'small muted' });
     if (municipalEnabled) {
-      syncLine.textContent = `City system: ${sync.sync || 'pending'}${sync.reference ? ` · ref ${sync.reference}` : ''}${sync.lastError ? ` · ${sync.lastError}` : ''}`;
+      syncLine.textContent = `City system: ${sync.sync || 'pending'}${sync.reference ? `, ref ${sync.reference}` : ''}${sync.lastError ? `, ${sync.lastError}` : ''}`;
       actions.append(syncLine);
       if (sync.sync !== 'synced') {
         const resync = el('button', { class: 'btn small', type: 'button', text: 'Resend to city' });
@@ -234,7 +234,7 @@
     bars($('m-cat'), m.byCategory);
     const sync = m.municipal;
     $('m-municipal').textContent = sync.enabled
-      ? `Webhook connected. Synced: ${sync.synced || 0} · retrying: ${sync.pending || 0} · failed: ${sync.failed || 0}.`
+      ? `Webhook connected. Synced: ${sync.synced || 0}, retrying: ${sync.pending || 0}, failed: ${sync.failed || 0}.`
       : 'No MUNICIPAL_WEBHOOK_URL is set. Complaints are held in this desk only; export the CSV for the ward office, or connect the city system with the webhook (see README).';
     $('default-password').hidden = !m.defaultPassword;
   }

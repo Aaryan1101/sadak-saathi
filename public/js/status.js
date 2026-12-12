@@ -73,7 +73,7 @@
     $('verify-counts').textContent = [
       confirmedFixed ? t('verify.confirmed', { yes: confirmedFixed }) : '',
       notFixed ? t('verify.disputed', { no: notFixed }) : '',
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
     $('r-history').replaceChildren(...complaint.history.slice().reverse().map((entry) => {
       const li = document.createElement('li');
       const status = document.createElement('strong');
@@ -197,7 +197,7 @@
       id.textContent = item.id;
       const meta = document.createElement('div');
       meta.className = 'small muted';
-      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ' · +1' : ''}`;
+      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ', +1' : ''}`;
       left.append(id, meta);
       const right = document.createElement('div');
       right.className = 'row';

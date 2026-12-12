@@ -38,7 +38,7 @@
         ? 'यह सिर्फ़ एक परीक्षण है। | This is only a test.'
         : 'कृपया तुरंत फ़ोन करें, और ज़रूरत हो तो 112 पर कॉल करें। | Please call them now, and call 112 if you cannot reach them.';
     }
-    $('t-updated').textContent = `अपडेट | Updated: ${ago(data.updatedAt)}${data.speedKmh != null ? ` · ${data.speedKmh} km/h` : ''}`;
+    $('t-updated').textContent = `अपडेट | Updated: ${ago(data.updatedAt)}${data.speedKmh != null ? `, ${data.speedKmh} km/h` : ''}`;
     if (typeof data.lat !== 'number') return;
     $('t-open').href = `https://maps.google.com/?q=${data.lat},${data.lng}`;
     if (!window.L) return;

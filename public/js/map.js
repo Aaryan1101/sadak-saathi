@@ -84,7 +84,7 @@
     const bounds = [];
     located.forEach((point) => {
       const marker = window.L.marker([point.lat, point.lng], { icon: pinIcon(COLORS[point.severity] || COLORS.Normal), title: `${point.id} ${point.category}` }).addTo(map);
-      marker.bindPopup(`<strong>${point.id}</strong><br>${point.category} · ${point.severity} · ${point.status}<br>${point.landmark || ''}`);
+      marker.bindPopup(`<strong>${point.id}</strong><br>${point.category}, ${point.severity}, ${point.status}<br>${point.landmark || ''}`);
       marker.on('click', () => onSelect && onSelect(point.id));
       bounds.push([point.lat, point.lng]);
     });

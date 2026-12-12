@@ -53,9 +53,15 @@
     currentView = view;
     VIEWS.forEach((name) => { $(`view-${name}`).hidden = name !== view; });
     $('confirm-actions').hidden = view !== 'confirm';
-    document.body.classList.toggle('in-flow', view !== 'home');
+    document.body.classList.toggle('in-flow', ['category', 'landmark', 'confirm'].includes(view));
     if (push && view !== 'home') window.history.pushState({ view }, '');
     window.scrollTo(0, 0);
+  }
+
+  // A step reached by a deep link or a reload has nothing behind it: "Back" then means home, never leaving the app.
+  function goBack() {
+    if (window.history.state && window.history.state.view) window.history.back();
+    else show('home', false);
   }
 
   window.addEventListener('popstate', (event) => {
@@ -781,7 +787,7 @@
     $('c-submit').addEventListener('click', submit);
     $('c-say').addEventListener('click', sayYes);
     $('c-restart').addEventListener('click', resetFlow);
-    document.querySelectorAll('[data-back]').forEach((button) => button.addEventListener('click', () => window.history.back()));
+    document.querySelectorAll('[data-back]').forEach((button) => button.addEventListener('click', goBack));
     $('dup-support').addEventListener('click', supportExisting);
     $('dup-new').addEventListener('click', () => { $('dup-panel').hidden = true; });
     $('dup-done').addEventListener('click', resetFlow);

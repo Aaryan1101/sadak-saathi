@@ -4,3 +4,4 @@ data/*
 !data/.gitkeep
 *.tmp
 android-www/
+.hallmark/
