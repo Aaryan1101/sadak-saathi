@@ -133,6 +133,7 @@
       list.append(item);
     });
     $('log-empty').hidden = log().length > 0;
+    $('log-share').hidden = $('log-clear').hidden = log().length === 0;
   }
 
   async function shareLog() {

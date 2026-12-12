@@ -31,7 +31,7 @@
     <form id="status-form" class="lookup" novalidate>
       <div class="pill-field big">
         <svg class="pin-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg>
-        <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" data-i18n-placeholder="status.placeholder" placeholder="SS-2026-004217 or 004217" aria-label="Complaint number">
+        <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" data-i18n-placeholder="status.placeholder" placeholder="Complaint number" aria-label="Complaint number">
         <button class="mic-button small" id="status-mic" type="button" aria-pressed="false" data-i18n-aria="status.speak" aria-label="Say my number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
       </div>
       <p id="status-heard" class="transcript" aria-live="polite" hidden></p>
@@ -87,7 +87,10 @@
         <h2 id="mine-title" data-i18n="status.mine">My complaints on this phone</h2>
         <button class="btn small" id="mine-refresh" type="button" data-i18n="status.refresh">Refresh all</button>
       </div>
-      <p id="mine-empty" class="muted small" data-i18n="status.mineEmpty">Complaints you file from this phone will be listed here.</p>
+      <div id="mine-empty" class="empty-state">
+        <p class="muted small" data-i18n="status.mineEmpty">Complaints you file from this phone will be listed here.</p>
+        <a class="btn accent small" href="/" data-i18n="status.reportFirst">Report a problem</a>
+      </div>
       <ul id="mine-list" class="mine-list"></ul>
     </section>
   </main>

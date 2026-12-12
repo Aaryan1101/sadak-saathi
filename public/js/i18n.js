@@ -229,7 +229,8 @@
 
       'status.title': 'Check complaint status',
       'status.hint': 'Say or type your complaint number, or just the last 6 digits.',
-      'status.placeholder': 'SS-2026-004217 or 004217',
+      'status.placeholder': 'Complaint number',
+      'status.reportFirst': 'Report a problem',
       'status.check': 'Check',
       'status.listening': 'Listening for your number…',
       'status.speak': 'Say my number',
@@ -549,7 +550,8 @@
 
       'status.title': 'शिकायत की स्थिति देखें',
       'status.hint': 'अपना शिकायत नंबर बोलिए या लिखिए, या सिर्फ़ आख़िरी 6 अंक।',
-      'status.placeholder': 'SS-2026-004217 या 004217',
+      'status.placeholder': 'शिकायत नंबर',
+      'status.reportFirst': 'समस्या दर्ज करें',
       'status.check': 'देखें',
       'status.listening': 'आपका नंबर सुन रहा हूँ…',
       'status.speak': 'नंबर बोलिए',

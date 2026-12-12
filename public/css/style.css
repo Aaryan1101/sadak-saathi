@@ -32,11 +32,12 @@
     --color-paper: oklch(16% 0.035 262); --color-paper-2: oklch(20% 0.04 262); --color-paper-3: oklch(25% 0.045 262);
     --color-ink: oklch(96% 0.012 85); --color-ink-2: oklch(86% 0.014 85); --color-muted: oklch(72% 0.03 262);
     --color-rule: oklch(32% 0.04 262);
-    --color-accent: oklch(81% 0.16 78); --color-accent-deep: oklch(84% 0.13 80); --color-accent-soft: oklch(36% 0.07 70); --color-accent-ink: oklch(20% 0.05 262);
+    --color-accent: oklch(81% 0.16 78); --color-accent-deep: oklch(84% 0.13 80); --color-accent-soft: oklch(30% 0.045 80); --color-accent-ink: oklch(20% 0.05 262);
     --color-focus: oklch(84% 0.13 80); --color-error: oklch(66% 0.18 27); --color-success: oklch(72% 0.14 150);
     --light: oklch(21% 0.04 262); --glint: oklch(32% 0.04 262);
-    --on-error: oklch(15% 0.02 27);
-    --p-mon: oklch(34% 0.06 25); --p-tue: oklch(38% 0.07 78); --p-wed: oklch(40% 0.08 80); --p-thu: oklch(27% 0.04 262);
+    --on-error: oklch(98% 0.01 27);
+    --sos: oklch(50% 0.19 27);
+    --p-mon: oklch(34% 0.06 25); --p-tue: oklch(30% 0.04 85); --p-wed: oklch(32% 0.045 85); --p-thu: oklch(27% 0.04 262);
     --p-fri: oklch(30% 0.045 262); --p-sat: oklch(33% 0.05 262); --p-sun: oklch(28% 0.035 85);
     --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.5);
     --grain: none;
@@ -713,3 +714,26 @@ html[data-level="on"] .stage .is-listening { transform: scale(calc(1.04 + var(--
 .side-btn { transition: transform var(--dur-page) var(--ease-spring), background var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .side-btn:active { transform: scale(0.9); }
 .mic-caption { font-variant-numeric: tabular-nums; white-space: pre-wrap; }
+
+/* ---- Fixes from the screen recording ---- */
+/* One way to type: the side button. The pill below the mic said the same thing twice. */
+.quiet-row #type-toggle { display: none; }
+/* Stop only exists while there is something to stop */
+.side-btn.right:disabled { transform: scale(0); pointer-events: none; }
+/* The water runs edge to edge and fades out before the caption */
+.fluid { inset: 0 calc(var(--space-lg) * -1); width: calc(100% + var(--space-lg) * 2); }
+/* Nothing scrolls into the gap under the floating dock */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(var(--space-lg) + 64px + var(--space-md) + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, color-mix(in oklab, var(--color-paper) 0%, transparent), var(--color-paper) 55%); pointer-events: none; }
+.tabbar { z-index: 40; }
+body.in-flow::after { display: none; }
+/* Carousel cards are plain: no entrance animation to ghost over a scrolling row */
+#examples > * { animation: none; }
+/* Empty list with a way forward */
+.empty-state { display: grid; justify-items: start; gap: var(--space-sm); }
+.empty-state p { margin: 0; }
+@media (prefers-color-scheme: dark) {
+  .tabbar { background: var(--color-paper-3); box-shadow: 0 0 0 var(--rule-hair) var(--color-rule), var(--shadow-lift); }
+  .tab { color: var(--color-muted); }
+  .tab[aria-current="page"] { color: var(--color-accent-ink); }
+}
+.empty-state[hidden] { display: none; }

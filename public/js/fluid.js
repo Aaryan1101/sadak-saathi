@@ -33,15 +33,17 @@
   }
 
   let width = 0; let height = 0; let ratio = 1;
-  let colours = null;
+  let colours = null; let dark = false;
   function resize() {
     ratio = Math.min(window.devicePixelRatio || 1, 2);
-    width = stage.clientWidth; height = stage.clientHeight;
+    width = canvas.clientWidth; height = canvas.clientHeight;
     canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    colours = { accent: [rgb('--color-accent', 0.5), rgb('--color-accent', 0.3), rgb('--color-accent', 0.16)], pool: [rgb('--color-accent', 0.34), rgb('--color-accent', 0.2)], deep: rgb('--color-accent-deep', 0.5) };
+    dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const a = dark ? [0.3, 0.17, 0.09] : [0.5, 0.3, 0.16];
+    colours = { accent: a.map((alpha) => rgb('--color-accent', alpha)), pool: [rgb('--color-accent', dark ? 0.34 : 0.42), rgb('--color-accent', dark ? 0.2 : 0.22)], clear: rgb('--color-accent', 0) };
   }
-  new ResizeObserver(resize).observe(stage);
+  new ResizeObserver(resize).observe(canvas);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', resize);
   window.addEventListener('sadak:language-change', resize);
 
@@ -95,7 +97,7 @@
   }
 
   function drawPool(t) {
-    const base = height * 0.9;
+    const base = height * 0.84;
     [[colours.pool[1], 0.9, 1.4], [colours.pool[0], 1, 0]].forEach(([fill, depth, offset]) => {
       ctx.beginPath();
       ctx.moveTo(0, height);
@@ -106,7 +108,9 @@
       }
       ctx.lineTo(width, height);
       ctx.closePath();
-      ctx.fillStyle = fill;
+      const gradient = ctx.createLinearGradient(0, base - 12, 0, height);
+      gradient.addColorStop(0, fill); gradient.addColorStop(1, colours.clear);
+      ctx.fillStyle = gradient;
       ctx.fill();
     });
   }
@@ -127,10 +131,11 @@
     history.push(spring.x); if (history.length > 12) history.shift();
 
     ctx.clearRect(0, 0, width, height);
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
     stepPool(listening ? level : 0);
     drawPool(clock);
 
-    const box = mic.getBoundingClientRect(); const home = stage.getBoundingClientRect();
+    const box = mic.getBoundingClientRect(); const home = canvas.getBoundingClientRect();
     const cx = box.left - home.left + box.width / 2; const cy = box.top - home.top + box.height / 2;
     const radius = box.width / 2;
     for (let index = LAYERS.length - 1; index >= 0; index -= 1) {
