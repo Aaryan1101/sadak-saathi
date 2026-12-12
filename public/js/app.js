@@ -49,8 +49,23 @@
 
   const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
+  function renderLast() {
+    const card = $('last-card');
+    const item = window.SadakMine ? SadakMine.list()[0] : null;
+    card.hidden = !item;
+    if (!item) return;
+    card.href = `${SadakNative.page('/status')}?id=${encodeURIComponent(item.id)}`;
+    $('last-id').textContent = item.id;
+    $('last-what').textContent = t(`cat.${item.category}`);
+    const status = item.status || 'Pending';
+    $('last-status').textContent = t(`status.${status}`);
+    $('last-status').className = `badge ${status.replace(/\s+/g, '-')}`;
+  }
+
   function show(view, push = true) {
     currentView = view;
+    if (view === 'home') renderLast();
+    document.body.classList.toggle('confirming', view === 'confirm');
     VIEWS.forEach((name) => { $(`view-${name}`).hidden = name !== view; });
     $('confirm-actions').hidden = view !== 'confirm';
     document.body.classList.toggle('in-flow', ['category', 'landmark', 'confirm'].includes(view));
@@ -556,6 +571,7 @@
 
   function showDone() {
     const queued = !lastResult;
+    document.querySelector('#view-done .ticket').classList.toggle('queued', queued);
     $('done-numbered').hidden = queued;
     $('done-queued').hidden = !queued;
     $('done-title').textContent = queued ? t('done.queuedTitle') : t('done.title');
@@ -882,4 +898,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', wire);
+    renderLast();
 })();

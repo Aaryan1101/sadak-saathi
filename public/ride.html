@@ -27,69 +27,67 @@
     <h1 data-i18n="ride.title">Safe ride</h1>
     <p class="lede" data-i18n="ride.hint">If you are hurt, your family gets your live location. It never calls 112 by itself.</p>
 
-    <section id="alert-panel" class="group" hidden aria-live="assertive">
-      <h2 class="group-title" id="alert-title" data-i18n="ride.alertOut">Alert sent</h2>
+    <section id="alert-panel" class="alert-panel" hidden aria-live="assertive">
+      <h2 id="alert-title" data-i18n="ride.alertOut">Alert sent</h2>
       <p id="alert-text" class="notice"></p>
-      <div class="list">
-        <a class="list-row" id="alert-sms" href="#" hidden><span data-i18n="ride.sendSms">Send SMS to contacts</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-        <button class="list-row" id="alert-share" type="button" hidden><span data-i18n="ride.shareLink">Share live location</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-        <a class="list-row danger" href="tel:112"><span data-i18n="ride.call112">Call 112</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-        <button class="list-row" id="alert-safe" type="button"><span class="ok-text" data-i18n="ride.imSafe">I am safe</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="acts">
+        <a class="act" id="alert-sms" href="#" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-i18n="ride.sendSms">Send SMS to contacts</span></a>
+        <button class="act" id="alert-share" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7h16v-7M12 16V4M8 8l4-4 4 4"/></svg><span data-i18n="ride.shareLink">Share live location</span></button>
+        <a class="act urgent" href="tel:112"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1Z"/></svg><span data-i18n="ride.call112">Call 112</span></a>
       </div>
+      <button class="btn primary block" id="alert-safe" type="button" data-i18n="ride.imSafe">I am safe</button>
     </section>
 
-    <section class="group">
+    <div class="bento">
       <button class="sos-button" id="sos-button" type="button" aria-describedby="sos-help">
         <span class="sos-big">SOS</span>
         <span class="sos-small" data-i18n="ride.sosTap">Tap for help</span>
       </button>
-      <p id="sos-help" class="footnote" data-i18n="ride.sosHelp">Tap if you need help. You get a few seconds to cancel.</p>
-      <div class="list">
-        <button class="list-row" id="voice-sos" type="button"><span data-i18n="ride.sayHelp">Say “bachao”</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-        <button class="list-row" id="test-crash" type="button"><span data-i18n="ride.test">Test with a pretend crash</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-      </div>
-      <p id="voice-heard" class="transcript" aria-live="polite" hidden></p>
-    </section>
 
-    <section class="group" id="ride-card">
-      <div class="list">
-        <label class="list-row switch">
+      <section class="tile-card" id="ride-card">
+        <label class="switch">
           <span><span class="row-title" data-i18n="ride.mode">Ride mode</span><span class="row-sub" data-i18n="ride.modeDesc">Watches for a crash and rough roads while you drive. Needs location access.</span></span>
           <input type="checkbox" id="ride-toggle" role="switch" aria-label="Ride mode">
         </label>
-      </div>
-      <p id="ride-status" class="footnote" role="status" aria-live="polite" hidden></p>
-      <p id="browser-only" class="footnote" hidden data-i18n="ride.browserOnly">Crash detection and ride mode work only in the Android app. SOS works here.</p>
-    </section>
+        <p id="ride-status" class="footnote" role="status" aria-live="polite" hidden></p>
+      </section>
 
-    <section class="group">
-      <h2 class="group-title" data-i18n="ride.contacts">Emergency contacts</h2>
-      <div class="list">
-        <label class="list-row" for="rider-name"><span class="row-title" data-i18n="ride.yourName">Your name</span><input id="rider-name" type="text" maxlength="40" autocomplete="name" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
-        <ul id="contact-list" class="rows"></ul>
-        <form id="contact-form" class="rows" novalidate>
-          <label class="list-row" for="contact-name"><span class="row-title" data-i18n="ride.contactName">Contact name</span><input id="contact-name" type="text" maxlength="40" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
-          <label class="list-row" for="contact-phone"><span class="row-title" data-i18n="ride.contactPhone">Phone number</span><input id="contact-phone" type="tel" inputmode="tel" maxlength="20" data-i18n-placeholder="ride.required" placeholder="Required"></label>
-          <button class="list-row accent-text" type="submit" data-i18n="ride.addContact">Add contact</button>
-        </form>
-      </div>
-      <p id="contact-message" class="footnote err-text" role="status" hidden></p>
+      <button class="tile-card action-card" id="voice-sos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg><span data-i18n="ride.sayHelp">Say “bachao”</span></button>
+    </div>
+    <p id="browser-only" class="notice" hidden data-i18n="ride.browserOnly">Crash detection and ride mode work only in the Android app. SOS works here.</p>
+    <p id="sos-help" class="footnote" data-i18n="ride.sosHelp">Tap if you need help. You get a few seconds to cancel.</p>
+    <p id="voice-heard" class="transcript" aria-live="polite" hidden></p>
+    <button class="chip-btn" id="test-crash" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 20h18L12 3Zm0 7v4m0 3h.01"/></svg><span data-i18n="ride.test">Test with a pretend crash</span></button>
+
+    <section class="people" aria-labelledby="people-title">
+      <h2 id="people-title" data-i18n="ride.contacts">Emergency contacts</h2>
+      <ul id="contact-list" class="avatars"></ul>
+      <button class="avatar add" id="contact-add" type="button" aria-label="Add contact"><span class="face" aria-hidden="true">+</span><span class="name" data-i18n="ride.addContact">Add contact</span></button>
+      <label class="pill-field" for="rider-name"><span class="field-label" data-i18n="ride.yourName">Your name</span><input id="rider-name" type="text" maxlength="40" autocomplete="name" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
       <p class="footnote" data-i18n="ride.contactsHint">Up to 3 people. Stored on this phone and sent only when you raise an alert.</p>
     </section>
 
-    <section class="group">
-      <h2 class="group-title" data-i18n="ride.log">Trip log</h2>
-      <div class="list">
-        <ul id="log-list" class="rows log-list"></ul>
-        <p id="log-empty" class="list-row muted" data-i18n="ride.logEmpty">Nothing yet.</p>
-        <div class="list-row split">
-          <button class="link" id="log-share" type="button" data-i18n="ride.logShare">Share log</button>
-          <button class="link danger" id="log-clear" type="button" data-i18n="ride.logClear">Clear</button>
-        </div>
+    <section class="trip" aria-labelledby="trip-title">
+      <div class="trip-head">
+        <h2 id="trip-title" data-i18n="ride.log">Trip log</h2>
+        <span class="row"><button class="link" id="log-share" type="button" data-i18n="ride.logShare">Share log</button><button class="link danger" id="log-clear" type="button" data-i18n="ride.logClear">Clear</button></span>
       </div>
+      <ol id="log-list" class="log-list"></ol>
+      <p id="log-empty" class="muted" data-i18n="ride.logEmpty">Nothing yet.</p>
       <p class="footnote" data-i18n="ride.logHint">Kept on this phone. Share it as evidence for a road complaint or a claim.</p>
     </section>
   </main>
+
+  <dialog id="contact-dialog" aria-labelledby="contact-title">
+    <h2 id="contact-title" data-i18n="ride.addContact">Add contact</h2>
+    <form id="contact-form" class="stack" novalidate>
+      <label class="pill-field" for="contact-name"><span class="field-label" data-i18n="ride.contactName">Contact name</span><input id="contact-name" type="text" maxlength="40" data-i18n-placeholder="ride.optional" placeholder="Optional"></label>
+      <label class="pill-field" for="contact-phone"><span class="field-label" data-i18n="ride.contactPhone">Phone number</span><input id="contact-phone" type="tel" inputmode="tel" maxlength="20" data-i18n-placeholder="ride.required" placeholder="Required"></label>
+      <p id="contact-message" class="notice err" role="status" hidden></p>
+      <button class="btn primary block" type="submit" data-i18n="ride.addContact">Add contact</button>
+      <button class="link-btn" id="contact-cancel" type="button" data-i18n="amb.cancel">Cancel</button>
+    </form>
+  </dialog>
 
   <dialog id="countdown-dialog" aria-labelledby="countdown-title">
     <h2 id="countdown-title"></h2>

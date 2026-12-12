@@ -17,6 +17,7 @@
       <span class="name" data-i18n="app.name">Sadak Saathi</span>
     </a>
     <div class="top-actions">
+      <a class="sos-chip" href="/ride" aria-label="Emergency SOS"><span>SOS</span></a>
       <button class="icon-btn" id="mute-button" type="button" aria-pressed="true" data-i18n-aria="voice.on" aria-label="Voice guidance on">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></svg>
       </button>
@@ -27,8 +28,9 @@
     <h1 data-i18n="status.title">Check complaint status</h1>
     <p class="lede" data-i18n="status.hint">Say or type your complaint number, or just the last 6 digits.</p>
 
-    <form id="status-form" class="card stack" novalidate>
-      <div class="input-row">
+    <form id="status-form" class="lookup" novalidate>
+      <div class="pill-field big">
+        <svg class="pin-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg>
         <input id="ref-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" data-i18n-placeholder="status.placeholder" placeholder="SS-2026-004217 or 004217" aria-label="Complaint number">
         <button class="mic-button small" id="status-mic" type="button" aria-pressed="false" data-i18n-aria="status.speak" aria-label="Say my number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
       </div>
@@ -37,11 +39,12 @@
       <p id="status-message" class="notice" role="status" aria-live="polite" hidden></p>
     </form>
 
-    <article id="result" class="card stack" hidden aria-live="polite">
-      <div class="row between">
+    <article id="result" class="result stack" hidden aria-live="polite">
+      <div class="result-head">
         <span id="r-id" class="number-inline"></span>
         <span id="r-status" class="badge"></span>
       </div>
+      <ol class="rail" id="r-rail" aria-hidden="true"></ol>
       <p id="r-headline" class="notice"></p>
       <div id="r-overdue" class="notice err" hidden data-i18n="status.overdue">Past target date</div>
       <dl class="facts">
@@ -78,7 +81,7 @@
       </div>
     </article>
 
-    <section class="card stack" aria-labelledby="mine-title">
+    <section class="mine stack" aria-labelledby="mine-title">
       <div class="row between">
         <h2 id="mine-title" data-i18n="status.mine">My complaints on this phone</h2>
         <button class="btn small" id="mine-refresh" type="button" data-i18n="status.refresh">Refresh all</button>

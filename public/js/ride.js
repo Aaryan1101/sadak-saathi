@@ -40,23 +40,29 @@
     const list = $('contact-list');
     list.replaceChildren();
     contacts().forEach((contact, index) => {
-      const row = document.createElement('li');
-      row.className = 'list-row';
-      const label = document.createElement('span');
-      label.textContent = `${contact.name || t('ride.unnamed')}, ${contact.phone}`;
+      const person = document.createElement('li');
+      person.className = 'avatar';
+      const face = document.createElement('span');
+      face.className = 'face';
+      face.textContent = (contact.name || contact.phone.replace(/\D/g, '').slice(-2) || '?').trim().charAt(0).toUpperCase();
+      face.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = contact.name || contact.phone;
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'link danger';
-      remove.textContent = t('ride.remove');
+      remove.className = 'remove';
+      remove.setAttribute('aria-label', `${t('ride.remove')} ${contact.name || contact.phone}`);
+      remove.textContent = '×';
       remove.addEventListener('click', () => {
         write(CONTACTS_KEY, contacts().filter((_, i) => i !== index));
         renderContacts();
         pushConfig();
       });
-      row.append(label, remove);
-      list.append(row);
+      person.append(face, name, remove);
+      list.append(person);
     });
-    $('contact-form').hidden = contacts().length >= MAX_CONTACTS;
+    $('contact-add').hidden = contacts().length >= MAX_CONTACTS;
   }
 
   function addContact(event) {
@@ -71,6 +77,7 @@
     $('contact-name').value = '';
     $('contact-phone').value = '';
     renderContacts();
+    $('contact-dialog').close();
     pushConfig();
   }
 
@@ -405,6 +412,8 @@
     $('rider-name').value = riderName();
     $('rider-name').addEventListener('change', (event) => { localStorage.setItem(NAME_KEY, event.target.value.trim()); pushConfig(); });
     $('contact-form').addEventListener('submit', addContact);
+    $('contact-add').addEventListener('click', () => { $('contact-message').hidden = true; $('contact-dialog').showModal(); $('contact-name').focus(); });
+    $('contact-cancel').addEventListener('click', () => $('contact-dialog').close());
     $('sos-button').addEventListener('click', () => requestHelp('sos'));
     $('test-crash').addEventListener('click', () => requestHelp('test'));
     $('voice-sos').addEventListener('click', voiceSos);

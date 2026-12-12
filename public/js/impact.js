@@ -25,6 +25,7 @@
     if (!stats) return;
     $('impact-empty').hidden = stats.total > 0;
     $('impact-stats').replaceChildren(
+      tile(pct(stats.citizenConfirmationPct), 'impact.confirmed', 'hero'),
       tile(stats.total, 'impact.total'),
       tile(stats.resolved, 'impact.resolved', 'good'),
       tile(stats.open, 'impact.open'),
@@ -32,7 +33,6 @@
       tile(stats.openOver14Days, 'impact.over14', stats.openOver14Days ? 'alert' : ''),
       tile(stats.medianDaysToFix, 'impact.median'),
       tile(pct(stats.resolvedWithinTargetPct), 'impact.inTarget'),
-      tile(pct(stats.citizenConfirmationPct), 'impact.confirmed', 'good'),
       tile(stats.reopened, 'impact.reopened', stats.reopened ? 'alert' : ''),
       tile(stats.supportersTotal, 'impact.supporters'),
     );

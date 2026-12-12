@@ -17,6 +17,7 @@
       <span class="name" data-i18n="app.name">Sadak Saathi</span>
     </a>
     <div class="top-actions">
+      <a class="sos-chip" href="/ride" aria-label="Emergency SOS"><span>SOS</span></a>
       <button class="icon-btn" id="mute-button" type="button" aria-pressed="true" data-i18n-aria="voice.on" aria-label="Voice guidance on">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></svg>
       </button>
@@ -28,11 +29,11 @@
     <p class="lede" data-i18n="impact.lede">Filing a complaint is easy. What matters is whether the road gets repaired. These numbers are live and public.</p>
     <p id="impact-empty" class="notice" hidden data-i18n="impact.none">No complaints yet.</p>
     <div class="stat-grid" id="impact-stats"></div>
-    <section class="card stack">
+    <section class="plain-section">
       <h2 data-i18n="impact.byCategory">By problem</h2>
       <div class="bars" id="impact-categories"></div>
     </section>
-    <section class="card stack">
+    <section class="plain-section">
       <h2 data-i18n="impact.targets">Repair targets (days)</h2>
       <div class="chips" id="impact-sla"></div>
       <p class="notice" data-i18n="impact.honest">A complaint only counts as fixed when citizens agree.</p>

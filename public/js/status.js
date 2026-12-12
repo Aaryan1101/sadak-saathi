@@ -47,6 +47,25 @@
     });
   }
 
+  const STEPS = ['Pending', 'In review', 'In progress', 'Resolved'];
+
+  /** Where a complaint is on its way to being fixed, as a rail of four stops. */
+  function fillRail(list, status) {
+    const at = status === 'Reopened' ? 0 : STEPS.indexOf(status);
+    list.replaceChildren(...STEPS.map((step, index) => {
+      const stop = document.createElement('li');
+      stop.className = `stop${index < at ? ' done' : ''}${index === at ? ' now' : ''}`;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      const name = document.createElement('span');
+      name.className = 'stop-name';
+      name.textContent = t(`status.${step}`);
+      stop.append(dot, name);
+      return stop;
+    }));
+    list.classList.toggle('stopped', status === 'Rejected');
+  }
+
   function render(complaint, speakIt) {
     current = complaint;
     const open = ['Pending', 'In review', 'In progress', 'Reopened'].includes(complaint.status);
@@ -55,6 +74,7 @@
     const badge = $('r-status');
     badge.textContent = t(`status.${complaint.status}`);
     badge.className = `badge ${badgeClass(complaint.status)}`;
+    fillRail($('r-rail'), complaint.status);
     $('r-headline').textContent = headline(complaint);
     $('r-created').textContent = fmt(complaint.createdAt);
     $('r-updated').textContent = fmt(complaint.updatedAt);
@@ -191,26 +211,29 @@
     $('mine-refresh').hidden = list.length === 0;
     $('mine-list').replaceChildren(...list.map((item) => {
       const li = document.createElement('li');
-      const left = document.createElement('div');
-      const id = document.createElement('div');
+      li.className = 'mine-card';
+      const top = document.createElement('div');
+      top.className = 'mine-top';
+      const id = document.createElement('span');
       id.className = 'id';
       id.textContent = item.id;
-      const meta = document.createElement('div');
-      meta.className = 'small muted';
-      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ', +1' : ''}`;
-      left.append(id, meta);
-      const right = document.createElement('div');
-      right.className = 'row';
       const badge = document.createElement('span');
       badge.className = `badge ${badgeClass(item.status || 'Pending')}`;
       badge.textContent = t(`status.${item.status || 'Pending'}`);
+      top.append(id, badge);
+      const meta = document.createElement('p');
+      meta.className = 'small muted';
+      meta.textContent = `${t(`cat.${item.category}`)}${item.supported ? ', +1' : ''}`;
+      const rail = document.createElement('ol');
+      rail.className = 'rail slim';
+      rail.setAttribute('aria-hidden', 'true');
+      fillRail(rail, item.status || 'Pending');
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'btn small';
       open.textContent = t('status.check');
       open.addEventListener('click', () => { $('ref-input').value = item.id; lookup(item.id, false); window.scrollTo(0, 0); });
-      right.append(badge, open);
-      li.append(left, right);
+      li.append(top, meta, rail, open);
       return li;
     }));
   }
