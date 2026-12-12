@@ -5,33 +5,56 @@ on:
     branches: [ 'claude/**', main ]
     paths: [ 'android/**', 'public/**', 'shared/**', 'scripts/**', 'capacitor.config.js', '.github/workflows/android.yml' ]
   workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'Deployed server URL the app talks to (https://...)'
+        required: false
+
+permissions:
+  contents: write
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Repository variable SADAK_SERVER_URL (Settings > Secrets and variables > Actions > Variables), or the dispatch input.
+      SADAK_SERVER_URL: ${{ github.event.inputs.server_url || vars.SADAK_SERVER_URL || 'https://sadak-saathi.example.org' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
       - run: npm ci
-      - name: Server tests and native matcher check
+      - name: Server tests and native logic checks
         run: |
           npm test
           sh scripts/test-android-matcher.sh
-      - name: Sync web app into the Android project
-        env:
-          # Set this repository variable to your deployed https server (Settings > Variables > Actions).
-          SADAK_SERVER_URL: ${{ vars.SADAK_SERVER_URL }}
+          sh scripts/test-android-logic.sh
+      - name: Warn when the server URL is a placeholder
         run: |
-          test -n "$SADAK_SERVER_URL" || { echo "Set the SADAK_SERVER_URL repository variable"; exit 1; }
-          npm run android:sync
+          case "$SADAK_SERVER_URL" in *example.org*) echo "::warning::SADAK_SERVER_URL is not set: the APK opens, but cannot reach a real server. Set the repository variable and re-run.";; esac
+      - name: Sync web app into the Android project
+        run: npm run android:sync
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          # The GitHub runner image ships an Android SDK.
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          ./gradlew assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: sadak-saathi-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk sadak-saathi-debug.apk
+          gh release delete apk-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create apk-latest sadak-saathi-debug.apk --prerelease --target "${GITHUB_SHA}" \
+            --title "Sadak Saathi debug APK" --notes "Debug build from commit ${GITHUB_SHA}. Server: ${SADAK_SERVER_URL}"
