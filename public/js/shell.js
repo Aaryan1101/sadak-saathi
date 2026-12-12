@@ -73,12 +73,12 @@
     incoming.hidden = false;
     incoming.scrollTop = scrolls[tab] || 0;
     if (outgoing && !options.silent && !reduce) {
-      const forward = slot > TABS.indexOf(previous);
-      const timing = { duration: 340, easing: 'cubic-bezier(.2,0,0,1)', fill: 'both' };
-      const into = incoming.animate([{ transform: `translateX(${forward ? 100 : -100}%)` }, { transform: 'translateX(0)' }], timing);
-      const out = outgoing.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${forward ? -32 : 32}%)` }], timing);
-      animating = [into, out];
-      out.onfinish = () => { if (current !== previous) outgoing.hidden = true; out.cancel(); into.cancel(); animating = []; };
+      // Fade-through for top-level tabs: the old screen fades out, then the new one fades in. They never overlap.
+      const ease = 'cubic-bezier(.2,0,0,1)';
+      const out = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'linear', fill: 'forwards' });
+      const into = incoming.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'scale(1)' }], { delay: 90, duration: 210, easing: ease, fill: 'both' });
+      animating = [out, into];
+      into.onfinish = () => { if (current !== previous) outgoing.hidden = true; out.cancel(); into.cancel(); animating = []; };
     } else if (outgoing) outgoing.hidden = true;
     window.dispatchEvent(new CustomEvent('sadak:route', { detail: { tab, params } }));
   }

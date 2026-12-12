@@ -223,7 +223,8 @@
     $('type-form').hidden = false;
     if (message) setNotice($('home-message'), message, 'warn');
     if (prefill !== undefined) $('type-input').value = prefill;
-    $('type-input').focus();
+    $('type-input').focus({ preventScroll: true });
+    $('panel-report').scrollTop = 0;
   }
 
   function micFailure(error) {
@@ -231,7 +232,9 @@
     SadakTrack.event('voice_error', { lang: SadakVoice.getLanguage() });
     const kind = SadakVoice.errorKind(error);
     const key = { denied: 'say.denied', network: 'say.network', unsupported: 'say.unsupported' }[kind] || 'say.error';
-    openTypeForm(t(key));
+    // An unclassified failure shows its code (Android's recogniser error number) so it can be reported and fixed.
+    const code = typeof error === 'string' ? error : (error && (error.code || error.message)) || '';
+    openTypeForm(kind === 'error' && code && code !== 'error' ? `${t(key)} (${code})` : t(key));
     SadakVoice.speak(t(key));
   }
 

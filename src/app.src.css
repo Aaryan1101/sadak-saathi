@@ -160,7 +160,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-header { position: fixed; inset: 0 0 auto 0; z-index: 30; padding-top: var(--safe-t); transition: transform 240ms cubic-bezier(.2,0,0,1); }
 body[data-tab="report"][data-flow="1"] .app-header { transform: translateY(-100%); }
 .viewport { position: fixed; inset: 0; overflow: hidden; }
-.panel { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; will-change: transform; }
+.panel { background-color: theme('colors.light-surface'); background-image: radial-gradient(ellipse 90% 42% at 50% -8%, rgba(107,155,242,.14), transparent 65%); position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; will-change: transform; }
 .panel::-webkit-scrollbar { display: none; }
 .panel-col { max-width: 28rem; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: calc(var(--header-h) + var(--safe-t) + 24px) 16px calc(112px + var(--safe-b)); gap: 24px; }
 body[data-tab="report"][data-flow="1"] #panel-report .panel-col { padding: 0 0 calc(24px + var(--safe-b)); gap: 0; }
@@ -189,3 +189,8 @@ dialog::backdrop { background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(4p
 #language-select { field-sizing: content; background-image: none; padding: 0; border: 0; box-shadow: none; min-width: 0; width: auto; }
 
 main.track-main { padding-top: calc(var(--header-h) + var(--safe-t) + 24px); }
+
+.dark .panel { background-color: #090A0C; background-image: radial-gradient(ellipse 90% 42% at 50% -8%, rgba(107,155,242,.085), transparent 65%), radial-gradient(circle at 88% 38%, rgba(255,255,255,.035), transparent 48%), radial-gradient(circle at 12% 72%, rgba(255,255,255,.025), transparent 50%); }
+#impact-main[data-state="loading"] #impact-hero, #impact-main[data-state="loading"] #impact-ledger, #impact-main[data-state="loading"] #impact-bycat, #impact-main[data-state="loading"] #impact-targets,
+#impact-main[data-state="error"] #impact-hero, #impact-main[data-state="error"] #impact-ledger, #impact-main[data-state="error"] #impact-bycat, #impact-main[data-state="error"] #impact-targets,
+#impact-main[data-state="empty"] #impact-hero, #impact-main[data-state="empty"] #impact-ledger, #impact-main[data-state="empty"] #impact-bycat { display: none; }

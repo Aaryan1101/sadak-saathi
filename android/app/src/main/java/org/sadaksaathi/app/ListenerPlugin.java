@@ -212,7 +212,7 @@ public class ListenerPlugin extends Plugin {
                         case SpeechRecognizer.ERROR_SERVER: finishOneShot(null, "network"); break;
                         case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
                         case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: finishOneShot(null, "language-not-supported"); break;
-                        default: finishOneShot(null, "error");
+                        default: finishOneShot(null, "error-" + error);
                     }
                 }
             });
@@ -225,7 +225,7 @@ public class ListenerPlugin extends Plugin {
             try {
                 oneShot.startListening(intent);
             } catch (RuntimeException e) {
-                finishOneShot(null, "error");
+                finishOneShot(null, "error-start");
             }
         });
     }
