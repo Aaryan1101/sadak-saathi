@@ -1,0 +1,31 @@
+# One-click server for Sadak Saathi: Render dashboard > New > Blueprint > pick this repository.
+# The disk keeps complaints between restarts (a free instance without a disk would forget them).
+services:
+  - type: web
+    name: sadak-saathi
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: sadak-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        sync: false   # your https address, e.g. https://sadak-saathi.onrender.com
+      - key: ALERT_WEBHOOK_URL
+        sync: false   # optional: SMS/WhatsApp relay for crash alerts
+      - key: ALERT_WEBHOOK_SECRET
+        sync: false
+      - key: MUNICIPAL_WEBHOOK_URL
+        sync: false   # optional: where complaints are forwarded
+      - key: MUNICIPAL_WEBHOOK_SECRET
+        sync: false
