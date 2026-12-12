@@ -247,7 +247,8 @@
     SadakTrack.event('voice_start', { lang: SadakVoice.getLanguage(), provider: SadakVoice.getProvider() });
     $('live-transcript').textContent = '…';
     setMicCaption('listening');
-    locate();
+    // On Android the microphone permission dialog must not collide with the location one: find the spot after speaking.
+    if (!(window.SadakNative && SadakNative.available())) locate();
 
     try {
       listening = SadakVoice.startRecognition({

@@ -3,6 +3,7 @@ package org.sadaksaathi.app;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -16,6 +17,8 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -45,6 +48,7 @@ public class ListenerPlugin extends Plugin {
     private SpeechRecognizer oneShot;
     private PluginCall oneShotCall;
     private boolean oneShotHolding = false;
+    private int oneShotTries = 0;
 
     // ---- permissions --------------------------------------------------------------------------
 
@@ -147,18 +151,21 @@ public class ListenerPlugin extends Plugin {
             requestPermissionForAliases(new String[] { "microphone" }, call, "afterListenPermission");
             return;
         }
+        oneShotTries = 0;
         beginListening(call);
     }
 
     @PermissionCallback
     private void afterListenPermission(PluginCall call) {
         if (!micGranted()) { call.reject("denied", "denied"); return; }
-        beginListening(call);
+        oneShotTries = 0;
+        // Let the permission dialog finish closing before the recogniser opens the microphone.
+        main.postDelayed(() -> beginListening(call), 500);
     }
 
     private void beginListening(PluginCall call) {
         main.post(() -> {
-            if (!SpeechRecognizer.isRecognitionAvailable(getContext())) { call.reject("unsupported", "unsupported"); return; }
+            if (!SpeechRecognizer.isRecognitionAvailable(getContext())) { openSystemDialog(call, "unsupported"); return; }
             cancelOneShot();
             oneShotCall = call;
             if (!oneShotHolding) { ListenService.hold(true); oneShotHolding = true; }
@@ -212,7 +219,21 @@ public class ListenerPlugin extends Plugin {
                         case SpeechRecognizer.ERROR_SERVER: finishOneShot(null, "network"); break;
                         case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
                         case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: finishOneShot(null, "language-not-supported"); break;
-                        default: finishOneShot(null, "error-" + error);
+                        case SpeechRecognizer.ERROR_CLIENT:
+                        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                        case SpeechRecognizer.ERROR_AUDIO: {
+                            // Usually a leftover recogniser or a permission dialog that just closed: try again.
+                            final PluginCall again = oneShotCall;
+                            if (again != null && oneShotTries < 2) {
+                                oneShotTries++;
+                                cancelOneShot();
+                                main.postDelayed(() -> { if (oneShotCall == again) beginListening(again); }, 450);
+                            } else {
+                                openSystemDialog(again, "error-" + error);
+                            }
+                            break;
+                        }
+                        default: openSystemDialog(oneShotCall, "error-" + error);
                     }
                 }
             });
@@ -225,9 +246,39 @@ public class ListenerPlugin extends Plugin {
             try {
                 oneShot.startListening(intent);
             } catch (RuntimeException e) {
-                finishOneShot(null, "error-start");
+                openSystemDialog(call, "error-start");
             }
         });
+    }
+
+    /** Last resort: Google's own voice dialog. Slower than the inline mic, but it works when the inline recogniser will not. */
+    private void openSystemDialog(PluginCall call, String reason) {
+        if (call == null) return;
+        oneShotCall = null;
+        cancelOneShot();
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "hi-IN"));
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        if (intent.resolveActivity(getContext().getPackageManager()) == null) { call.reject(reason, reason); return; }
+        try {
+            startActivityForResult(call, intent, "systemDialogResult");
+        } catch (RuntimeException e) {
+            call.reject(reason, reason);
+        }
+    }
+
+    @ActivityCallback
+    private void systemDialogResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject out = new JSObject();
+        String text = "";
+        if (result != null && result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+            ArrayList<String> list = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (list != null && !list.isEmpty()) text = list.get(0);
+        }
+        out.put("text", text);
+        call.resolve(out);
     }
 
     private void finishOneShot(JSObject result, String errorCode) {
