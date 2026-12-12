@@ -1,6 +1,6 @@
 /* Offline shell. The app opens with no signal; complaints made offline are queued
  * by offline.js and sent later. API calls are never cached. */
-const VERSION = 'sadak-saathi-v6';
+const VERSION = 'sadak-saathi-v7';
 const SHELL = [
   '/', '/status', '/impact', '/manifest.webmanifest', '/css/style.css',
   '/shared/parser.js', '/shared/spoken.js',

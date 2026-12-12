@@ -41,12 +41,12 @@
     list.replaceChildren();
     contacts().forEach((contact, index) => {
       const row = document.createElement('li');
-      row.className = 'contact-row';
+      row.className = 'list-row';
       const label = document.createElement('span');
       label.textContent = `${contact.name || t('ride.unnamed')} · ${contact.phone}`;
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'btn small danger';
+      remove.className = 'link danger';
       remove.textContent = t('ride.remove');
       remove.addEventListener('click', () => {
         write(CONTACTS_KEY, contacts().filter((_, i) => i !== index));
@@ -340,7 +340,7 @@
     $('ride-toggle').checked = on;
     const status = $('ride-status');
     status.hidden = !on;
-    status.className = 'small notice ok';
+    status.className = 'footnote';
     status.textContent = t('ride.on');
   }
 

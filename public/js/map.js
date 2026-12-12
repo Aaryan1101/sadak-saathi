@@ -7,7 +7,7 @@
   'use strict';
 
   const INDIA = [22.5, 79];
-  const COLORS = { Urgent: '#b42318', High: '#d97706', Normal: '#16181d', Low: '#0f7a4a' };
+  const COLORS = { Urgent: '#b42318', High: '#d97706', Normal: '#0a6cdf', Low: '#0f7a4a' };
   let tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   async function loadConfig() {

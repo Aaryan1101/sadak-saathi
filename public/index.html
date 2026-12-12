@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#16181d">
+  <meta name="theme-color" content="#f2f2f7">
   <meta name="description" content="Report civic problems — roads, lights, water, garbage, drains, animals, trees — by speaking in Hindi, Hinglish or English. Get a complaint number and track the fix.">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -15,7 +15,6 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 21 10 3h4l3 18M12 5v4M12 13v4"/></svg></span>
       <span class="name" data-i18n="app.name">Sadak Saathi</span>
     </a>
     <div class="top-actions">
@@ -47,44 +46,41 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="mic-wrap">
-          <button class="mic-button" id="mic" type="button" aria-pressed="false" data-i18n-aria="mic.aria" aria-label="Start speaking your complaint">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
-          </button>
-          <p class="mic-caption" id="mic-caption" role="status" aria-live="polite" data-i18n="mic.start">Tap to speak</p>
-        </div>
-        <p id="home-message" class="notice warn" role="status" aria-live="polite" hidden></p>
-        <p id="live-transcript" class="transcript" aria-live="polite" hidden></p>
+      <div class="mic-wrap">
+        <button class="mic-button" id="mic" type="button" aria-pressed="false" data-i18n-aria="mic.aria" aria-label="Start speaking your complaint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+        </button>
+        <p class="mic-caption" id="mic-caption" role="status" aria-live="polite" data-i18n="mic.start">Tap to speak</p>
+      </div>
+      <p id="home-message" class="notice warn" role="status" aria-live="polite" hidden></p>
+      <p id="live-transcript" class="transcript" aria-live="polite" hidden></p>
 
-        <div class="examples" id="examples">
-          <p class="section-label" data-i18n="home.try">Try saying</p>
-          <button class="example" type="button" data-i18n="home.example1">Main Sector 12 ke paas gaddha hai, bahut bada hai</button>
-          <button class="example" type="button" data-i18n="home.example2">Gandhi Chowk par streetlight band hai, andhera rehta hai</button>
-          <button class="example" type="button" data-i18n="home.example3">Park ke bahar kachra pada hai aur awara kutte bahut hain</button>
+      <section class="group" aria-labelledby="try-title">
+        <h2 class="group-title" id="try-title" data-i18n="home.try">Try saying</h2>
+        <div class="list examples" id="examples">
+          <button class="list-row example" type="button"><span data-i18n="home.example1">Main Sector 12 ke paas gaddha hai, bahut bada hai</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button class="list-row example" type="button"><span data-i18n="home.example2">Gandhi Chowk par streetlight band hai, andhera rehta hai</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button class="list-row example" type="button"><span data-i18n="home.example3">Park ke bahar kachra pada hai aur awara kutte bahut hain</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
         </div>
+      </section>
 
-        <button class="link-btn" id="type-toggle" type="button" data-i18n="home.type">Type instead</button>
-        <form id="type-form" class="stack" hidden>
-          <div class="field">
+      <section class="group" id="ambient-card">
+        <div class="list">
+          <button class="list-row" id="type-toggle" type="button"><span data-i18n="home.type">Type instead</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <form id="type-form" class="list-form" hidden>
             <label class="sr-only" for="type-input" data-i18n="home.type">Type instead</label>
             <textarea id="type-input" maxlength="500" required data-i18n-placeholder="home.typePlaceholder" placeholder="e.g. Big pothole near City Hospital, bikes are slipping"></textarea>
-          </div>
-          <button class="btn primary block" type="submit" data-i18n="home.continue">Continue</button>
-        </form>
-      </div>
+            <button class="btn primary block" type="submit" data-i18n="home.continue">Continue</button>
+          </form>
+          <label class="list-row switch">
+            <span><span class="row-title" data-i18n="amb.title">Listening mode (beta)</span><span class="row-sub" data-i18n="amb.desc">While this app is open, it listens for problem words and gently reminds you to report.</span></span>
+            <input type="checkbox" id="ambient-toggle" role="switch" aria-label="Listening mode">
+          </label>
+        </div>
+        <p id="ambient-status" class="footnote" role="status" aria-live="polite" hidden></p>
+      </section>
 
-      <div class="card" id="ambient-card">
-        <label class="switch row between">
-          <span><strong data-i18n="amb.title">Listening mode (beta)</strong><br><span class="small muted" data-i18n="amb.desc">While this app is open, it listens for problem words and gently reminds you to report.</span></span>
-          <input type="checkbox" id="ambient-toggle" role="switch" aria-label="Listening mode">
-        </label>
-        <p id="ambient-status" class="small notice ok" role="status" aria-live="polite" hidden></p>
-      </div>
-
-      <div class="row">
-        <button class="btn small" id="install-button" type="button" hidden data-i18n="home.install">Install app</button>
-      </div>
+      <button class="btn tinted block" id="install-button" type="button" hidden data-i18n="home.install">Install app</button>
 
       <details id="engine-box" class="card mt16" hidden>
         <summary data-i18n="home.engine">Voice engine</summary>
@@ -100,8 +96,9 @@
 
     <!-- FOLLOW-UP 1: only when the problem type was not understood -->
     <section id="view-category" hidden aria-labelledby="category-title">
-      <div class="card stack">
-        <h1 id="category-title" data-i18n="ask.categoryTitle">What kind of problem is it?</h1>
+      <button class="nav-back" type="button" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span data-i18n="nav.back">Back</span></button>
+      <h1 id="category-title" data-i18n="ask.categoryTitle">What kind of problem is it?</h1>
+      <div class="stack">
         <p class="transcript" id="category-heard"></p>
         <div class="tiles three" id="category-tiles">
           <button class="tile" type="button" data-category="Pothole"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="8" ry="4"/><path d="M4 14l-1-3M20 14l1-3M9.5 10 10 6M14.5 10 14 6"/></svg><span data-i18n="cat.Pothole">Pothole</span></button>
@@ -129,8 +126,9 @@
 
     <!-- FOLLOW-UP 2: only when there is no GPS and no landmark -->
     <section id="view-landmark" hidden aria-labelledby="landmark-title">
-      <div class="card stack">
-        <h1 id="landmark-title" data-i18n="ask.landmarkTitle">Which landmark is nearby?</h1>
+      <button class="nav-back" type="button" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span data-i18n="nav.back">Back</span></button>
+      <h1 id="landmark-title" data-i18n="ask.landmarkTitle">Which landmark is nearby?</h1>
+      <div class="stack">
         <div class="input-row">
           <input id="landmark-ask-input" type="text" maxlength="120" data-i18n-placeholder="ask.landmarkPlaceholder" placeholder="e.g. opposite City Hospital" aria-label="Landmark">
           <button class="mic-button small" id="landmark-mic" type="button" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
@@ -144,37 +142,38 @@
 
     <!-- CONFIRM -->
     <section id="view-confirm" hidden aria-labelledby="confirm-title">
+      <button class="nav-back" type="button" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span data-i18n="nav.back">Back</span></button>
       <h1 id="confirm-title" data-i18n="confirm.title">Check and send</h1>
-      <div class="card stack">
-        <p class="notice" id="c-summary" role="status" aria-live="polite"></p>
+      <p class="notice" id="c-summary" role="status" aria-live="polite"></p>
 
-        <div id="dup-panel" class="notice warn stack" hidden>
-          <div>
-            <strong data-i18n="dup.title">Already reported nearby</strong>
-            <p id="dup-body" class="mt4"></p>
-            <ul id="dup-list" class="small plain-list"></ul>
-          </div>
-          <div class="row">
-            <button class="btn accent" id="dup-support" type="button" data-i18n="dup.support">Me too — add my voice</button>
-            <button class="btn small" id="dup-new" type="button" data-i18n="dup.new">This is a different spot</button>
-          </div>
-        </div>
-        <div id="dup-thanks" class="notice ok stack" hidden>
-          <p id="dup-thanks-text"></p>
-          <div class="row">
-            <a class="btn small" id="dup-track" href="/status" data-i18n="done.track">Track status</a>
-            <button class="btn small" id="dup-done" type="button" data-i18n="done.another">Report another</button>
-          </div>
-        </div>
-
+      <div id="dup-panel" class="notice warn stack" hidden>
         <div>
-          <p class="section-label" data-i18n="confirm.heard">You said</p>
-          <p class="transcript" id="c-transcript"></p>
+          <strong data-i18n="dup.title">Already reported nearby</strong>
+          <p id="dup-body" class="mt4"></p>
+          <ul id="dup-list" class="small plain-list"></ul>
         </div>
+        <div class="row">
+          <button class="btn accent" id="dup-support" type="button" data-i18n="dup.support">Me too — add my voice</button>
+          <button class="btn small" id="dup-new" type="button" data-i18n="dup.new">This is a different spot</button>
+        </div>
+      </div>
+      <div id="dup-thanks" class="notice ok stack" hidden>
+        <p id="dup-thanks-text"></p>
+        <div class="row">
+          <a class="btn small" id="dup-track" href="/status" data-i18n="done.track">Track status</a>
+          <button class="btn small" id="dup-done" type="button" data-i18n="done.another">Report another</button>
+        </div>
+      </div>
 
-        <div class="field">
-          <label for="c-category" data-i18n="confirm.category">Problem</label>
-          <select id="c-category">
+      <section class="group">
+        <h2 class="group-title" data-i18n="confirm.heard">You said</h2>
+        <p class="transcript" id="c-transcript"></p>
+      </section>
+
+      <section class="group">
+        <div class="list">
+          <label class="list-row" for="c-category"><span class="row-title" data-i18n="confirm.category">Problem</span>
+            <select id="c-category" class="row-select">
             <option value="Pothole" data-i18n="cat.Pothole">Pothole</option>
             <option value="Road damage" data-i18n="cat.Road damage">Broken road</option>
             <option value="Streetlight" data-i18n="cat.Streetlight">Streetlight</option>
@@ -190,56 +189,62 @@
             <option value="Tree / park" data-i18n="cat.Tree / park">Tree / park</option>
             <option value="Pollution / noise" data-i18n="cat.Pollution / noise">Pollution / noise</option>
             <option value="Other" data-i18n="cat.Other">Other</option>
-          </select>
+          </select></label>
         </div>
+      </section>
 
-        <div>
-          <p class="label section-label" data-i18n="confirm.severity">How serious?</p>
-          <div class="seg" id="c-severity" role="group" data-i18n-aria="confirm.severity" aria-label="How serious?"></div>
-        </div>
+      <section class="group">
+        <h2 class="group-title" data-i18n="confirm.severity">How serious?</h2>
+        <div class="seg" id="c-severity" role="group" data-i18n-aria="confirm.severity" aria-label="How serious?"></div>
+      </section>
 
-        <div class="field">
-          <span class="label" data-i18n="confirm.where">Where</span>
-          <p id="c-gps" class="notice" role="status" aria-live="polite"></p>
-          <button class="btn small" id="c-gps-retry" type="button" hidden data-i18n="gps.retry">Use my location</button>
-          <div id="c-map" class="map" role="application" aria-label="Map: drag the pin to the exact spot"></div>
-          <p id="c-map-hint" class="small muted" data-i18n="map.hint">Tap the map or drag the pin to the exact spot.</p>
-          <label class="sr-only" for="c-landmark" data-i18n="confirm.landmark">Landmark</label>
-          <div class="input-row">
+      <section class="group">
+        <h2 class="group-title" data-i18n="confirm.where">Where</h2>
+        <div id="c-map" class="map" role="application" aria-label="Map: drag the pin to the exact spot"></div>
+        <p id="c-gps" class="footnote" role="status" aria-live="polite"></p>
+        <button class="btn tinted small" id="c-gps-retry" type="button" hidden data-i18n="gps.retry">Use my location</button>
+        <p id="c-map-hint" class="footnote" data-i18n="map.hint">Tap the map or drag the pin to the exact spot.</p>
+        <div class="list">
+          <div class="list-row">
+            <label class="sr-only" for="c-landmark" data-i18n="confirm.landmark">Landmark</label>
             <input id="c-landmark" type="text" maxlength="120" data-i18n-placeholder="confirm.landmarkPlaceholder" placeholder="Sector 12, near City Hospital">
             <button class="mic-button small" id="c-landmark-mic" type="button" aria-pressed="false" data-i18n-aria="ask.speak" aria-label="Answer by voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
           </div>
         </div>
+      </section>
 
-        <div class="field">
-          <label for="c-description" data-i18n="confirm.description">Details</label>
-          <textarea id="c-description" maxlength="500"></textarea>
-        </div>
+      <section class="group">
+        <label class="group-title" for="c-description" data-i18n="confirm.description">Details</label>
+        <div class="list"><textarea id="c-description" maxlength="500"></textarea></div>
+      </section>
 
-        <div class="field">
-          <span class="label"><span data-i18n="confirm.photo">Photo</span> · <span class="muted" data-i18n="confirm.optional">optional</span></span>
-          <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
-          <label class="btn" id="photo-label" for="photo-input" data-i18n="photo.add">Take or choose a photo</label>
+      <section class="group">
+        <h2 class="group-title"><span data-i18n="confirm.photo">Photo</span> · <span data-i18n="confirm.optional">optional</span></h2>
+        <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
+        <div class="list">
+          <label class="list-row" id="photo-label" for="photo-input"><span data-i18n="photo.add">Take or choose a photo</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></label>
           <img id="photo-preview" class="photo-preview" alt="" hidden>
-          <div class="row" id="photo-actions" hidden>
-            <label class="btn small" for="photo-input" data-i18n="photo.change">Change</label>
-            <button class="btn small danger" id="photo-remove" type="button" data-i18n="photo.remove">Remove</button>
+          <div class="list-row" id="photo-actions" hidden>
+            <label class="link" for="photo-input" data-i18n="photo.change">Change</label>
+            <button class="link danger" id="photo-remove" type="button" data-i18n="photo.remove">Remove</button>
           </div>
-          <p id="photo-message" class="small muted" role="status" aria-live="polite" data-i18n="photo.hint">A photo helps the crew, but is not needed.</p>
         </div>
+        <p id="photo-message" class="footnote" role="status" aria-live="polite" data-i18n="photo.hint">A photo helps the crew, but is not needed.</p>
+      </section>
 
-        <details>
-          <summary data-i18n="contact.title">Phone number (optional)</summary>
-          <div class="stack mt10">
-            <p class="small muted" data-i18n="contact.hint">Only so the crew can call if they cannot find the spot. Never shown publicly.</p>
-            <div class="field"><label for="c-name" data-i18n="contact.name">Name</label><input id="c-name" type="text" maxlength="60" autocomplete="name"></div>
-            <div class="field"><label for="c-phone" data-i18n="contact.phone">Mobile number</label><input id="c-phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel"></div>
+      <section class="group">
+        <details class="list">
+          <summary class="list-row" data-i18n="contact.title">Phone number (optional)</summary>
+          <div class="list-form">
+            <p class="footnote" data-i18n="contact.hint">Only so the crew can call if they cannot find the spot. Never shown publicly.</p>
+            <label class="list-row" for="c-name"><span class="row-title" data-i18n="contact.name">Name</span><input id="c-name" type="text" maxlength="60" autocomplete="name"></label>
+            <label class="list-row" for="c-phone"><span class="row-title" data-i18n="contact.phone">Mobile number</span><input id="c-phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel"></label>
           </div>
         </details>
+      </section>
 
-        <p id="c-message" class="notice err" role="alert" hidden></p>
-        <button class="link-btn" id="c-restart" type="button" data-i18n="confirm.back">Start over</button>
-      </div>
+      <p id="c-message" class="notice err" role="alert" hidden></p>
+      <button class="link-btn" id="c-restart" type="button" data-i18n="confirm.back">Start over</button>
     </section>
 
     <!-- DONE -->

@@ -781,6 +781,7 @@
     $('c-submit').addEventListener('click', submit);
     $('c-say').addEventListener('click', sayYes);
     $('c-restart').addEventListener('click', resetFlow);
+    document.querySelectorAll('[data-back]').forEach((button) => button.addEventListener('click', () => window.history.back()));
     $('dup-support').addEventListener('click', supportExisting);
     $('dup-new').addEventListener('click', () => { $('dup-panel').hidden = true; });
     $('dup-done').addEventListener('click', resetFlow);
