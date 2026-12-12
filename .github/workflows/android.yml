@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Repository variable SADAK_SERVER_URL (Settings > Secrets and variables > Actions > Variables), or the dispatch input.
-      SADAK_SERVER_URL: ${{ github.event.inputs.server_url || vars.SADAK_SERVER_URL || 'https://sadak-saathi.example.org' }}
+      SADAK_SERVER_URL: ${{ github.event.inputs.server_url || vars.SADAK_SERVER_URL || 'https://sadak-saathi.onrender.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
