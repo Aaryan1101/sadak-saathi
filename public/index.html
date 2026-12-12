@@ -30,6 +30,7 @@
           <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">translate</span>
           <select id="language-select" class="bg-transparent border-0 p-0 pr-0 focus:ring-0 font-label text-label-md tx-on appearance-none" aria-label="Language / भाषा"></select>
         </label>
+        <a class="ic-btn" id="account-link" href="#/account" data-i18n-aria="acct.open" aria-label="Account profile"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span></a>
       </div>
     </div>
   </header>
@@ -300,21 +301,18 @@
                     <span class="font-body text-body-md tx-on" id="c-transcript"></span>
                   </div>
                 </div>
-              </div>
-              <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <div class="flex items-center gap-gutter-sm min-w-0">
-                  <span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">photo_camera</span>
-                  <div class="flex flex-col min-w-0">
-                    <span class="font-title text-title-md tx-on" data-i18n="photo.title">Photo (optional)</span>
-                    <span id="photo-message" class="font-body text-body-md tx-var" role="status" aria-live="polite" data-i18n="photo.hint">A photo helps the crew, but is not needed.</span>
+                <div class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm min-w-0">
+                    <span class="material-symbols-outlined text-title-lg tx-pri mt-0.5" aria-hidden="true">photo_camera</span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md tx-var" data-i18n="photo.title">Photo (optional)</span>
+                      <span id="photo-message" class="font-body text-body-md tx-on break-all" role="status" aria-live="polite" data-i18n="photo.hint">Add if safe to snap</span>
+                    </div>
                   </div>
+                  <label id="photo-label" for="photo-input" class="chip-btn" data-i18n="photo.addShort">Add</label>
+                  <div id="photo-actions" hidden><button id="photo-remove" type="button" class="chip-btn" data-i18n="photo.remove">Remove</button></div>
+                  <input id="photo-input" class="sr-only" type="file" accept="image/*" capture="environment">
                 </div>
-                <div class="flex items-center gap-gutter-sm shrink-0">
-                  <img id="photo-preview" class="w-12 h-12 rounded-lg object-cover" alt="" hidden>
-                  <label id="photo-label" for="photo-input" class="btn-quiet cursor-pointer" data-i18n="photo.addShort">Add photo</label>
-                  <div id="photo-actions" hidden><button id="photo-remove" type="button" class="ic-btn" data-i18n-aria="photo.remove" aria-label="Remove photo"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span></button></div>
-                </div>
-                <input id="photo-input" class="sr-only" type="file" accept="image/*" capture="environment">
               </div>
               <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <span class="font-body text-body-md tx-var" data-i18n="confirm.target">Target resolution</span>
@@ -345,6 +343,7 @@
           </div>
           <!-- Details the scripts still read and write (severity from the words spoken, the exact pin from GPS). Not part of the screen. -->
           <div hidden>
+            <img id="photo-preview" alt="" hidden>
             <div id="c-severity"></div>
             <select id="c-category">
             <option value="Pothole" data-i18n="cat.Pothole">Pothole</option>
@@ -436,14 +435,10 @@
             <button class="btn-primary" id="alert-safe" type="button" data-i18n="ride.imSafe">I am safe</button>
           </div>
         </section>
-        <section aria-label="Emergency SOS" class="flex flex-col items-center gap-gutter-md py-gutter-sm text-center">
-          <button id="sos-button" type="button" aria-describedby="voice-heard" class="fx inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-sos-red text-on-sos-red ring-8 ring-light-tertiary-container dark:ring-dark-tertiary-container">
-            <span class="material-symbols-outlined text-display-lg fill" aria-hidden="true">sos</span>
-            <span class="font-label text-label-lg" data-i18n="ride.sosTap">Tap for SOS</span>
-          </button>
-          <button id="voice-sos" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">
-            <span class="material-symbols-outlined text-body-lg tx-pri" aria-hidden="true">record_voice_over</span>
-            <span class="font-label text-label-md tx-var" data-i18n="ride.sayHelp">Say "Bachao" anytime</span>
+        <section aria-label="Automated protection" class="flex flex-col items-center gap-gutter-sm text-center">
+          <button id="voice-sos" type="button" aria-describedby="voice-heard" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-title-lg tx-pri fill" aria-hidden="true">shield</span>
+            <span id="watch-text" class="font-label text-label-md tx-on"></span>
           </button>
           <p id="voice-heard" class="font-mono text-mono-sm tx-var" aria-live="polite" hidden></p>
         </section>
@@ -522,14 +517,20 @@
             <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.reported">Reported</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-created"></dd></div>
             <div class="flex flex-col gap-gutter-xs"><dt class="font-label text-label-md tx-var" data-i18n="status.updated">Last updated</dt><dd class="font-body text-body-md tx-on tabular-nums" id="r-updated"></dd></div>
           </dl>
-          <div id="r-overdue" class="notice warn flex items-center gap-gutter-sm" hidden>
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">warning</span>
-            <span data-i18n="status.overdue">Past target date</span>
+          <div id="r-overdue" class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md" hidden>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg tx-tert" aria-hidden="true">schedule</span>
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg tx-tert" data-i18n="status.overdue">Past target date</span>
+                <span id="r-overdue-sub" class="font-body text-body-md tx-var"></span>
+              </div>
+            </div>
+            <span id="r-overdue-days" class="font-mono text-mono-sm tx-tert tabular-nums shrink-0"></span>
           </div>
-          <section class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant" aria-labelledby="r-history-title">
-            <h3 id="r-history-title" class="font-title text-title-md tx-on" data-i18n="status.history">What happened</h3>
-            <ol id="r-history" class="flex flex-col gap-gutter-md list-none m-0 p-0"></ol>
-          </section>
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <span id="r-history-title" class="font-title text-title-md tx-on" data-i18n="status.history">What happened</span>
+            <ul id="r-history" class="flex flex-col gap-gutter-sm list-none m-0 p-0" aria-labelledby="r-history-title"></ul>
+          </div>
           <div class="flex items-center gap-gutter-md">
             <button type="button" id="r-hear" class="btn-secondary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">volume_up</span><span data-i18n="status.hearIt">Hear it</span></button>
             <button type="button" id="support-button" class="btn-primary !min-h-12 flex-1"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">thumb_up</span><span class="tabular-nums" id="support-label"></span></button>
@@ -635,12 +636,180 @@
   </dialog>
 
   <noscript><p class="notice err">Sadak Saathi needs JavaScript for voice input and complaint submission.</p></noscript>
+
+  <!-- Account screens: full-screen pages above the tabs. They slide in over the app and hide the header and dock. -->
+  <div id="pages">
+    <section class="page" id="page-login" data-page="login" aria-labelledby="login-title" hidden>
+      <main class="page-col justify-between gap-gutter-xl pt-section">
+        <div class="flex flex-col gap-gutter-xl">
+          <div class="flex flex-col items-center text-center gap-gutter-md pt-gutter-md">
+            <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container"><span class="material-symbols-outlined text-headline-lg fill" aria-hidden="true">campaign</span></span>
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 id="login-title" class="font-headline text-headline-lg tx-on" data-i18n="auth.welcome">Welcome back</h1>
+              <p class="font-body text-body-md tx-var" data-i18n="auth.signinSub">Sign in to track your civic reports and Safe ride alerts</p>
+            </div>
+          </div>
+          <form id="login-form" class="flex flex-col gap-gutter-lg" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="login-id" class="font-label text-label-md tx-var" data-i18n="auth.id">Phone or email</label>
+              <input id="login-id" type="text" inputmode="email" autocomplete="username" autocapitalize="none" class="field !rounded-xl" placeholder="+91 98104 22190">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <label for="login-password" class="font-label text-label-md tx-var" data-i18n="auth.password">Password</label>
+                <button type="button" class="font-label text-label-md tx-pri" data-toggle-password="login-password"><span data-i18n="auth.show">Show</span></button>
+              </div>
+              <input id="login-password" type="password" autocomplete="current-password" class="field !rounded-xl" data-i18n-placeholder="auth.passwordPh" placeholder="Enter password">
+            </div>
+            <p id="login-message" class="notice err" role="alert" hidden></p>
+            <button class="btn-primary" type="submit" id="login-submit"><span data-i18n="auth.signin">Sign in</span></button>
+          </form>
+        </div>
+        <div class="flex items-center justify-center gap-gutter-xs pt-gutter-lg">
+          <span class="font-body text-body-md tx-var" data-i18n="auth.new">New to Sadak Saathi?</span>
+          <a href="#/signup" class="font-label text-label-lg tx-pri" data-i18n="auth.create">Create account</a>
+        </div>
+      </main>
+    </section>
+
+    <section class="page" id="page-signup" data-page="signup" aria-labelledby="signup-title" hidden>
+      <header class="task-header flex items-center gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <a class="ic-btn" href="#/login" data-i18n-aria="auth.backSignin" aria-label="Back to sign in"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></a>
+        <span class="font-headline text-title-lg tx-on" data-i18n="auth.create">Create account</span>
+      </header>
+      <main class="page-col justify-between gap-gutter-xl pt-gutter-xl">
+        <div class="flex flex-col gap-gutter-xl">
+          <section class="flex flex-col gap-gutter-xs">
+            <h1 id="signup-title" class="font-headline text-headline-lg tx-on" data-i18n="auth.joinTitle">Join Sadak Saathi</h1>
+            <p class="font-body text-body-md tx-var" data-i18n="auth.joinSub">Set up your citizen profile and preferred voice language.</p>
+          </section>
+          <form id="signup-form" class="flex flex-col gap-gutter-lg" novalidate>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-name" class="font-label text-label-md tx-var" data-i18n="auth.name">Full name</label>
+              <input id="signup-name" type="text" autocomplete="name" maxlength="60" class="field !rounded-xl" data-i18n-placeholder="auth.namePh" placeholder="Your name">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-phone" class="font-label text-label-md tx-var" data-i18n="auth.mobile">Mobile number</label>
+              <input id="signup-phone" type="tel" autocomplete="tel" class="field !rounded-xl" placeholder="+91 98104 22190">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-email" class="font-label text-label-md tx-var" data-i18n="auth.email">Email (optional)</label>
+              <input id="signup-email" type="email" autocomplete="email" autocapitalize="none" maxlength="120" class="field !rounded-xl" placeholder="name@example.com">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="signup-ward" class="font-label text-label-md tx-var" data-i18n="auth.ward">Home ward or area</label>
+              <input id="signup-ward" type="text" maxlength="80" class="field !rounded-xl" data-i18n-placeholder="auth.wardPh" placeholder="Area or ward">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <label for="signup-password" class="font-label text-label-md tx-var" data-i18n="auth.password">Password</label>
+                <button type="button" class="font-label text-label-md tx-pri" data-toggle-password="signup-password"><span data-i18n="auth.show">Show</span></button>
+              </div>
+              <input id="signup-password" type="password" autocomplete="new-password" class="field !rounded-xl" data-i18n-placeholder="auth.newPasswordPh" placeholder="At least 8 characters">
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-md tx-var" data-i18n="auth.lang">Preferred voice language</span>
+              <div class="flex flex-wrap gap-gutter-sm" id="signup-langs" role="radiogroup" aria-label="Preferred voice language">
+                <button type="button" class="lang-chip" role="radio" aria-checked="false" data-lang="English">English</button>
+                <button type="button" class="lang-chip" role="radio" aria-checked="false" data-lang="Hindi">Hindi</button>
+                <button type="button" class="lang-chip" role="radio" aria-checked="true" data-lang="Hinglish">Hinglish</button>
+              </div>
+            </div>
+            <p id="signup-message" class="notice err" role="alert" hidden></p>
+            <button class="btn-primary" type="submit" id="signup-submit"><span data-i18n="auth.create">Create account</span></button>
+          </form>
+        </div>
+        <div class="flex items-center justify-center gap-gutter-xs pt-gutter-md">
+          <span class="font-body text-body-md tx-var" data-i18n="auth.have">Already have an account?</span>
+          <a href="#/login" class="font-label text-label-lg tx-pri" data-i18n="auth.signin">Sign in</a>
+        </div>
+      </main>
+    </section>
+
+    <section class="page" id="page-account" data-page="account" aria-labelledby="account-title" hidden>
+      <header class="task-header flex items-center justify-between gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <button class="ic-btn" type="button" data-page-back data-i18n-aria="nav.back" aria-label="Back"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></button>
+          <span id="account-title" class="font-headline text-title-lg tx-on" data-i18n="acct.title">Account</span>
+        </div>
+        <a class="ic-btn" href="#/settings" data-i18n-aria="acct.settings" aria-label="Open settings"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span></a>
+      </header>
+      <main class="page-col justify-between gap-gutter-xl pt-gutter-xl">
+        <div class="flex flex-col gap-gutter-xl">
+          <article class="card !flex-row items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span id="acct-initial" class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-headline text-headline-md shrink-0"></span>
+              <div class="flex flex-col min-w-0">
+                <h1 id="acct-name" class="font-headline text-title-lg tx-on break-words"></h1>
+                <span id="acct-phone" class="font-mono text-mono-sm tx-var tabular-nums"></span>
+                <span id="acct-ward" class="font-label text-label-md tx-pri break-words"></span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-headline-md tx-pri fill shrink-0" aria-hidden="true">verified</span>
+          </article>
+          <section class="flex flex-col gap-gutter-sm" aria-labelledby="acct-details-title">
+            <h2 id="acct-details-title" class="font-title text-title-md tx-on" data-i18n="acct.details">Account details</h2>
+            <article class="card">
+              <div class="flex items-center justify-between gap-gutter-md"><span class="font-body text-body-md tx-var" data-i18n="acct.email">Email</span><span id="acct-email" class="font-body text-body-md tx-on break-all text-right"></span></div>
+              <div class="flex items-center justify-between gap-gutter-md"><span class="font-body text-body-md tx-var" data-i18n="acct.voice">Voice language</span><span id="acct-lang" class="font-body text-body-md tx-on text-right"></span></div>
+            </article>
+          </section>
+          <section class="flex flex-col gap-gutter-sm" aria-label="Account shortcuts">
+            <a href="#/status" data-go="status" class="spot-row">
+              <div class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">assignment</span><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="acct.reports">My reports</span><span id="acct-reports" class="font-body text-body-md tx-var"></span></div></div>
+              <span class="material-symbols-outlined text-title-lg tx-var" aria-hidden="true">chevron_right</span>
+            </a>
+            <a href="#/ride" data-go="ride" class="spot-row">
+              <div class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">contacts</span><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="ride.contacts">Emergency contacts</span><span id="acct-contacts" class="font-body text-body-md tx-var"></span></div></div>
+              <span class="material-symbols-outlined text-title-lg tx-var" aria-hidden="true">chevron_right</span>
+            </a>
+            <a href="#/settings" class="spot-row">
+              <div class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-title-lg tx-pri" aria-hidden="true">tune</span><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="acct.prefs">Preferences &amp; privacy</span><span class="font-body text-body-md tx-var" data-i18n="acct.prefsSub">Voice readback, crash watch, data</span></div></div>
+              <span class="material-symbols-outlined text-title-lg tx-var" aria-hidden="true">chevron_right</span>
+            </a>
+          </section>
+        </div>
+        <div class="pt-gutter-md"><button type="button" id="signout" class="btn-secondary w-full"><span data-i18n="acct.signout">Sign out</span></button></div>
+      </main>
+    </section>
+
+    <section class="page" id="page-settings" data-page="settings" aria-labelledby="settings-title" hidden>
+      <header class="task-header flex items-center gap-gutter-sm px-page-margin py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <a class="ic-btn" href="#/account" data-i18n-aria="nav.back" aria-label="Back"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span></a>
+        <span id="settings-title" class="font-headline text-title-lg tx-on" data-i18n="acct.prefs">Preferences &amp; privacy</span>
+      </header>
+      <main class="page-col justify-between gap-gutter-xl pt-gutter-xl">
+        <div class="flex flex-col gap-gutter-xl">
+          <section class="flex flex-col gap-gutter-sm" aria-labelledby="set-voice-title">
+            <h2 id="set-voice-title" class="font-title text-title-md tx-on" data-i18n="set.voice">Voice &amp; language</h2>
+            <label class="toggle-card"><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="set.readback">Voice readback</span><span class="font-body text-body-md tx-var" data-i18n="set.readbackSub">Speak confirmations and status updates</span></div><input type="checkbox" class="switch-input" role="switch" data-setting="readback"></label>
+            <label class="toggle-card"><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="set.hinglish">Auto-detect Hinglish</span><span class="font-body text-body-md tx-var" data-i18n="set.hinglishSub">Switch seamlessly between Hindi and English</span></div><input type="checkbox" class="switch-input" role="switch" data-setting="hinglish"></label>
+          </section>
+          <section class="flex flex-col gap-gutter-sm" aria-labelledby="set-safety-title">
+            <h2 id="set-safety-title" class="font-title text-title-md tx-on" data-i18n="set.safety">Safety &amp; alerts</h2>
+            <label class="toggle-card"><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="set.crash">Automated crash watch</span><span class="font-body text-body-md tx-var" data-i18n="set.crashSub">Notify emergency contacts if a crash is detected</span></div><input type="checkbox" class="switch-input" role="switch" data-setting="crashWatch"></label>
+            <label class="toggle-card"><div class="flex flex-col"><span class="font-title text-title-md tx-on" data-i18n="set.clips">Delete voice clips immediately</span><span class="font-body text-body-md tx-var" data-i18n="set.clipsSub">Only keep text transcripts on civic tickets</span></div><input type="checkbox" class="switch-input" role="switch" data-setting="deleteClips"></label>
+          </section>
+        </div>
+        <div class="pt-gutter-md flex flex-col gap-gutter-md">
+          <div id="delete-confirm" class="flex flex-col gap-gutter-sm" hidden>
+            <label for="delete-password" class="font-label text-label-md tx-var" data-i18n="set.deletePw">Enter your password to delete your account</label>
+            <input id="delete-password" type="password" autocomplete="current-password" class="field !rounded-xl">
+            <p id="delete-message" class="notice err" role="alert" hidden></p>
+          </div>
+          <button type="button" id="delete-account" class="btn-secondary !text-light-tertiary dark:!text-dark-tertiary"><span id="delete-label" data-i18n="set.delete">Delete account</span></button>
+        </div>
+      </main>
+    </section>
+  </div>
+
   <script src="/js/config.js"></script>
   <script src="/js/native.js"></script>
   <script src="/shared/parser.js"></script>
   <script src="/shared/spoken.js"></script>
   <script src="/js/i18n.js"></script>
   <script src="/js/voice.js"></script>
+  <script src="/js/account.js"></script>
   <script src="/js/wispr.js"></script>
   <script src="/js/mine.js"></script>
   <script src="/js/photo.js"></script>

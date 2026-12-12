@@ -88,6 +88,7 @@ function createStore(filePath = DEFAULT_DATA_FILE) {
   }
 
   return {
+    directory,
     filePath,
     photoDir,
 

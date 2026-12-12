@@ -594,7 +594,7 @@
     $('photo-message').textContent = t('photo.working');
     try {
       photo = await SadakPhoto.compressPhoto(file);
-      $('photo-message').textContent = t('photo.ready');
+      $('photo-message').textContent = file.name || t('photo.ready');
     } catch (error) {
       photo = '';
       $('photo-message').textContent = error.message;

@@ -38,7 +38,7 @@
     try {
       const response = await fetch('/api/complaints', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(window.SadakAccount ? window.SadakAccount.authHeader() : {}) },
         body: JSON.stringify(payload),
         signal: controller.signal,
       });

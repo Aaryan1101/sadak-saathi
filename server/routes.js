@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const { parseComplaint, CATEGORIES, SEVERITIES } = require('../shared/parser');
 const { extractComplaintRef } = require('../shared/spoken');
 const domain = require('./domain');
+const { createAccounts, AccountError } = require('./accounts');
 const { createAuth } = require('./auth');
 const { createLimiter, limitMiddleware, clientKey } = require('./limits');
 const { createDispatcher } = require('./alerts');
@@ -124,6 +125,8 @@ function createRouter({
   if (!store) throw new Error('createRouter requires a store.');
   const router = express.Router();
   const auth = createAuth({ password: adminPassword, secret: sessionSecret, now });
+  const accounts = createAccounts({ directory: store.directory, secret: sessionSecret, now });
+  const authLimiter = createLimiter({ limit: 20, windowMs: 15 * 60 * 1000, now });
   const municipal = createMunicipal({
     store,
     url: municipalWebhookUrl,
@@ -377,8 +380,9 @@ function createRouter({
         throw new InputError('Add a landmark or allow location so the crew can find the spot.');
       }
       const accuracy = typeof body.accuracy === 'number' && body.accuracy >= 0 && body.accuracy < 100000 ? Math.round(body.accuracy) : undefined;
-      const contactName = stringField(body.contactName || '', 'Name', { max: 60 });
-      const contactPhone = normalizePhone(body.contactPhone || '');
+      const citizen = accounts.fromRequest(req);
+      const contactName = citizen ? citizen.name : stringField(body.contactName || '', 'Name', { max: 60 });
+      const contactPhone = citizen ? citizen.phone : normalizePhone(body.contactPhone || '');
       const photoBuffer = decodePhoto(body.photo);
 
       let id;
@@ -403,6 +407,7 @@ function createRouter({
         hasPhoto: Boolean(photoBuffer),
         contactName,
         contactPhone,
+        ...(citizen ? { userId: citizen.id } : {}),
         department: departmentFor(category),
         status: 'Pending',
         adminNote: '',
@@ -432,6 +437,57 @@ function createRouter({
       res.status(400).json({ error: error.message });
     }
   });
+
+  // ---- Citizen accounts ----------------------------------------------------------------
+
+  const wrapAccount = (handler) => async (req, res) => {
+    try { await handler(req, res); } catch (error) {
+      if (!(error instanceof AccountError)) throw error;
+      res.status(error.status).json({ error: error.message });
+    }
+  };
+  const needCitizen = (req, res) => {
+    const user = accounts.fromRequest(req);
+    if (!user) { res.status(401).json({ error: 'Please sign in.' }); return null; }
+    return user;
+  };
+
+  router.post('/api/auth/signup', limitMiddleware(authLimiter, 'Too many attempts. Please wait a few minutes.'), wrapAccount(async (req, res) => {
+    res.status(201).json(await accounts.signup(req.body || {}));
+  }));
+  router.post('/api/auth/login', limitMiddleware(authLimiter, 'Too many attempts. Please wait a few minutes.'), wrapAccount(async (req, res) => {
+    res.json(await accounts.login(req.body || {}));
+  }));
+  router.get('/api/me', (req, res) => {
+    const user = needCitizen(req, res);
+    if (user) res.json({ user: accounts.view(user) });
+  });
+  router.patch('/api/me', wrapAccount(async (req, res) => {
+    const user = needCitizen(req, res);
+    if (user) res.json({ user: accounts.update(user, req.body || {}) });
+  }));
+  router.get('/api/me/complaints', (req, res) => {
+    const user = needCitizen(req, res);
+    if (!user) return;
+    const mine = store.getAll().filter((complaint) => complaint.userId === user.id)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    res.json({
+      submitted: mine.length,
+      resolved: mine.filter((complaint) => !domain.isOpen(complaint)).length,
+      complaints: mine.slice(0, 50).map((complaint) => domain.publicComplaint(complaint, now())),
+    });
+  });
+  // Deleting an account removes the profile and unlinks the person from their complaints. The complaints stay
+  // on the civic record (other people support them and crews act on them) but no longer carry a name or number.
+  router.delete('/api/me', wrapAccount(async (req, res) => {
+    const user = needCitizen(req, res);
+    if (!user) return;
+    await accounts.remove(user, (req.body || {}).password);
+    store.getAll().filter((complaint) => complaint.userId === user.id).forEach((complaint) => {
+      store.update(complaint.id, (draft) => { delete draft.userId; draft.contactName = ''; draft.contactPhone = ''; });
+    });
+    res.json({ ok: true });
+  }));
 
   router.get('/api/complaints/:ref', limitMiddleware(lookupLimiter, 'Too many lookups. Please wait a few minutes.'), (req, res) => {
     const ref = lookupRef(req.params.ref);

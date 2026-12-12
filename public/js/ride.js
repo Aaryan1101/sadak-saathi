@@ -363,8 +363,11 @@
 
   // ---- ride mode (Android app) ---------------------------------------------------------------------
 
+  let rideOn = false;
   function renderRide(on) {
+    rideOn = on;
     $('ride-toggle').checked = on;
+    $('watch-text').textContent = t(on ? 'ride.watchOn' : 'ride.watchOff');
     const status = $('ride-status');
     status.hidden = !on;
     status.className = 'font-label text-label-md tx-var';
@@ -375,6 +378,8 @@
     const bridge = ride();
     if (!bridge) { event.target.checked = false; return; }
     if (event.target.checked) {
+      const account = window.SadakAccount && SadakAccount.user();
+      if (account && account.settings.crashWatch === false) { event.target.checked = false; toast(t('set.crashOff')); return; }
       if (!contacts().length) { event.target.checked = false; toast(t('ride.needContact')); $('contact-name').focus(); return; }
       await pushConfig();
       try { await bridge.start(); renderRide(true); addLog('ride', { on: true }); }
@@ -418,7 +423,6 @@
     $('contact-form').addEventListener('submit', addContact);
     $('contact-add').addEventListener('click', () => { $('contact-message').hidden = true; $('contact-dialog').showModal(); $('contact-name').focus(); });
     $('contact-cancel').addEventListener('click', () => $('contact-dialog').close());
-    $('sos-button').addEventListener('click', () => requestHelp('sos'));
     $('test-crash').addEventListener('click', () => requestHelp('test'));
     $('voice-sos').addEventListener('click', voiceSos);
     $('countdown-ok').addEventListener('click', imOk);
@@ -430,12 +434,13 @@
     $('log-share').addEventListener('click', shareLog);
     $('log-clear').addEventListener('click', () => { write(LOG_KEY, []); renderLog(); });
     $('ride-toggle').addEventListener('change', toggleRide);
-    window.addEventListener('sadak:language-change', () => { renderContacts(); renderLog(); pushConfig(); });
+    window.addEventListener('sadak:language-change', () => { renderContacts(); renderLog(); renderRide(rideOn); pushConfig(); });
 
     $('browser-only').hidden = isNative();
     $('ride-toggle').disabled = !isNative();
     renderContacts();
     renderLog();
+    renderRide(false);
     pushConfig();
     wireNativeEvents();
     const active = read(ACTIVE_KEY, null);

@@ -95,7 +95,13 @@
     buzz();
     go(tab, query, { retap: link.classList.contains('tab') });
   });
-  window.addEventListener('hashchange', () => { const route = parse(); go(route.tab, route.params); });
+  // #/login, #/signup, #/account and #/settings are full-screen pages owned by account.js; the tabs stay as they are underneath.
+  const PAGES = ['login', 'signup', 'account', 'settings'];
+  window.addEventListener('hashchange', () => {
+    if (PAGES.includes(window.location.hash.replace(/^#\/?/, '').split('?')[0])) return;
+    const route = parse();
+    go(route.tab, route.params);
+  });
 
   // ---- swipe between tabs, only where nothing else owns the gesture ----
   const OWN_GESTURE = '.map, .leaflet-container, input, textarea, select, dialog, [role="application"], .seg';

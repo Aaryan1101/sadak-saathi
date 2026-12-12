@@ -194,3 +194,16 @@ main.track-main { padding-top: calc(var(--header-h) + var(--safe-t) + 24px); }
 #impact-main[data-state="loading"] #impact-hero, #impact-main[data-state="loading"] #impact-ledger, #impact-main[data-state="loading"] #impact-bycat, #impact-main[data-state="loading"] #impact-targets,
 #impact-main[data-state="error"] #impact-hero, #impact-main[data-state="error"] #impact-ledger, #impact-main[data-state="error"] #impact-bycat, #impact-main[data-state="error"] #impact-targets,
 #impact-main[data-state="empty"] #impact-hero, #impact-main[data-state="empty"] #impact-ledger, #impact-main[data-state="empty"] #impact-bycat { display: none; }
+
+/* Account pages: full-screen, opaque, above the tabs. */
+.page { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; will-change: transform; background-color: theme('colors.light-surface'); background-image: radial-gradient(ellipse 90% 42% at 50% -8%, rgba(107,155,242,.14), transparent 65%); }
+.dark .page { background-color: #090A0C; background-image: radial-gradient(ellipse 90% 42% at 50% -8%, rgba(107,155,242,.085), transparent 65%); }
+.page > .task-header { position: sticky; top: 0; z-index: 2; padding-top: calc(var(--safe-t) + 12px); }
+.page-col { display: flex; flex-direction: column; max-width: 28rem; margin: 0 auto; min-height: 100%; padding: calc(var(--safe-t) + 16px) 16px calc(24px + var(--safe-b)); }
+.page > .task-header + .page-col { min-height: calc(100% - 64px); padding-top: 24px; }
+.lang-chip { min-height: 36px; padding: 4px 20px; border-radius: 9999px; border: 1px solid; @apply border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md transition-colors duration-state-change; }
+.lang-chip[aria-checked="true"] { @apply bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container border-transparent; }
+body[data-page] .app-header { transform: translateY(-100%); }
+body[data-page] .tabbar { transform: translateY(calc(100% + 40px)); }
+
+.chip-btn { min-height: 36px; padding: 0 16px; border-radius: 9999px; border: 1px solid; flex: none; display: inline-flex; align-items: center; cursor: pointer; @apply border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-transform duration-state-change ease-state-change active:scale-95; }

@@ -30,6 +30,14 @@
       : date.toLocaleString(SadakVoice.getLanguage(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
+  function fmtShort(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (date.toDateString() === new Date().toDateString()) return `${t('status.today')}, ${time}`;
+    return `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`;
+  }
+
   function fmtDay(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(SadakVoice.getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
@@ -98,24 +106,27 @@
       confirmedFixed ? t('verify.confirmed', { yes: confirmedFixed }) : '',
       notFixed ? t('verify.disputed', { no: notFixed }) : '',
     ].filter(Boolean).join(', ');
-    $('r-history').replaceChildren(...complaint.history.slice().reverse().map((entry) => {
+    const entries = complaint.history.slice().reverse();
+    $('r-history').replaceChildren(...entries.map((entry, index) => {
       const li = document.createElement('li');
-      li.className = 'flex flex-col gap-gutter-xs pl-gutter-md border-l-2 border-light-outline-variant dark:border-dark-outline-variant';
-      const status = document.createElement('span');
-      status.className = 'font-title text-title-md tx-on';
-      status.textContent = t(`status.${entry.status}`);
+      li.className = 'flex items-start justify-between gap-gutter-md';
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-gutter-sm min-w-0';
+      const dot = document.createElement('span');
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${index === 0 ? 'bg-light-primary dark:bg-dark-primary' : 'bg-light-outline dark:bg-dark-outline'}`;
+      const text = document.createElement('span');
+      text.className = `font-body text-body-md ${index === 0 ? 'tx-on' : 'tx-var'}`;
+      text.textContent = entry.note ? `${t(`status.${entry.status}`)} · ${entry.note}` : t(`status.${entry.status}`);
+      left.append(dot, text);
       const when = document.createElement('span');
-      when.className = 'font-mono text-mono-sm tx-var tabular-nums';
-      when.textContent = fmt(entry.at);
-      li.append(status, when);
-      if (entry.note) {
-        const note = document.createElement('span');
-        note.className = 'font-body text-body-md tx-var';
-        note.textContent = entry.note;
-        li.appendChild(note);
-      }
+      when.className = 'font-mono text-mono-sm tx-var tabular-nums shrink-0';
+      when.textContent = fmtShort(entry.at);
+      li.append(left, when);
       return li;
     }));
+    const days = complaint.dueBy ? Math.max(1, Math.floor((Date.now() - Date.parse(complaint.dueBy)) / 86400000)) : 1;
+    $('r-overdue-sub').textContent = t('status.targetWas', { date: fmtDay(complaint.dueBy) });
+    $('r-overdue-days').textContent = t('status.overdueDays', { n: days });
     SadakMine.patch(complaint.id, { status: complaint.status, category: complaint.category });
     renderMine();
     if (speakIt) SadakVoice.speak(headline(complaint));
