@@ -34,7 +34,7 @@ function createApp(options = {}) {
       res.set('Access-Control-Allow-Origin', origin);
       res.set('Vary', 'Origin');
       res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Password, X-SadakSaathi-Signature');
-      res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
       res.set('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') return res.status(204).end();
     }
