@@ -10,11 +10,44 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
 
+  // The pill is one element that travels between equal slots. The slot it left from is remembered
+  // across page loads, so the new page starts where the old one ended and slides the rest of the way.
+  const root = document.documentElement;
+  const pill = document.createElement('span');
+  pill.className = 'dock-pill';
+  pill.setAttribute('aria-hidden', 'true');
+  bar.prepend(pill);
+  let from = Number(sessionStorage.getItem('dock-slot'));
+  if (!Number.isFinite(from) || sessionStorage.getItem('dock-slot') === null) from = current;
+  pill.style.setProperty('--slot', String(Math.max(from, 0)));
+  root.classList.add('has-pill');
+  const dir = Number(sessionStorage.getItem('dock-dir')) || 0;
+  root.style.setProperty('--dir', String(dir));
+  sessionStorage.setItem('dock-slot', String(Math.max(current, 0)));
+  sessionStorage.removeItem('dock-dir');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    pill.classList.add('go');
+    pill.style.setProperty('--slot', String(Math.max(current, 0)));
+  }));
+
+  // Leave towards the side the destination lies on: the page steps aside, then the next page slides the pill the rest of the way from where this one left it.
+  function go(href, index) {
+    sessionStorage.setItem('dock-dir', String(index > current ? 1 : -1));
+    root.style.setProperty('--dir', String(index > current ? 1 : -1));
+    if (reduce) { window.location.href = href; return; }
+    root.classList.add('leaving');
+    window.setTimeout(() => { window.location.href = href; }, 180);
+  }
+
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', (event) => {
       if (index === current) {
         event.preventDefault();
         window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      else if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && event.button === 0) {
+        event.preventDefault();
+        go(tab.getAttribute('href'), index);
       }
       buzz();
     });
@@ -39,6 +72,6 @@
     start = null;
     if (!quick || Math.abs(dx) < 96 || Math.abs(dy) > 48 || Math.abs(dx) < Math.abs(dy) * 2.5) return;
     const next = tabs[current + (dx < 0 ? 1 : -1)];
-    if (next) { buzz(); window.location.href = next.getAttribute('href'); }
+    if (next) { buzz(); go(next.getAttribute('href'), current + (dx < 0 ? 1 : -1)); }
   }, { passive: true });
 })();

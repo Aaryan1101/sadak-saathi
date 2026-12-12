@@ -18,6 +18,8 @@
   --font-body: "Instrument Sans", "Noto Sans Devanagari", "Noto Sans", ui-sans-serif, sans-serif;
   --font-outlier: "DM Mono", ui-monospace, monospace;
   --tab-h: 64px;
+  --dur-page: 500ms; --ease-spring: linear(0, 0.18 7%, 0.62 17%, 0.92 27%, 1.04 36%, 1.05 44%, 1.02 56%, 1 70%, 1);
+  --dock-pad: 6px;
   --pin-amber: oklch(70% 0.15 70);
   --sos: color-mix(in oklab, var(--color-error) 78%, var(--color-ink));
   --on-error: var(--glint);
@@ -68,7 +70,7 @@ a { color: var(--color-accent-deep); text-decoration: none; }
 .icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
 .icon-btn[aria-pressed="false"] { color: var(--color-muted); }
 
-main { width: min(100% - var(--space-lg) * 2, 36rem); margin: 0 auto; padding: var(--space-xs) 0 calc(var(--tab-h) + var(--space-xl) + env(safe-area-inset-bottom)); animation: enter var(--dur-long) var(--ease-out) both; }
+main { width: min(100% - var(--space-lg) * 2, 36rem); margin: 0 auto; padding: var(--space-xs) 0 calc(var(--tab-h) + var(--space-xl) + env(safe-area-inset-bottom)); animation: page-in var(--dur-page) var(--ease-out) both; }
 main.wide { width: min(100% - var(--space-lg) * 2, 68rem); }
 @keyframes enter { from { opacity: 0; transform: translateY(var(--space-xs)); } to { opacity: 1; transform: none; } }
 
@@ -527,3 +529,51 @@ main { padding-bottom: calc(60px + var(--space-xl) + var(--space-md) + env(safe-
 .mine-card .rail.slim { width: 100%; margin: var(--space-2xs) 0; }
 .mine-card .btn { width: 100%; }
 .rail.slim .stop-name { display: none; }
+
+/* ======================================================================================
+   Motion and states. One timing (--dur-page, 0.5s) carries every change of place:
+   the dock pill slides between equal slots, pages enter from the side the tab lies on,
+   and steps inside the report flow move forward or back. Nothing snaps.
+   ====================================================================================== */
+
+/* Dock: equal slots, one pill that travels */
+.tabbar { padding: var(--dock-pad); height: 64px; gap: 0; max-width: 22rem; justify-content: stretch; }
+.dock-pill { position: absolute; top: var(--dock-pad); bottom: var(--dock-pad); left: var(--dock-pad); width: calc((100% - var(--dock-pad) * 2) / 4); border-radius: var(--radius-pill); background: var(--color-accent); transform: translateX(calc(var(--slot, 0) * 100%)); pointer-events: none; }
+.dock-pill.go { transition: transform var(--dur-page) var(--ease-spring); }
+.tab { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: auto; flex-direction: column; gap: var(--space-2xs); padding: var(--space-xs) 0; background: none; font-size: var(--text-xs); transition: color var(--dur-page) var(--ease-out); }
+.tab:not([aria-current="page"]) span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.tab[aria-current="page"] { padding: var(--space-xs) 0; background: none; color: var(--color-accent-ink); }
+.tab:active { background: none; }
+.tab svg { transition: transform var(--dur-page) var(--ease-spring), stroke-width var(--dur-short) var(--ease-out); }
+.tab[aria-current="page"] svg { transform: translateY(-1px) scale(1.08); }
+.tab:active svg { transform: scale(0.88); transition-duration: var(--dur-micro); }
+html:not(.has-pill) .tab[aria-current="page"] { background: var(--color-accent); border-radius: var(--radius-pill); }
+
+/* Pages enter from the side their tab lies on, and leave the other way */
+@keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * var(--space-lg))); } to { opacity: 1; transform: none; } }
+@keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--dir, 0) * var(--space-lg) * -1)); } }
+html.leaving main { animation: page-out var(--dur-short) var(--ease-in) both; }
+
+/* Steps inside the report flow */
+.step-in { animation: step-in var(--dur-page) var(--ease-out) both; }
+@keyframes step-in { from { opacity: 0; transform: translateX(calc(var(--step-dir, 1) * var(--space-lg))); } to { opacity: 1; transform: none; } }
+#view-confirm.step-in { animation-name: sheet-up; }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(var(--space-xl)); } to { opacity: 1; transform: none; } }
+.ticket { animation: ticket-in var(--dur-page) var(--ease-spring) both; }
+@keyframes ticket-in { from { opacity: 0; transform: translateY(var(--space-lg)) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* The voice stage has three states: idle, listening, working */
+.ring { transition: transform var(--dur-page) var(--ease-spring), opacity var(--dur-page) var(--ease-out); }
+.stage .mic-button { transition: transform var(--dur-short) var(--ease-out), background var(--dur-page) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+.stage[data-state="listening"] .mic-button { transform: scale(1.06); }
+.stage[data-state="working"] .ring { transform: scale(0.9); opacity: 0.6; }
+.stage[data-state="working"] .mic-button { animation: working 1.1s var(--ease-in-out) infinite; }
+@keyframes working { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+.mic-caption { transition: opacity var(--dur-short) var(--ease-out); }
+
+/* Controls share one set of states: rest, pressed, busy, disabled */
+.btn, .chip-btn, .act, .pill-field, .last-card, .prompt, .tile, .list-row { transition: transform var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.btn:active, .chip-btn:active, .act:active, .prompt:active, .last-card:active { transform: scale(0.97); transition-duration: var(--dur-micro); }
+.btn[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
+.seg button { transition: transform var(--dur-short) var(--ease-spring), background var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { transform: translateY(-2px); }

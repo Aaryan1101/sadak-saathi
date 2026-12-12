@@ -63,6 +63,8 @@
   }
 
   function show(view, push = true) {
+    const previous = currentView;
+    const forward = VIEWS.indexOf(view) >= VIEWS.indexOf(previous);
     currentView = view;
     if (view === 'home') renderLast();
     document.body.classList.toggle('confirming', view === 'confirm');
@@ -71,6 +73,13 @@
     document.body.classList.toggle('in-flow', ['category', 'landmark', 'confirm'].includes(view));
     if (push && view !== 'home') window.history.pushState({ view }, '');
     window.scrollTo(0, 0);
+    if (previous && previous !== view) {
+      const entering = $(`view-${view}`);
+      entering.style.setProperty('--step-dir', forward ? '1' : '-1');
+      entering.classList.remove('step-in');
+      void entering.offsetWidth;
+      entering.classList.add('step-in');
+    }
   }
 
   // A step reached by a deep link or a reload has nothing behind it: "Back" then means home, never leaving the app.
@@ -100,6 +109,8 @@
   function setMicCaption(state) {
     const caption = $('mic-caption');
     caption.dataset.state = state;
+    const stage = document.querySelector('.stage');
+    if (stage) stage.dataset.state = state;
     caption.textContent = state === 'listening' ? t('mic.listening') : state === 'working' ? t('mic.working') : t('mic.start');
     $('mic').classList.toggle('is-listening', state === 'listening');
     $('mic').setAttribute('aria-pressed', String(state === 'listening'));
