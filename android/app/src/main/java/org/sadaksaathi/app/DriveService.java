@@ -31,6 +31,7 @@ import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.telephony.SmsManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -431,9 +432,11 @@ public class DriveService extends Service implements SensorEventListener, Locati
         final String server = server();
         final String language = p.getString("language", "hi-IN");
         final Location fix = lastFix != null ? lastFix : bestLastKnown();
+        // The text goes out straight away from the phone's own SIM, with no signal needed beyond the mobile network.
+        final int texted = autoSms(kind, fix);
         if (fix == null || server == null) {
             emit("alertFailed", json("reason", fix == null ? "no_location" : "no_server"));
-            offerSms(kind, fix);
+            if (texted == 0) offerSms(kind, fix);
             return;
         }
         final String body;
@@ -454,7 +457,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
             emit("alertFailed", json("reason", "bad_contacts"));
             return;
         }
-        offerSms(kind, fix); // the phone's own SMS is always one tap away, even with no signal at all
+        if (texted == 0) offerSms(kind, fix); // no automatic text was possible: the phone's own SMS is one tap away
         network.execute(() -> {
             for (int attempt = 0; attempt < 8 && running; attempt++) {
                 try {
@@ -470,6 +473,8 @@ public class DriveService extends Service implements SensorEventListener, Locati
                         persistAlert();
                         final String dispatch = reply.optString("dispatch", "");
                         final String trackUrl = reply.optString("trackUrl", "");
+                        // The first text had only a map link; now the live-tracking link follows, unless a relay is already sending it.
+                        if (texted > 0 && !trackUrl.isEmpty() && !"queued".equals(dispatch)) smsContacts(Labels.liveText(language, trackUrl));
                         main.post(() -> {
                             getSystemService(NotificationManager.class).notify(ID_SOS, sentNotification(language, kind, "queued".equals(dispatch)));
                             try {
@@ -524,6 +529,11 @@ public class DriveService extends Service implements SensorEventListener, Locati
         ownerToken = null;
         viewToken = null;
         prefs().edit().remove("alertId").remove("ownerToken").remove("viewToken").remove("alertKind").apply();
+        if (prefs().getBoolean("smsAutoSent", false)) {
+            // The contacts were texted automatically, so tell them the person is fine.
+            prefs().edit().putBoolean("smsAutoSent", false).apply();
+            smsContacts(Labels.safeText(prefs().getString("language", "hi-IN"), prefs().getString("name", "")));
+        }
         getSystemService(NotificationManager.class).cancel(ID_SOS);
         if (id != null && server != null) {
             network.execute(() -> {
@@ -673,6 +683,42 @@ public class DriveService extends Service implements SensorEventListener, Locati
     }
 
     /** The person's own SMS app, pre-filled for their contacts: works with no data connection and needs one tap. */
+    /** Text every saved emergency contact (and nobody else) from this phone. Returns how many numbers it texted. */
+    private int autoSms(String kind, Location fix) {
+        if ("test".equals(kind) || fix == null) return 0;
+        SharedPreferences p = prefs();
+        String text = Labels.smsText(p.getString("language", "hi-IN"), p.getString("name", ""), kind, fix.getLatitude(), fix.getLongitude());
+        int count = smsContacts(text);
+        if (count > 0) {
+            p.edit().putBoolean("smsAutoSent", true).apply();
+            emit("smsSent", json("count", count));
+        }
+        return count;
+    }
+
+    /** Send one text to each saved contact. Returns the number of contacts it was handed to the network for. */
+    private int smsContacts(String text) {
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return 0;
+        try {
+            JSONArray contacts = new JSONArray(prefs().getString("contacts", "[]"));
+            SmsManager sms = Build.VERSION.SDK_INT >= 31 ? getSystemService(SmsManager.class) : SmsManager.getDefault();
+            if (sms == null) return 0;
+            ArrayList<String> parts = sms.divideMessage(text);
+            int sent = 0;
+            for (int i = 0; i < contacts.length(); i++) {
+                String phone = contacts.getJSONObject(i).optString("phone", "");
+                if (phone.isEmpty()) continue;
+                try {
+                    sms.sendMultipartTextMessage(phone, null, parts, null, null);
+                    sent++;
+                } catch (RuntimeException ignored) { /* this number failed: try the others */ }
+            }
+            return sent;
+        } catch (JSONException | RuntimeException e) {
+            return 0;
+        }
+    }
+
     private void offerSms(String kind, Location fix) {
         if ("test".equals(kind) || fix == null) return;
         SharedPreferences p = prefs();

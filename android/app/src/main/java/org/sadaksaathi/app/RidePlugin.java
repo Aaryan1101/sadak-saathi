@@ -23,7 +23,8 @@ import org.json.JSONException;
     name = "SadakRide",
     permissions = {
         @Permission(strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, alias = "location"),
-        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications")
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications"),
+        @Permission(strings = { Manifest.permission.SEND_SMS }, alias = "sms")
     }
 )
 public class RidePlugin extends Plugin {
@@ -73,8 +74,9 @@ public class RidePlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        if (locationGranted()) { launch(call); return; }
-        String[] aliases = Build.VERSION.SDK_INT >= 33 ? new String[] { "location", "notifications" } : new String[] { "location" };
+        if (locationGranted() && getPermissionState("sms") == PermissionState.GRANTED) { launch(call); return; }
+        // SMS is asked for together with location: it lets the alert text your contacts by itself. Refusing it is allowed.
+        String[] aliases = Build.VERSION.SDK_INT >= 33 ? new String[] { "location", "notifications", "sms" } : new String[] { "location", "sms" };
         requestPermissionForAliases(aliases, call, "afterPermissions");
     }
 

@@ -132,4 +132,13 @@ final class Labels {
         }
         return "सड़क साथी: मुझे मदद चाहिए। मेरी लोकेशन: " + maps + " | Sadak Saathi: I need help. My location: " + maps;
     }
+
+    static String liveText(String language, String url) {
+        return "सड़क साथी: लाइव लोकेशन यहाँ देखें: " + url + " | Sadak Saathi: follow my live location here: " + url;
+    }
+
+    static String safeText(String language, String name) {
+        String who = (name == null || name.isEmpty()) ? null : name;
+        return "सड़क साथी: " + (who == null ? "मैं" : who) + " सुरक्षित हूँ, चिंता न करें। | Sadak Saathi: " + (who == null ? "I am" : who + " is") + " safe. Sorry for the scare.";
+    }
 }

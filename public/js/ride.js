@@ -160,6 +160,7 @@
 
   // ---- countdown dialog --------------------------------------------------------------------------
 
+  let smsCount = 0; // contacts the phone texted by itself for the alert in progress
   let webCountdown = null; // browser-only countdown
   let voiceHandle = null;
 
@@ -252,11 +253,13 @@
     $('alert-title').textContent = t(test ? 'ride.alertTest' : 'ride.alertOut');
     const relayed = dispatch === 'queued';
     const text = $('alert-text');
-    text.className = `notice ${test || relayed ? 'ok' : 'warn'}`;
-    text.textContent = test ? t('ride.alertTestText') : relayed ? t('ride.alertRelayed') : t('ride.alertNoRelay');
+    const texted = !test && smsCount > 0;
+    text.className = `notice ${test || relayed || texted ? 'ok' : 'warn'}`;
+    text.textContent = test ? t('ride.alertTestText') : texted ? t('ride.alertTexted', { n: smsCount }) : relayed ? t('ride.alertRelayed') : t('ride.alertNoRelay');
     const sms = $('alert-sms');
-    sms.hidden = test || relayed || !where || !contacts().length;
+    sms.hidden = test || relayed || texted || !where || !contacts().length;
     if (!sms.hidden) sms.href = smsLink(kind, where);
+    if (!test) smsCount = 0;
     const share = $('alert-share');
     share.hidden = !trackUrl || test;
     share.dataset.url = trackUrl || '';
@@ -418,6 +421,7 @@
     if (!bridge) return;
     bridge.addListener('countdown', (data) => showCountdown(data.kind, data.secondsLeft));
     bridge.addListener('countdownEnd', () => { hideCountdown(); addLog('cancelled'); });
+    bridge.addListener('smsSent', (data) => { smsCount = data.count || 0; });
     bridge.addListener('alert', async (data) => {
       hideCountdown();
       const where = await position();
