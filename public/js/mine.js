@@ -34,6 +34,10 @@
     get(id) {
       return read().find((item) => item.id === id) || null;
     },
+    /** Keep only entries this phone itself filed (they hold the secret token); used when someone signs out of a shared phone. */
+    dropServerOnly() {
+      write(read().filter((item) => item.token));
+    },
     patch(id, fields) {
       write(read().map((item) => (item.id === id ? { ...item, ...fields } : item)));
     },

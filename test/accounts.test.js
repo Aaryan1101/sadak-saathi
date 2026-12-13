@@ -71,3 +71,24 @@ test('settings are saved, and deleting the account unlinks complaints but keeps 
     assert.equal(kept.contactPhone, '');
   });
 });
+
+test('complaints filed before signing in are claimed with their token, and only with it', async () => {
+  await withServer(async ({ api }) => {
+    const anonymous = await api('/api/complaints', { method: 'POST', body: validComplaint() });
+    const other = await api('/api/complaints', { method: 'POST', body: validComplaint({ landmark: 'Sector 40' }) });
+    const user = await api('/api/auth/signup', { method: 'POST', body: signup });
+    const headers = bearer(user.data.token);
+    const claim = await api('/api/me/claim', { method: 'POST', headers, body: { items: [
+      { id: anonymous.data.id, token: anonymous.data.token },
+      { id: other.data.id, token: 'wrong-token' },
+    ] } });
+    assert.equal(claim.data.claimed, 1);
+    const mine = await api('/api/me/complaints', { headers });
+    assert.deepEqual(mine.data.complaints.map((c) => c.id), [anonymous.data.id]);
+    // A second account cannot take it over.
+    const second = await api('/api/auth/signup', { method: 'POST', body: { ...signup, phone: '9000000009' } });
+    const again = await api('/api/me/claim', { method: 'POST', headers: bearer(second.data.token), body: { items: [{ id: anonymous.data.id, token: anonymous.data.token }] } });
+    assert.equal(again.data.claimed, 0);
+    assert.equal((await api('/api/me/claim', { method: 'POST', body: { items: [] } })).status, 401);
+  });
+});

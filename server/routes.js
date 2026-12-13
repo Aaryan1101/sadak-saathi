@@ -477,6 +477,21 @@ function createRouter({
       complaints: mine.slice(0, 50).map((complaint) => domain.publicComplaint(complaint, now())),
     });
   });
+  // Complaints filed from this phone before signing in carry a secret token that only the phone holds.
+  // Presenting it proves the phone filed the complaint, so it is attached to the account that is now signed in.
+  router.post('/api/me/claim', (req, res) => {
+    const user = needCitizen(req, res);
+    if (!user) return;
+    const items = Array.isArray(req.body && req.body.items) ? req.body.items.slice(0, 50) : [];
+    let claimed = 0;
+    for (const item of items) {
+      const complaint = item && typeof item.id === 'string' ? store.getById(item.id.toUpperCase()) : null;
+      if (!complaint || complaint.userId || !tokenMatches(complaint, item.token)) continue;
+      store.update(complaint.id, (draft) => { draft.userId = user.id; });
+      claimed += 1;
+    }
+    res.json({ claimed });
+  });
   // Deleting an account removes the profile and unlinks the person from their complaints. The complaints stay
   // on the civic record (other people support them and crews act on them) but no longer carry a name or number.
   router.delete('/api/me', wrapAccount(async (req, res) => {

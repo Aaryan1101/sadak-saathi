@@ -109,11 +109,24 @@
     link.setAttribute('href', session ? '#/account' : '#/login');
   }
 
+  // Complaints filed from this phone before signing in are attached to the account (the phone proves it with their tokens).
+  async function claimLocal() {
+    if (!session || !window.SadakMine) return;
+    const items = SadakMine.list().filter((item) => item.token && !item.claimed).map((item) => ({ id: item.id, token: item.token }));
+    if (!items.length) return;
+    try {
+      await call('/api/me/claim', { method: 'POST', body: { items } });
+      items.forEach((item) => SadakMine.patch(item.id, { claimed: true }));
+      window.dispatchEvent(new CustomEvent('sadak:account'));
+    } catch (error) { /* offline: tried again next start */ }
+  }
+
   // ---- sign up / sign in -------------------------------------------------------------------------
 
   async function finish(result, destination) {
     session = { token: result.token, user: result.user };
     save();
+    claimLocal();
     applyProfile(result.user);
     syncLink();
     window.location.hash = destination;
@@ -226,7 +239,7 @@
     if (!password) { setMessage(message, t('auth.fill')); return; }
     try {
       await call('/api/me', { method: 'DELETE', body: { password } });
-      session = null; save(); syncLink();
+      session = null; if (window.SadakMine) SadakMine.dropServerOnly(); save(); syncLink();
       toast(t('set.deleted'));
       window.location.hash = '#/login';
     } catch (error) {
@@ -235,7 +248,7 @@
   }
 
   function signOut() {
-    session = null; save(); syncLink();
+    session = null; if (window.SadakMine) SadakMine.dropServerOnly(); save(); syncLink();
     window.location.hash = '#/login';
   }
 
@@ -275,6 +288,7 @@
     window.addEventListener('sadak:mute-change', () => { if (openPage === 'settings') renderSettings(); });
     route();
     if (session) {
+      claimLocal();
       call('/api/me').then((data) => { session.user = data.user; save(); if (openPage) render(openPage); }).catch((error) => { if (error.status === 401) expire(); });
     }
   });
@@ -283,5 +297,10 @@
     signedIn: () => Boolean(session),
     user: () => (session ? session.user : null),
     authHeader: () => (session ? { Authorization: `Bearer ${session.token}` } : {}),
+    /** The signed-in person's complaints from the server, newest first; null when signed out or offline. */
+    async complaints() {
+      if (!session) return null;
+      try { return (await call('/api/me/complaints')).complaints; } catch (error) { if (error.status === 401) expire(); return null; }
+    },
   };
 })();

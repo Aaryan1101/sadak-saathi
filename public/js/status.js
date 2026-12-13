@@ -254,7 +254,22 @@
     }));
   }
 
+  // Signed in: the list comes from the server, so it follows the person to any phone.
+  async function syncAccount() {
+    if (!window.SadakAccount || !SadakAccount.signedIn()) { renderMine(); return false; }
+    const mine = await SadakAccount.complaints();
+    if (!mine) return false;
+    mine.forEach((item) => {
+      const known = SadakMine.get(item.id);
+      if (known) SadakMine.patch(item.id, { status: item.status, category: item.category });
+      else SadakMine.add({ id: item.id, category: item.category, status: item.status, createdAt: item.createdAt, claimed: true });
+    });
+    renderMine();
+    return true;
+  }
+
   async function refreshAll() {
+    await syncAccount();
     await Promise.all(SadakMine.list().map(async (item) => {
       try {
         const response = await fetch(`/api/complaints/${encodeURIComponent(item.id)}`);
@@ -277,12 +292,15 @@
     window.addEventListener('sadak:language-change', () => { renderMine(); if (current) render(current, false); });
 
     renderMine();
+    window.addEventListener('sadak:account', () => { syncAccount().then(() => { if (!current && SadakMine.list().length) lookup(SadakMine.list()[0].id, false, true); }); });
     const open = (id) => { $('ref-input').value = id; lookup(id, false); };
     // Opening this tab with an id (from the receipt, a shared link or "last complaint") looks it up; plain tab switches keep what is there.
     window.addEventListener('sadak:route', (event) => { const id = event.detail.params.id; if (event.detail.tab === 'status' && id && id !== (current && current.id)) open(id); });
     const requested = window.SadakShell && SadakShell.params().id;
     if (requested) open(requested);
-    else if (SadakMine.list().length) {
+    else if (window.SadakAccount && SadakAccount.signedIn()) {
+      syncAccount().then(() => { if (SadakMine.list().length) lookup(SadakMine.list()[0].id, false, true); });
+    } else if (SadakMine.list().length) {
       // Returning visitors land on their latest complaint; nothing is read aloud until they ask.
       lookup(SadakMine.list()[0].id, false, true);
       refreshAll();
