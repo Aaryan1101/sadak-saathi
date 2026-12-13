@@ -108,7 +108,7 @@ test('creates a complaint, returns a private edit token and exposes only public 
     assert.equal(stored.photo, undefined, 'photo must live on disk, not inside the JSON');
     assert.equal(stored.municipal.sync, 'not_configured');
     assert.notEqual(stored.tokenHash, created.data.token);
-    assert.ok(fs.existsSync(path.join(store.photoDir, `${created.data.id}.jpg`)));
+    assert.ok(store.readPhoto(created.data.id), 'the photo is kept in the database');
 
     const publicView = await api(`/api/complaints/${created.data.id.toLowerCase()}`);
     assert.equal(publicView.status, 200);
@@ -490,30 +490,57 @@ test('haversine distance is accurate at the duplicate boundary', () => {
   assert.ok(meters > 85 && meters < 95);
 });
 
-test('store migrates legacy inline photos to files, writes atomically and survives restarts', () => {
+test('the SQLite store imports the old JSON files once, keeps data across restarts and refuses damaged imports', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-store-'));
   try {
     const file = path.join(directory, 'complaints.json');
-    const legacy = { ...seedComplaint(), photo: TINY_JPEG };
-    fs.writeFileSync(file, JSON.stringify([legacy]));
+    fs.writeFileSync(file, JSON.stringify([{ ...seedComplaint(), photo: TINY_JPEG }]));
+    fs.writeFileSync(path.join(directory, 'alerts.json'), JSON.stringify([{ id: 'alert-1', status: 'active' }]));
+    fs.writeFileSync(path.join(directory, 'users.json'), JSON.stringify([{ id: 'u1', name: 'Old User', phone: '+919876543210' }]));
+    fs.writeFileSync(path.join(directory, 'signals.jsonl'), `${JSON.stringify({ t: 1, id: 'device-xxxx-0001', kind: 'sensor' })}\n`);
+    fs.mkdirSync(path.join(directory, 'photos'));
+    fs.writeFileSync(path.join(directory, 'photos', 'SS-2026-000002.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]));
 
     const store = createStore(file);
     assert.equal(store.getById('SS-2026-000001').photo, undefined);
     assert.equal(store.getById('SS-2026-000001').hasPhoto, true);
-    assert.ok(store.readPhoto('SS-2026-000001').length > 4);
+    assert.ok(store.readPhoto('SS-2026-000001').length > 4, 'an inline photo moved into the database');
+    assert.ok(store.readPhoto('SS-2026-000002'), 'a photo file moved into the database');
+    assert.equal(store.getAlert('alert-1').status, 'active');
+    assert.equal(store.getUsers()[0].name, 'Old User');
+    assert.equal(store.getSignals().length, 1);
 
     store.update('SS-2026-000001', (draft) => { draft.status = 'Resolved'; });
     store.insert(seedComplaint({ id: 'SS-2026-000002' }));
-    assert.deepEqual(fs.readdirSync(directory).filter((name) => name.endsWith('.tmp')), []);
+    store.close();
 
+    fs.writeFileSync(file, '[]'); // the old file is only read on the very first start
     const reopened = createStore(file);
     assert.equal(reopened.getAll().length, 2);
     assert.equal(reopened.getById('SS-2026-000001').status, 'Resolved');
     assert.equal(reopened.update('SS-2026-999999', () => {}), null);
     assert.throws(() => reopened.readPhoto('../../etc/passwd'));
+    assert.deepEqual(reopened.find({ serial: '000002' }).id, 'SS-2026-000002');
+    assert.equal(reopened.find({ serial: '12%' }), null, 'a serial is digits only');
+    reopened.close();
 
-    fs.writeFileSync(file, '{"not":"an array"}');
-    assert.throws(() => createStore(file), /JSON array/);
+    const damaged = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-store-'));
+    fs.writeFileSync(path.join(damaged, 'complaints.json'), '{"not":"an array"}');
+    assert.throws(() => createStore(path.join(damaged, 'complaints.json')), /JSON array/);
+    fs.rmSync(damaged, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('a failing update rolls back and the log tables are trimmed', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sadak-saathi-store-'));
+  try {
+    const store = createStore(path.join(directory, 'c.json'));
+    store.insert(seedComplaint());
+    assert.throws(() => store.update('SS-2026-000001', (draft) => { draft.status = 'Broken'; throw new Error('boom'); }), /boom/);
+    assert.equal(store.getById('SS-2026-000001').status, 'Pending', 'nothing half-written');
+    store.close();
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

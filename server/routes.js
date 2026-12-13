@@ -129,7 +129,7 @@ function createRouter({
   const roadCheck = roadCheckOption || createRoadCheck({ now });
   const router = express.Router();
   const auth = createAuth({ password: adminPassword, secret: sessionSecret, now });
-  const accounts = createAccounts({ directory: store.directory, secret: sessionSecret, now });
+  const accounts = createAccounts({ store, secret: sessionSecret, now });
   const authLimiter = createLimiter({ limit: 20, windowMs: 15 * 60 * 1000, now });
   const municipal = createMunicipal({
     store,

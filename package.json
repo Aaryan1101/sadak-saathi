@@ -15,7 +15,7 @@
     "build:css": "tailwindcss -c tailwind.config.js -i src/app.src.css -o public/css/app.css --minify"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "dependencies": {
     "express": "^4.21.2",

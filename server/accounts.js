@@ -49,24 +49,13 @@ function cleanPassword(value) {
 /**
  * Citizen accounts: name, mobile, optional email, home area, language, settings and a password.
  * Passwords are stored as scrypt hashes. Sessions are signed tokens with their own key, so a citizen
- * token can never be accepted as an admin token. File-backed like the complaint store.
+ * token can never be accepted as an admin token. Stored in the same SQLite database as the complaints.
  */
-function createAccounts({ directory, secret = crypto.randomBytes(32).toString('hex'), now = Date.now }) {
-  const file = path.join(directory, 'users.json');
+function createAccounts({ store, secret = crypto.randomBytes(32).toString('hex'), now = Date.now }) {
   const key = crypto.createHmac('sha256', secret).update('citizen-session').digest();
-  let users = [];
-  if (fs.existsSync(file)) {
-    users = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!Array.isArray(users)) throw new Error('Account data must be a JSON array.');
-  }
+  let users = store.getUsers();
 
-  function save() {
-    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-    try {
-      fs.writeFileSync(tmp, `${JSON.stringify(users, null, 2)}\n`, 'utf8');
-      fs.renameSync(tmp, file);
-    } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
-  }
+  function save() { store.replaceUsers(users); }
 
   const sign = (payload) => crypto.createHmac('sha256', key).update(payload).digest('base64url');
 

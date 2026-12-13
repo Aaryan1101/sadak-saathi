@@ -1,6 +1,7 @@
 # One-click server for Sadak Saathi: Render dashboard > New > Blueprint > pick this repository.
 # Free plan: no card needed, but the instance sleeps after 15 idle minutes (first request takes ~50 s)
-# and its files reset on every restart/redeploy, so complaints stored on it are NOT durable.
+# and its files (including the SQLite database) reset on every restart/redeploy, so data on it is NOT durable.
+# For durable data use a paid plan with a persistent disk mounted at /app/data, or point DATA_FILE at that disk.
 services:
   - type: web
     name: sadak-saathi
