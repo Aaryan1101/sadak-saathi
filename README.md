@@ -16,7 +16,7 @@ Easier filing is useless if roads stay broken, so the product is built around *c
 | --- | --- |
 | Voice report | Speech → category, severity, landmark (shared rule-based parser, runs on the phone, works offline) |
 | Duplicate → “me too” | Open complaints within 100 m (any age) are offered for support instead of re-filing; supporters raise priority |
-| Municipal hand-off | Complaint routed to a department and POSTed (HMAC-signed, with retries) to the city's system; the city can post status back |
+| Department routing | Each complaint is assigned to the responsible department inside the Sadak Saathi admin desk. **It is not connected to MCD or any city system** (see “Municipal integration”) |
 | Priority queue + targets | Admin queue ranks by severity × supporters × age; repair targets (Urgent 2 d, High 5 d, Normal 10 d, Low 15 d) flag overdue work |
 | Citizen verification | When a complaint is marked **Resolved**, citizens can say “yes fixed” / “still broken”. The reporter's “still broken” reopens it at once; three strangers also reopen it |
 | Public accountability | `/impact` shows live aggregates: median days to fix, % within target, open > 14 days, % of “resolved” that citizens confirm, reopen count |
@@ -38,16 +38,16 @@ Easier filing is useless if roads stay broken, so the product is built around *c
 
 **Status (`/status`)**: say/type the full number or just the last six digits (“zero zero four two one seven”, Hindi digit words, Devanagari numerals); timeline, department, city reference, target date, supporters, “me too”, and the “is it really fixed?” check.
 
-**Admin (`/admin`)**: login with short-lived token, priority/overdue/search filters, status + department + public note (a rejection requires a reason), map pin link, private photos, municipal sync status with resend, CSV export (formula-injection safe), and **Insights**: repair stats and a voice funnel by language and engine (started → heard → confirm → filed, typed-fallback and follow-up rates, median time to file).
+**Admin (`/admin`)**: login with short-lived token, priority/overdue/search filters, status + department + public note (a rejection requires a reason), map pin link, private photos, CSV export for the ward office (formula-injection safe), and **Insights**: repair stats and a voice funnel by language and engine (started → heard → confirm → filed, typed-fallback and follow-up rates, median time to file).
 
-**Android app**: `android/` is a Capacitor shell with the web app packed inside (works offline) and a native listening service, native Hindi speech for the mic button, and reminder notifications. See [ANDROID.md](ANDROID.md); it has not yet been built on a device.
+**Android app**: `android/` is a Capacitor shell with the web app packed inside (works offline) and a native listening service, native Hindi speech for the mic button, and reminder notifications. See [ANDROID.md](ANDROID.md). The APK is built by GitHub Actions (`apk-latest` release); the sensor features have not yet been validated on a real vehicle.
 
 ## Run
 
 ```sh
 docker compose up        # http://localhost:3000
 # or
-npm install && npm start # Node 20+
+npm install && npm start # Node 22.13+
 ```
 
 Demo data for judges (clearly flagged `demo`): `npm run seed` (use `-- --force` if data exists).
@@ -58,12 +58,14 @@ Microphone and GPS need **localhost or HTTPS**. Chrome's built-in speech recogni
 
 ## Municipal integration
 
-City portals differ and rarely expose public APIs, so Sadak Saathi integrates through a webhook adapter and is honest when it is not connected (“Received by the Sadak Saathi desk” vs “Forwarded to the municipal system”).
+**Not connected.** Sadak Saathi has no integration with MCD or any other municipal system, and we found no public complaint API to connect to. Complaints are held in the Sadak Saathi admin desk, and the app says so (“Received by the Sadak Saathi desk”). Today the way to pass them on is the admin CSV export.
+
+For a city that does offer an endpoint, the server has an **optional, untested-against-a-real-city webhook adapter**; it is off unless configured:
 
 - Set `MUNICIPAL_WEBHOOK_URL` (+ `MUNICIPAL_WEBHOOK_SECRET`). Each new complaint is POSTed as JSON (`complaintId, category, severity, department, description, landmark, location{lat,lng,accuracyMeters,mapUrl}, supporters, reportedAt, statusUrl`) with header `X-SadakSaathi-Signature: sha256=<hmac of body>`. Respond `200` with optional `{"reference":"PWD/2026/778"}`.
 - Failures retry with backoff (up to 8 attempts); the admin can resend.
 - The city pushes progress to `POST /api/municipal/callback` with `{complaintId, status, note, reference}` signed the same way (`pending|in review|assigned|in progress|resolved|rejected`).
-- No API? Use the admin CSV export for the ward office.
+- No endpoint? Use the admin CSV export for the ward office.
 
 ## API
 
@@ -76,13 +78,13 @@ Voice is converted to text and never stored; funnel events carry only step names
 
 ## Tests
 
-`npm test` — 83 tests, including a Hindi/Hinglish regression corpus and the crowd-spoofing guard: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, municipal webhook with signatures and retries, metrics, CSV, store migration).
+`npm test` — 112 tests, including a Hindi/Hinglish regression corpus and the crowd-spoofing guard: parser (languages, negation, landmarks), spoken numbers and yes/no, and the API (validation, duplicates, support, verification/reopen, auth, webhook adapter with signatures and retries (tested against a fake receiver only), metrics, CSV, store migration, SOS/crash alerts, sensed potholes).
 
 ## Honest limits
 
 - Speech quality depends on the browser engine and accent; the funnel table exists to find where it fails. Beta languages have thinner keyword coverage (a category tap covers the gap).
 - Repair targets are product defaults, not a city's charter; change `SLA_DAYS` in `server/domain.js`.
-- Storage is a single JSON file + photo folder: fine for a ward pilot, move to a database before city scale. Rate-limit buckets and vote de-duplication are in memory.
+- Storage is a single SQLite file (Node's built-in `node:sqlite`, Node 22+). On a host without a persistent disk (e.g. Render's free plan) the file is lost on restart. Rate-limit buckets and vote de-duplication are in memory.
 - **Porcupine is not integrated.** True always-on wake-word detection on device needs a Picovoice AccessKey and a trained keyword file; the built-in listening mode instead uses the browser recogniser, which in Chrome sends audio to Google's speech service (the consent screen says so). Supplying a key and `.ppn` would let the detector in `public/js/ambient.js` be swapped for Porcupine.
 - In a browser, listening stops while the page is hidden or the screen is off (no Web Push yet). The Android app removes this limit with a foreground service; see ANDROID.md.
 - Crowd escalation counts only people who tapped Report / Me too / Just flag, never overheard speech. Device ids are free to make, so one network counts as at most two people (hashed, so no raw IPs are kept); a determined attacker with many networks could still fake a crowd. Admins see the “raised automatically” note in the history and can lower it.
@@ -91,4 +93,4 @@ Voice is converted to text and never stored; funnel events carry only step names
 
 ## Safe ride
 
-Crash alert to family, SOS, hazard warnings and a trip log — see [SAFETY.md](SAFETY.md) for design, limits and the alert webhook (`ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_SECRET`).
+Crash detection with an “Are you okay?” check, automatic SMS to saved contacts, SOS, automatic pothole detection, hazard warnings and a trip log — see [SAFETY.md](SAFETY.md) for design, limits and the alert webhook (`ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_SECRET`).
