@@ -8,7 +8,7 @@ const { promisify } = require('node:util');
 const scrypt = promisify(crypto.scrypt);
 const TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const LANGS = ['English', 'Hindi', 'Hinglish'];
-const DEFAULT_SETTINGS = { readback: true, hinglish: true, crashWatch: true, deleteClips: true };
+const DEFAULT_SETTINGS = { readback: true, hinglish: true, crashWatch: true, deleteClips: true, lenientCrash: false };
 
 class AccountError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }

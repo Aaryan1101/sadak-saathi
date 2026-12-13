@@ -61,6 +61,8 @@ public final class CrashDetector {
     static final long CONFIRM_MS = 6000;
     static final long BURST_MS = 200;
     static final long COOLDOWN_MS = 90000;
+    static final double LENIENT_G = 2.5;
+    static final long LENIENT_COOLDOWN_MS = 8000;
     static final long TRIP_MS = 5 * 60 * 1000;
     static final double STILL_G = 0.35;
     static final double SHOVE_MPS = 2.5;
@@ -81,6 +83,13 @@ public final class CrashDetector {
     private long lastMovingAt = Long.MIN_VALUE;
     private long cooldownUntil = Long.MIN_VALUE;
     private boolean gyroSeen = false;
+    private boolean lenient = false;
+
+    /**
+     * Experimental: any jolt of {@link #LENIENT_G} or more is reported at once, with no evidence needed, so a
+     * thrown, dropped or caught phone starts the "Are you okay?" countdown. For demos and for trying the alarm.
+     */
+    public void setLenient(boolean on) { lenient = on; }
 
     // The window opened by a jolt.
     private boolean pending = false;
@@ -132,6 +141,11 @@ public final class CrashDetector {
                 if (g <= STILL_G) quietSamples++;
             }
             return settle(t);
+        }
+        if (lenient && t >= cooldownUntil && g >= LENIENT_G) {
+            cooldownUntil = t + LENIENT_COOLDOWN_MS;
+            boolean fresh = lastSpeedAt != Long.MIN_VALUE && t - lastSpeedAt <= FRESH_GPS_MS;
+            return new Event(t, g, fresh ? lastSpeed * 3.6 : 0, 100, false, true);
         }
         if (t < cooldownUntil || g < TRIGGER_G) return null;
 

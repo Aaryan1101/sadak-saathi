@@ -63,6 +63,7 @@ public class RidePlugin extends Plugin {
         editor.putString("serverUrl", server);
         editor.putString("deviceId", device);
         editor.putString("name", call.getString("name", ""));
+        editor.putBoolean("lenientCrash", Boolean.TRUE.equals(call.getBoolean("lenientCrash", false)));
         editor.putString("language", call.getString("language", "hi-IN"));
         editor.putString("contacts", call.getArray("contacts") == null ? "[]" : call.getArray("contacts").toString());
         editor.apply();

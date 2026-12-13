@@ -94,6 +94,7 @@
         name: riderName(),
         language: SadakVoice.getLanguage(),
         contacts: contacts(),
+        lenientCrash: Boolean(window.SadakAccount && SadakAccount.user() && SadakAccount.user().settings.lenientCrash),
       });
     } catch (error) { toast(t('ride.configFailed')); }
   }
@@ -434,6 +435,7 @@
     $('log-share').addEventListener('click', shareLog);
     $('log-clear').addEventListener('click', () => { write(LOG_KEY, []); renderLog(); });
     $('ride-toggle').addEventListener('change', toggleRide);
+    window.addEventListener('sadak:account', () => pushConfig());
     window.addEventListener('sadak:language-change', () => { renderContacts(); renderLog(); renderRide(rideOn); pushConfig(); });
 
     $('browser-only').hidden = isNative();

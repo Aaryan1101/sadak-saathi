@@ -81,6 +81,19 @@ public class LogicTest {
         check("the same stop with a phone knocked off the dash (no shove) is not", crash(30000, t -> t < 6000 ? 40 / 3.6 : 0, hitAtSignal, true, Long.MAX_VALUE).isEmpty());
         check("a phone dropped while parked all day (no trip) is not", crash(30000, t -> 0, jolt(12000, 80, 6.0), true, Long.MAX_VALUE).isEmpty());
 
+        // ---- lenient (experimental) ----
+        {
+            CrashDetector d = new CrashDetector();
+            d.setLenient(true);
+            CrashDetector.Event thrown = null;
+            for (long t = 0; t <= 5000; t += 20) { CrashDetector.Event e = d.onAccel(t, t >= 2000 && t < 2060 ? 3.5 : 0.05); if (e != null) thrown = e; }
+            check("lenient: a phone thrown and caught (3.5 g, no GPS) starts the countdown at once", thrown != null && thrown.confirmFirst && thrown.timeMs == 2000);
+            CrashDetector strict = new CrashDetector();
+            boolean any = false;
+            for (long t = 0; t <= 5000; t += 20) any |= strict.onAccel(t, t >= 2000 && t < 2060 ? 3.5 : 0.05) != null;
+            check("strict: the same toss is ignored", !any);
+        }
+
         // ---- cooldown ----
         Fn twice = t -> t < 10000 ? kmh50 : 0;
         List<CrashDetector.Event> two = crash(60000, twice, t -> (t >= 10000 && t < 10080) || (t >= 30000 && t < 30080) ? 6.0 : 0.05, true, Long.MAX_VALUE);

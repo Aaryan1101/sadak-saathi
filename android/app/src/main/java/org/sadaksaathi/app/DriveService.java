@@ -219,6 +219,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
         double g = linearSensor ? magnitude : Math.abs(magnitude - 1.0); // plain accelerometer still carries gravity
         long t = SystemClock.elapsedRealtime();
 
+        crash.setLenient(prefs().getBoolean("lenientCrash", false));
         CrashDetector.Event hit = crash.onAccel(t, g);
         if (hit != null) onCrash(hit);
         BumpDetector.Bump bump = bumps.onAccel(t, g);
