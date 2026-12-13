@@ -58,9 +58,8 @@
     const search = new URLSearchParams(params).toString();
     if (!options.silent) {
       const url = `${window.location.pathname === '/' || window.location.pathname.endsWith('.html') ? window.location.pathname : '/'}#/${tab}${search ? `?${search}` : ''}`;
-      // A real tab change is a history step, so the Android back button returns to the previous tab instead of leaving the app.
-      if (tab !== current && !options.fromHistory && current) window.history.pushState({ tab }, '', url);
-      else window.history.replaceState(window.history.state, '', url);
+      // Tabs do not add history steps: the Android Back button is handled by window.SadakBack below, which returns to Report.
+      window.history.replaceState(window.history.state, '', url);
     }
 
     if (tab === current) {
@@ -127,6 +126,25 @@
     const next = TABS[TABS.indexOf(current) + (dx < 0 ? 1 : -1)];
     if (next) { buzz(); go(next, {}); }
   }, { passive: true });
+
+  // ---- Back (the Android button and gesture call window.SadakBack; it returns true when the app handled it) ----
+  // Screens that have something to go back to register a handler. The order is: open dialog, a page or flow step
+  // (their handlers), then any other tab returns to Report. Only Report's home lets Back leave the app.
+  const backHandlers = [];
+  window.SadakOnBack = (handler, first) => { if (first) backHandlers.unshift(handler); else backHandlers.push(handler); };
+  window.SadakBack = () => {
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) {
+      // A live crash countdown must not be dismissed by accident; anything else just closes.
+      if (dialog.id !== 'countdown-dialog') dialog.close();
+      return true;
+    }
+    for (const handler of backHandlers) {
+      try { if (handler()) return true; } catch (error) { /* a broken handler must not trap the user */ }
+    }
+    if (current !== 'report') { go('report', {}, { fromHistory: true }); return true; }
+    return false;
+  };
 
   window.SadakShell = { go: (tab, query) => go(tab, query), params: () => ({ ...params }), tab: () => current, TABS };
 

@@ -261,6 +261,14 @@
       button.firstElementChild.dataset.i18n = show ? 'auth.hide' : 'auth.show';
     }));
     document.querySelectorAll('[data-page-back]').forEach((button) => button.addEventListener('click', () => { window.location.hash = '#/report'; }));
+    if (window.SadakOnBack) {
+      window.SadakOnBack(() => {
+        if (!openPage) return false;
+        // Settings returns to Account; every other page returns to the Report tab.
+        window.location.hash = openPage === 'settings' ? '#/account' : '#/report';
+        return true;
+      }, true);
+    }
     window.addEventListener('hashchange', route);
     window.addEventListener('sadak:route', route);
     window.addEventListener('sadak:language-change', () => { if (openPage) render(openPage); });

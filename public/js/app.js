@@ -94,6 +94,16 @@
   // Leaving the Report tab from the receipt means that report is finished: the tab is clean when you come back.
   window.addEventListener('sadak:route', (event) => { if (event.detail.tab !== 'report' && currentView === 'done') show('home', false); });
 
+  // Android Back (see shell.js): close the typing box, or step back inside the report flow.
+  if (window.SadakOnBack) {
+    window.SadakOnBack(() => {
+      if (document.body.dataset.tab !== 'report') return false;
+      if (currentView !== 'home') { stopListening(); goBack(); return true; }
+      if (!$('type-form').hidden) { $('type-form').hidden = true; setNotice($('home-message'), ''); return true; }
+      return false;
+    });
+  }
+
   window.addEventListener('popstate', (event) => {
     // Back onto another tab's entry is the shell's business; the report flow keeps whatever step it was on.
     if (event.state && event.state.tab && event.state.tab !== 'report') return;
