@@ -228,7 +228,9 @@
 
   function renderMine() {
     const list = SadakMine.list();
-    $('mine-empty').hidden = list.length > 0;
+    const failed = $('mine-empty').dataset.failed === '1' && window.SadakAccount && SadakAccount.signedIn();
+    $('mine-empty').hidden = list.length > 0 && !failed;
+    $('mine-empty').textContent = failed ? t('status.mineFail') : t('status.mineEmpty');
     $('mine-list').replaceChildren(...list.map((item) => {
       const li = document.createElement('li');
       li.className = 'mine-card';
@@ -258,7 +260,8 @@
   async function syncAccount() {
     if (!window.SadakAccount || !SadakAccount.signedIn()) { renderMine(); return false; }
     const mine = await SadakAccount.complaints();
-    if (!mine) return false;
+    $('mine-empty').dataset.failed = mine ? '' : '1';
+    if (!mine) { renderMine(); return false; }
     mine.forEach((item) => {
       const known = SadakMine.get(item.id);
       if (known) SadakMine.patch(item.id, { status: item.status, category: item.category });
@@ -295,7 +298,14 @@
     window.addEventListener('sadak:account', () => { syncAccount().then(() => { if (!current && SadakMine.list().length) lookup(SadakMine.list()[0].id, false, true); }); });
     const open = (id) => { $('ref-input').value = id; lookup(id, false); };
     // Opening this tab with an id (from the receipt, a shared link or "last complaint") looks it up; plain tab switches keep what is there.
-    window.addEventListener('sadak:route', (event) => { const id = event.detail.params.id; if (event.detail.tab === 'status' && id && id !== (current && current.id)) open(id); });
+    window.addEventListener('sadak:route', (event) => {
+      if (event.detail.tab !== 'status') return;
+      const id = event.detail.params.id;
+      if (id && id !== (current && current.id)) { open(id); return; }
+      // The screen stays mounted between visits, so refresh the list every time it is opened.
+      renderMine();
+      refreshAll().then(() => { if (!current && SadakMine.list().length) lookup(SadakMine.list()[0].id, false, true); });
+    });
     const requested = window.SadakShell && SadakShell.params().id;
     if (requested) open(requested);
     else if (window.SadakAccount && SadakAccount.signedIn()) {
