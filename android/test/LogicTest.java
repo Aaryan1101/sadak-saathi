@@ -134,6 +134,14 @@ public class LogicTest {
         check("a pothole at 40 km/h is reported once", one.size() == 1);
         check("with its time, size and speed", one.size() == 1 && one.get(0).timeMs == 8000 && one.get(0).reboundG > 1.5 && one.get(0).dipG > 0.5 && Math.abs(one.get(0).speedKmh - 40) < 1);
         check("a speed breaker (up, then down) is not a pothole", potholes(20000, at40, t -> hum(t) + breakerAt(t, 8000), null).isEmpty());
+        // A speed table taken slowly: front wheels climb on (up), roll along the flat top, then drop off the far side
+        // (dip) as the rear wheels climb on (spike). That second half is a dip then a rebound, like a pothole.
+        Fn slow = t -> 20 / 3.6;
+        Fn table = t -> (t >= 8000 && t < 8080 ? 1.5 : 0) + (t >= 8600 && t < 8660 ? -0.6 : 0) + (t >= 8680 && t < 8740 ? 1.8 : 0);
+        check("a speed table at 20 km/h (climb, flat top, drop-off) is not a pothole", potholes(20000, slow, t -> hum(t) + table.at(t), null).isEmpty());
+        Fn quick = t -> (t >= 8000 && t < 8080 ? 1.5 : 0) + (t >= 8480 && t < 8540 ? -0.6 : 0) + (t >= 8560 && t < 8620 ? 1.8 : 0);
+        check("a speed table at 40 km/h is not a pothole", potholes(20000, at40, t -> hum(t) + quick.at(t), null).isEmpty());
+        check("a pothole at 20 km/h is still found", potholes(20000, slow, t -> hum(t) + potholeAt(t, 8000), null).size() == 1);
         check("a bare spike with no dip (kerb, phone knock) is not", potholes(20000, at40, t -> hum(t) + ((t >= 8000 && t < 8060) ? 2.2 : 0), null).isEmpty());
         check("too slow (8 km/h) is not", potholes(20000, t -> 8 / 3.6, t -> hum(t) + potholeAt(t, 8000), null).isEmpty());
         check("too fast (100 km/h) is not", potholes(20000, t -> 100 / 3.6, t -> hum(t) + potholeAt(t, 8000), null).isEmpty());

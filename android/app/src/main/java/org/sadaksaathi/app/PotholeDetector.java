@@ -46,6 +46,8 @@ public final class PotholeDetector {
     static final double MAX_REBOUND_G = 5.0;
     static final long DIP_TO_REBOUND_MS = 300;
     static final long RISE_LOOKBACK_MS = 300;
+    static final long RISE_LOOKBACK_MAX_MS = 1000;
+    static final double AXLE_SPAN_M = 4.5;            // front wheel to rear wheel, with margin: the rear wheels meet the bump this much later
     static final double RISE_G = 0.6;
     static final long MAX_EVENT_MS = 450;
     static final double HANDLING_DPS = 180;
@@ -90,7 +92,7 @@ public final class PotholeDetector {
     /** Feed signed vertical acceleration in g, gravity removed. Returns a pothole once it has been held and cleared. */
     public Pothole onVertical(long t, double v) {
         recent.addLast(new Sample(t, v));
-        while (!recent.isEmpty() && t - recent.peekFirst().t > 400) recent.removeFirst();
+        while (!recent.isEmpty() && t - recent.peekFirst().t > RISE_LOOKBACK_MAX_MS) recent.removeFirst();
 
         boolean moving = speedAt != Long.MIN_VALUE && t - speedAt <= FRESH_GPS_MS && speed >= MIN_SPEED_MPS && speed <= MAX_SPEED_MPS;
         double rough = Math.sqrt(roughMeanSquare);
@@ -125,12 +127,24 @@ public final class PotholeDetector {
         }
         if (v <= -dipNeeded) {
             // A rise just before the drop is a speed breaker (up, then down), not a pothole.
-            for (Sample s : recent) if (s.t >= t - RISE_LOOKBACK_MS && s.v >= RISE_G) return;
+            long lookback = riseLookbackMs();
+            for (Sample s : recent) if (s.t >= t - lookback && s.v >= RISE_G) return;
             inDip = true;
             dipStart = t;
             dipEnd = t;
             dipMin = v;
         }
+    }
+
+    /**
+     * Over a speed breaker the front wheels go up and down, then the rear wheels go up and down. The rear pair's
+     * "down" looks like a pothole's dip. It follows the front pair's rise by the wheelbase divided by speed, which
+     * is longer the slower you go, and people slow down for breakers. So look back further at low speed.
+     */
+    private long riseLookbackMs() {
+        double mps = Math.max(speed, 2.0);
+        long ms = (long) (AXLE_SPAN_M / mps * 1000) + 150;
+        return Math.max(RISE_LOOKBACK_MS, Math.min(RISE_LOOKBACK_MAX_MS, ms));
     }
 
     private void finish(long t, double reboundNeeded, double dipNeeded) {
