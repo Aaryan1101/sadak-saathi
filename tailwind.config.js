@@ -248,6 +248,7 @@ module.exports = {
   "content": [
     "./public/index.html",
     "./public/track.html",
+    "./public/admin.html",
     "./public/js/**/*.js"
   ]
 };

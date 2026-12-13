@@ -29,7 +29,8 @@
     return node;
   }
 
-  const badge = (text, cls) => el('span', { class: `badge ${String(cls || text).replace(/\s+/g, '-')}`, text });
+  const HOT = new Set(['Urgent', 'High', 'Overdue', 'Reopened', 'Rejected']);
+  const badge = (text, kind) => el('span', { class: `ad-chip${kind ? ` ${kind}` : ''}`, text });
 
   async function api(path, options = {}) {
     const token = sessionStorage.getItem(TOKEN_KEY);
@@ -90,12 +91,12 @@
   }
 
   function complaintCard(complaint) {
-    const status = el('select', { 'aria-label': `Status for ${complaint.id}` },
+    const status = el('select', { class: 'ad-field-lg md:col-span-3', 'aria-label': `Update status for ${complaint.id}` },
       ...STATUSES.map((name) => el('option', { value: name, text: name, selected: name === complaint.status })));
-    const note = el('input', { type: 'text', maxLength: 500, value: complaint.adminNote || '', placeholder: 'Note shown to the citizen', 'aria-label': `Note for ${complaint.id}` });
-    const department = el('input', { type: 'text', maxLength: 80, value: complaint.department, 'aria-label': `Department for ${complaint.id}` });
-    const message = el('span', { class: 'small muted', role: 'status' });
-    const save = el('button', { class: 'btn primary small', type: 'button', text: 'Save update' });
+    const note = el('input', { class: 'ad-field-lg md:col-span-4', type: 'text', maxLength: 500, value: complaint.adminNote || '', placeholder: 'Note shown to the citizen', 'aria-label': `Note for ${complaint.id}` });
+    const department = el('input', { class: 'ad-field-lg md:col-span-3', type: 'text', maxLength: 80, value: complaint.department, 'aria-label': `Department for ${complaint.id}` });
+    const message = el('span', { class: 'font-mono text-mono-sm tx-var', role: 'status' });
+    const save = el('button', { class: 'ad-primary md:col-span-2', type: 'button', text: 'Save update' });
 
     save.addEventListener('click', async () => {
       save.disabled = true;
@@ -109,49 +110,50 @@
         toast(`Updated ${complaint.id}`);
       } catch (error) {
         message.textContent = error.message;
-        message.className = 'small notice err';
+        message.className = 'ad-note err';
       } finally {
         save.disabled = false;
       }
     });
 
-    const meta = el('div', { class: 'meta' },
-      el('strong', { text: complaint.id }),
-      badge(complaint.status),
-      badge(complaint.severity),
-      badge(complaint.category, 'Pending'),
-      complaint.overdue ? badge('Overdue', 'overdue') : null,
-      complaint.supporters ? badge(`+${complaint.supporters} supporters`, 'In-review') : null,
-      complaint.reopenCount ? badge(`Reopened ×${complaint.reopenCount}`, 'Reopened') : null,
-      complaint.disputes && complaint.status === 'Resolved' ? badge(`${complaint.disputes} say not fixed`, 'Reopened') : null,
-      el('span', { class: 'small muted', text: `Priority ${complaint.priority}` }),
+    const meta = el('header', { class: 'flex flex-wrap items-center justify-between gap-gutter-md' },
+      el('div', { class: 'flex flex-wrap items-center gap-gutter-sm' },
+        el('span', { class: 'font-mono text-mono-lg tx-pri tabular-nums', text: complaint.id }),
+        badge(complaint.status, complaint.status === 'Resolved' ? 'done' : HOT.has(complaint.status) ? 'hot' : ''),
+        badge(complaint.severity, HOT.has(complaint.severity) ? 'hot' : ''),
+        badge(complaint.category, 'plain'),
+        complaint.overdue ? badge('Overdue', 'hot') : null,
+        complaint.supporters ? badge(`+${complaint.supporters} supporters`) : null,
+        complaint.reopenCount ? badge(`Reopened ×${complaint.reopenCount}`, 'hot') : null,
+        complaint.disputes && complaint.status === 'Resolved' ? badge(`${complaint.disputes} say not fixed`, 'hot') : null),
+      el('span', { class: 'font-mono text-mono-sm tx-var tabular-nums', text: `Priority ${complaint.priority}` }),
     );
 
-    const where = el('div', { class: 'small' });
+    const where = el('p', { class: 'font-body text-body-md tx-on' });
     where.append(el('span', { text: complaint.landmark || 'No landmark' }));
     if (complaint.mapUrl) {
-      where.append(', ', el('a', { href: complaint.mapUrl, target: '_blank', rel: 'noopener', text: `Open map pin (${complaint.lat}, ${complaint.lng}${complaint.accuracy ? ` ±${complaint.accuracy} m` : ''})` }));
+      where.append(', ', el('a', { class: 'tx-pri', href: complaint.mapUrl, target: '_blank', rel: 'noopener', text: `Open map pin (${complaint.lat}, ${complaint.lng}${complaint.accuracy ? ` ±${complaint.accuracy} m` : ''})` }));
     }
 
-    const body = el('div', { class: 'row between' },
-      el('div', {}, el('p', { text: complaint.description }), where,
-        el('p', { class: 'small muted', text: `Reported ${fmt(complaint.createdAt)}, target ${fmt(complaint.dueBy)}, ${complaint.language}, ${complaint.inputMode}${complaint.provider ? `/${complaint.provider}` : ''}${complaint.contactPhone ? `, ☎ ${complaint.contactPhone}${complaint.contactName ? ` (${complaint.contactName})` : ''}` : ''}` })),
+    const body = el('div', { class: 'flex items-start justify-between gap-gutter-lg' },
+      el('div', { class: 'flex flex-col gap-gutter-xs' }, el('h2', { class: 'font-headline text-title-lg tx-on', text: complaint.description }), where,
+        el('p', { class: 'font-mono text-mono-sm tx-var tabular-nums', text: `Reported ${fmt(complaint.createdAt)}, target ${fmt(complaint.dueBy)}, ${complaint.language}, ${complaint.inputMode}${complaint.provider ? `/${complaint.provider}` : ''}${complaint.contactPhone ? `, ☎ ${complaint.contactPhone}${complaint.contactName ? ` (${complaint.contactName})` : ''}` : ''}` })),
     );
     if (complaint.hasPhoto) {
-      const image = el('img', { class: 'thumb', alt: `Photo for ${complaint.id}` });
+      const image = el('img', { class: 'w-24 h-24 rounded-lg object-cover cursor-pointer shrink-0', alt: `Photo for ${complaint.id}` });
       image.addEventListener('click', () => { if (image.src) window.open(image.src, '_blank', 'noopener'); });
       loadPhoto(complaint.id, image);
       body.append(image);
     }
 
     const sync = complaint.municipal || {};
-    const actions = el('div', { class: 'actions' }, save, message);
-    const syncLine = el('span', { class: 'small muted' });
+    const actions = el('div', { class: 'flex flex-wrap items-center gap-gutter-md' }, message);
+    const syncLine = el('span', { class: 'font-mono text-mono-sm tx-var' });
     if (municipalEnabled) {
       syncLine.textContent = `City system: ${sync.sync || 'pending'}${sync.reference ? `, ref ${sync.reference}` : ''}${sync.lastError ? `, ${sync.lastError}` : ''}`;
       actions.append(syncLine);
       if (sync.sync !== 'synced') {
-        const resync = el('button', { class: 'btn small', type: 'button', text: 'Resend to city' });
+        const resync = el('button', { class: 'ad-pill', type: 'button', text: 'Resend to city' });
         resync.addEventListener('click', async () => {
           resync.disabled = true;
           try {
@@ -163,9 +165,9 @@
       }
     }
 
-    const card = el('article', { class: `card c-card ${complaint.severity}` },
+    const card = el('article', { class: 'ad-card' },
       meta, body,
-      el('div', { class: 'controls' }, status, department, note),
+      el('footer', { class: 'ad-foot' }, status, department, note, save),
       actions,
     );
     return card;
@@ -175,9 +177,9 @@
     $('list-message').textContent = 'Loading…';
     try {
       const data = await json(`/api/admin/complaints?${filters()}`);
-      $('list-message').textContent = `${data.complaints.length} of ${data.total} shown.`;
+      $('list-message').textContent = `${data.complaints.length} of ${data.total} shown`;
       $('list').replaceChildren(...data.complaints.map(complaintCard));
-      if (!data.complaints.length) $('list').append(el('p', { class: 'notice', text: 'No complaints match these filters.' }));
+      if (!data.complaints.length) $('list').append(el('p', { class: 'ad-note', text: 'No complaints match these filters.' }));
     } catch (error) {
       $('list-message').textContent = error.message;
     }
@@ -186,7 +188,7 @@
   // ---- insights ---------------------------------------------------------------------
 
   function stat(value, label, kind) {
-    return el('div', { class: `stat${kind ? ` ${kind}` : ''}` },
+    return el('div', { class: `stat glass-card border rounded-xl p-gutter-lg${kind ? ` ${kind}` : ''}` },
       el('div', { class: 'value', text: value === null || value === undefined ? '—' : String(value) }),
       el('div', { class: 'label', text: label }));
   }
@@ -194,11 +196,11 @@
   function bars(container, counts) {
     const max = Math.max(1, ...Object.values(counts));
     container.replaceChildren(...Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, count]) => {
-      const fill = el('div', { class: 'fill' });
+      const fill = el('div', { class: 'ad-fill' });
       fill.style.width = `${Math.round((count / max) * 100)}%`;
-      return el('div', { class: 'bar' }, el('span', { text: name }), el('div', { class: 'track' }, fill), el('span', { text: String(count) }));
+      return el('div', { class: 'ad-bar-row' }, el('span', { text: name }), el('div', { class: 'ad-track' }, fill), el('span', { text: String(count) }));
     }));
-    if (!Object.keys(counts).length) container.append(el('p', { class: 'muted', text: 'No data yet.' }));
+    if (!Object.keys(counts).length) container.append(el('p', { class: 'tx-var', text: 'No data yet.' }));
   }
 
   const pct = (value) => (value === null || value === undefined ? '—' : `${value}%`);
@@ -273,7 +275,7 @@
   async function loadSafety() {
     const [alerts, rough] = await Promise.all([json('/api/admin/alerts'), json('/api/admin/road-roughness')]);
     const relay = $('safety-relay');
-    relay.className = `notice ${alerts.dispatchConfigured ? 'ok' : 'warn'}`;
+    relay.className = 'ad-note';
     relay.textContent = alerts.dispatchConfigured
       ? 'Alert relay is configured: contacts are messaged automatically.'
       : 'No alert relay configured (ALERT_WEBHOOK_URL). Riders get a one-tap SMS on their own phone instead. Set the relay before a public launch.';

@@ -209,3 +209,44 @@ body[data-page] .app-header { transform: translateY(-100%); }
 body[data-page] .tabbar { transform: translateY(calc(100% + 40px)); }
 
 .chip-btn { min-height: 36px; padding: 0 16px; border-radius: 9999px; border: 1px solid; flex: none; display: inline-flex; align-items: center; cursor: pointer; @apply border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-transform duration-state-change ease-state-change active:scale-95; }
+
+/* ---------- admin desk (Stitch "Admin Complaints") ---------- */
+@layer components {
+  body.admin-page { overflow: auto; overscroll-behavior: auto; }
+  .glass-bar, .glass-card { @apply border border-light-outline-variant bg-light-surface-container-lowest/80; }
+  .glass-control { @apply border border-light-outline-variant bg-light-surface-container-lowest tx-on; }
+  .dark .glass-bar { background-color: rgba(22,24,29,.64); -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); border-color: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 0 rgba(255,255,255,.07), 0 8px 24px -10px rgba(0,0,0,.55); }
+  .dark .glass-card { background-color: rgba(22,24,29,.54); -webkit-backdrop-filter: blur(22px) saturate(135%); backdrop-filter: blur(22px) saturate(135%); border-color: rgba(255,255,255,.065); box-shadow: inset 0 1px 0 0 rgba(255,255,255,.06), 0 10px 28px -12px rgba(0,0,0,.55); }
+  .dark .glass-control { background-color: rgba(15,17,21,.72); border-color: rgba(255,255,255,.085); }
+  .glass-control:focus { outline: none; border-color: rgba(147,184,250,.45); box-shadow: 0 0 0 2px rgba(107,155,242,.18); }
+  .ad-top { @apply sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant; background-color: rgba(250,249,255,.78); -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%); }
+  .dark .ad-top { background-color: rgba(12,13,16,.74); border-bottom-color: rgba(255,255,255,.06); }
+  .ad-wrap { @apply w-full max-w-7xl mx-auto px-gutter-xl; }
+  .ad-tabs { @apply grid grid-cols-4 gap-gutter-xs p-gutter-xs rounded-full glass-bar border; }
+  .ad-tab { @apply flex items-center justify-center gap-gutter-sm min-h-11 rounded-full tx-var font-label text-label-lg bg-transparent border-0; }
+  .ad-tab:hover { @apply tx-on; }
+  .ad-tab[aria-selected="true"] { @apply bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container; }
+  .ad-tab[aria-selected="true"] .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+  .ad-bar { @apply rounded-xl glass-bar border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md; }
+  .ad-field { @apply min-h-10 rounded-lg glass-control border px-gutter-md text-body-md tx-on; }
+  .ad-field-lg { @apply min-h-11 rounded-lg glass-control border px-gutter-md text-body-md tx-on w-full; }
+  .ad-pill { @apply inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-lg rounded-full glass-control border tx-on font-label text-label-md transition-transform duration-state-change ease-state-change active:scale-95; }
+  .ad-primary { @apply inline-flex items-center justify-center min-h-11 px-gutter-lg rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change active:scale-95 border-0; }
+  .ad-primary:disabled { @apply opacity-60; }
+  .ad-card { @apply rounded-xl glass-card border p-gutter-xl flex flex-col gap-gutter-lg; }
+  .ad-chip { @apply px-gutter-md py-gutter-xs rounded-full font-label text-label-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container; }
+  .ad-chip.hot { @apply bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container; }
+  .ad-chip.plain { @apply glass-control border tx-on; }
+  .ad-chip.done { @apply text-success; }
+  .ad-foot { @apply grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant; }
+  .ad-table { @apply w-full text-left text-body-md tx-on; border-collapse: collapse; }
+  .ad-table th { @apply font-label text-label-md tx-var py-gutter-sm pr-gutter-md; }
+  .ad-table td { @apply py-gutter-sm pr-gutter-md font-mono text-mono-sm tabular-nums border-t border-light-outline-variant dark:border-dark-outline-variant; }
+  .ad-bar-row { @apply grid items-center gap-gutter-md text-body-md tx-on; grid-template-columns: 11rem 1fr 3rem; }
+  .ad-track { @apply h-2 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden; }
+  .ad-fill { @apply h-full rounded-full bg-light-primary-container dark:bg-dark-primary-container; }
+  .ad-note { @apply rounded-lg glass-control border p-gutter-md text-body-md tx-on; }
+  .ad-note.err { @apply text-light-tertiary dark:text-dark-tertiary; }
+  .ad-toast { @apply fixed left-1/2 -translate-x-1/2 bottom-8 z-50 px-gutter-xl py-gutter-md rounded-full glass-bar border font-label text-label-md tx-on; }
+  .ad-map { height: 60vh; min-height: 360px; @apply rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant; }
+}
