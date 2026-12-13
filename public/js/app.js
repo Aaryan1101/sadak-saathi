@@ -95,6 +95,8 @@
   window.addEventListener('sadak:route', (event) => { if (event.detail.tab !== 'report' && currentView === 'done') show('home', false); });
 
   window.addEventListener('popstate', (event) => {
+    // Back onto another tab's entry is the shell's business; the report flow keeps whatever step it was on.
+    if (event.state && event.state.tab && event.state.tab !== 'report') return;
     stopListening();
     const view = event.state && event.state.view;
     // Back from the receipt returns home; back from any step returns to the previous step or home.

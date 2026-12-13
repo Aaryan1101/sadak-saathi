@@ -49,7 +49,7 @@
 
   // ---- what an account changes in the app --------------------------------------------------------
 
-  const VOICE_CODE = { English: 'en-IN', Hindi: 'hi-IN', Hinglish: 'hi-IN' };
+  const VOICE_CODE = { English: 'en-IN', Hindi: 'hi-IN', Hinglish: 'en-IN' };
 
   function applyProfile(user) {
     if (!user || !window.SadakVoice) return;

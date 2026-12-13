@@ -64,6 +64,8 @@
     );
     select.value = getLanguage();
     select.addEventListener('change', () => setLanguage(select.value));
+    // Changed from elsewhere (an account's preferred language): keep the picker honest.
+    window.addEventListener('sadak:language-change', () => { select.value = getLanguage(); });
   }
 
   function getProvider() {
@@ -261,19 +263,24 @@
       const handle = { stop() { native.cancelListen().catch(() => {}); } };
       if (activeRecognition) activeRecognition.stop();
       activeRecognition = handle;
+      // The native bridge hands back either a promise or a bare handle depending on the platform: accept both.
+      const release = (listener) => { try { Promise.resolve(listener && listener.remove && listener.remove()).catch(() => {}); } catch (error) { /* already removed */ } };
       const cleanup = () => {
         ended = true;
-        if (partialHandle) partialHandle.remove().catch(() => {});
-        if (levelHandle) levelHandle.remove().catch(() => {});
+        release(partialHandle);
+        release(levelHandle);
         if (activeRecognition === handle) activeRecognition = null;
       };
       let levelHandle = null;
-      native.addListener('level', (event) => { if (!ended) setLevel((Number(event.rms) + 2) / 12); })
-        .then((listener) => { if (ended) listener.remove(); else levelHandle = listener; })
-        .catch(() => {});
-      native.addListener('partial', (event) => { if (!ended && onText && event.text) onText(event.text, true); })
-        .then((listener) => { if (ended) listener.remove(); else partialHandle = listener; })
-        .catch(() => {});
+      const listen = (name, callback, assign) => {
+        try {
+          Promise.resolve(native.addListener(name, callback))
+            .then((listener) => { if (ended) release(listener); else assign(listener); })
+            .catch(() => {});
+        } catch (error) { /* a missing level or partial feed only loses the live animation */ }
+      };
+      listen('level', (event) => { if (!ended) setLevel((Number(event.rms) + 2) / 12); }, (listener) => { levelHandle = listener; });
+      listen('partial', (event) => { if (!ended && onText && event.text) onText(event.text, true); }, (listener) => { partialHandle = listener; });
       native.listenOnce({ language }).then((result) => {
         cleanup();
         const text = String((result && result.text) || '').trim();

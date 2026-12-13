@@ -56,7 +56,12 @@
     const outgoing = current ? panels[current] : null;
     const slot = TABS.indexOf(tab);
     const search = new URLSearchParams(params).toString();
-    if (!options.silent) window.history.replaceState(window.history.state, '', `${window.location.pathname === '/' || window.location.pathname.endsWith('.html') ? window.location.pathname : '/'}#/${tab}${search ? `?${search}` : ''}`);
+    if (!options.silent) {
+      const url = `${window.location.pathname === '/' || window.location.pathname.endsWith('.html') ? window.location.pathname : '/'}#/${tab}${search ? `?${search}` : ''}`;
+      // A real tab change is a history step, so the Android back button returns to the previous tab instead of leaving the app.
+      if (tab !== current && !options.fromHistory && current) window.history.pushState({ tab }, '', url);
+      else window.history.replaceState(window.history.state, '', url);
+    }
 
     if (tab === current) {
       if (options.retap) incoming.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
@@ -100,7 +105,7 @@
   window.addEventListener('hashchange', () => {
     if (PAGES.includes(window.location.hash.replace(/^#\/?/, '').split('?')[0])) return;
     const route = parse();
-    go(route.tab, route.params);
+    go(route.tab, route.params, { fromHistory: true });
   });
 
   // ---- swipe between tabs, only where nothing else owns the gesture ----
