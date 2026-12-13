@@ -3,6 +3,7 @@ import java.util.List;
 import org.sadaksaathi.app.BumpDetector;
 import org.sadaksaathi.app.CrashDetector;
 import org.sadaksaathi.app.HazardWarner;
+import org.sadaksaathi.app.PotholeDetector;
 
 /** Simulated drives for the detectors. Run: scripts/test-android-logic.sh */
 public class LogicTest {
@@ -37,6 +38,24 @@ public class LogicTest {
         }
         return out;
     }
+
+    /** Vertical (signed, up = positive) simulation at 50 Hz with GPS at 1 Hz and an optional gyro. */
+    static List<PotholeDetector.Pothole> potholes(long lengthMs, Fn speed, Fn vertical, Fn gyro) {
+        PotholeDetector d = new PotholeDetector();
+        List<PotholeDetector.Pothole> out = new ArrayList<>();
+        for (long t = 0; t <= lengthMs; t += 20) {
+            if (t % 1000 == 0) d.onLocation(t, speed.at(t));
+            if (gyro != null) d.onGyro(t, gyro.at(t));
+            PotholeDetector.Pothole p = d.onVertical(t, vertical.at(t));
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
+    /** A pothole at time at: wheel drops (-0.6 g for 60 ms), a gap, then the far edge throws it up (+1.8 g for 60 ms). */
+    static double potholeAt(long t, long at) { return (t >= at && t < at + 60) ? -0.6 : (t >= at + 80 && t < at + 140) ? 1.8 : 0; }
+    static double breakerAt(long t, long at) { return (t >= at && t < at + 80) ? 1.5 : (t >= at + 100 && t < at + 180) ? -0.6 : 0; }
+    static double hum(long t) { return 0.03 * Math.sin(t / 40.0); }
 
     static Fn jolt(long at, long width, double peak) { return t -> (t >= at && t < at + width) ? peak : 0.05; }
 
@@ -108,6 +127,24 @@ public class LogicTest {
         check("a crash-sized jolt is not a bump", bumps(20000, t -> 40 / 3.6, jolt(8000, 120, 6.0)).isEmpty());
         check("two jolts a second apart are one bump", bumps(20000, t -> 40 / 3.6, t -> (t >= 8000 && t < 8100) || (t >= 9000 && t < 9100) ? 2.0 : 0.05).size() == 1);
         check("smooth road gives nothing", bumps(30000, t -> 40 / 3.6, t -> 0.05 + 0.3 * Math.abs(Math.sin(t / 90.0))).isEmpty());
+
+        // ---- potholes ----
+        Fn at40 = t -> 40 / 3.6;
+        List<PotholeDetector.Pothole> one = potholes(20000, at40, t -> hum(t) + potholeAt(t, 8000), null);
+        check("a pothole at 40 km/h is reported once", one.size() == 1);
+        check("with its time, size and speed", one.size() == 1 && one.get(0).timeMs == 8000 && one.get(0).reboundG > 1.5 && one.get(0).dipG > 0.5 && Math.abs(one.get(0).speedKmh - 40) < 1);
+        check("a speed breaker (up, then down) is not a pothole", potholes(20000, at40, t -> hum(t) + breakerAt(t, 8000), null).isEmpty());
+        check("a bare spike with no dip (kerb, phone knock) is not", potholes(20000, at40, t -> hum(t) + ((t >= 8000 && t < 8060) ? 2.2 : 0), null).isEmpty());
+        check("too slow (8 km/h) is not", potholes(20000, t -> 8 / 3.6, t -> hum(t) + potholeAt(t, 8000), null).isEmpty());
+        check("too fast (100 km/h) is not", potholes(20000, t -> 100 / 3.6, t -> hum(t) + potholeAt(t, 8000), null).isEmpty());
+        check("the phone being handled (gyro 400 deg/s) is not", potholes(20000, at40, t -> hum(t) + potholeAt(t, 8000), t -> t >= 7900 && t < 8300 ? 400 : 5).isEmpty());
+        check("a gentle turn (gyro 40 deg/s) still counts", potholes(20000, at40, t -> hum(t) + potholeAt(t, 8000), t -> 40).size() == 1);
+        check("a strip of breakers/ruts (four in 3 s) reports none", potholes(25000, at40, t -> hum(t) + potholeAt(t, 8000) + potholeAt(t, 8800) + potholeAt(t, 9600) + potholeAt(t, 10400), null).isEmpty());
+        check("two potholes 15 s apart are two reports", potholes(40000, at40, t -> hum(t) + potholeAt(t, 8000) + potholeAt(t, 23000), null).size() == 2);
+        check("cobbles / rough tarmac make nothing", potholes(60000, at40, t -> 0.4 * Math.sin(t / 37.0) + 0.3 * Math.sin(t / 11.0), null).isEmpty());
+        check("smooth driving makes nothing", potholes(60000, at40, t -> hum(t), null).isEmpty());
+        check("a weak dip and rebound on a smooth road is below the floors", potholes(20000, at40, t -> hum(t) + ((t >= 8000 && t < 8060) ? -0.2 : (t >= 8080 && t < 8140) ? 0.6 : 0), null).isEmpty());
+        check("no GPS means nothing", potholes(20000, t -> t < 1000 ? 40 / 3.6 : 0, t -> hum(t) + potholeAt(t, 8000), null).isEmpty());
 
         // ---- hazard warnings ----
         HazardWarner w = new HazardWarner();

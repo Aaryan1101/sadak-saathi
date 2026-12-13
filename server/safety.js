@@ -37,7 +37,7 @@ const maskPhone = (phone) => (phone ? `${'•'.repeat(Math.max(0, phone.length -
  * (kept masked) once the person says they are safe or after seven days. The page contacts open
  * shows position and status only, never anyone's phone number.
  */
-function mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdmin, InputError, coordinatePair, validDeviceId, netOf }) {
+function mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdmin, InputError, coordinatePair, validDeviceId, netOf, roadCheck, potholeMinPhones = 3, fileSensedPothole }) {
   const alertLimiter = createLimiter({ limit: 10, windowMs: HOUR, now });
   const deviceAlertLimiter = createLimiter({ limit: 6, windowMs: HOUR, now });
   const trailLimiter = createLimiter({ limit: 900, windowMs: HOUR, now });
@@ -236,6 +236,7 @@ function mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdm
       if (speed === null || speed < 12) return res.status(202).json({ ok: true, counted: false });
       const strength = [1, 2, 3].includes(body.strength) ? body.strength : 1;
       const current = now();
+      if (body.pothole === true) return handlePothole(req, res, body, where, speed, current);
       const again = store.getSignals().some((signal) => signal.id === body.deviceId && signal.kind === 'sensor'
         && current - signal.t < 10 * 60 * 1000 && domain.distanceMeters(where.lat, where.lng, signal.lat, signal.lng) <= 30);
       if (!again) {
@@ -247,6 +248,51 @@ function mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdm
       return res.status(400).json({ error: error.message });
     }
   });
+
+  // A phone felt the dip-then-rebound of a pothole. One phone is a rumour: it only becomes a complaint when several
+  // different phones felt it, the point lies on a drivable road, and no mapped speed breaker is beside it.
+  // (demo = the person turned on single-phone filing in Experimental settings; it still needs the road check, but
+  // if OpenStreetMap cannot be reached a demo report is filed rather than lost.)
+  const POTHOLE_RADIUS_M = 25;
+  const SPOT_RADIUS_M = 35;
+  const num = (value, max) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(value, 0), max) : 0);
+  const filing = new Set();
+
+  function handlePothole(req, res, body, where, speed, current) {
+    if (speed > 80) return res.status(202).json({ ok: true, counted: false });
+    const again = store.getSignals().some((signal) => signal.id === body.deviceId && signal.kind === 'pothole'
+      && current - signal.t < 10 * 60 * 1000 && domain.distanceMeters(where.lat, where.lng, signal.lat, signal.lng) <= 30);
+    if (again) return res.status(200).json({ ok: true, counted: false });
+    const demo = body.demo === true;
+    store.addSignal({ t: current, id: body.deviceId, category: domain.POTHOLE_SENSED, kind: 'pothole', lat: Number(where.lat.toFixed(5)), lng: Number(where.lng.toFixed(5)),
+      dip: num(body.dipG, 5), rebound: num(body.reboundG, 6), demo, net: netOf(req) });
+    res.status(201).json({ ok: true, counted: true });
+    considerPothole(where, demo, current).catch(() => {});
+    return undefined;
+  }
+
+  async function considerPothole(where, demo, current) {
+    const cutoff = current - 7 * 24 * HOUR;
+    const here = store.getSignals().filter((signal) => signal.kind === 'pothole' && signal.t >= cutoff
+      && domain.distanceMeters(where.lat, where.lng, signal.lat, signal.lng) <= POTHOLE_RADIUS_M);
+    const people = domain.countPeople(here);
+    const needed = demo ? 1 : potholeMinPhones;
+    if (people < needed) return;
+    const covered = store.getAll().some((complaint) => complaint.category === 'Pothole' && typeof complaint.lat === 'number'
+      && domain.isOpen(complaint) && domain.distanceMeters(where.lat, where.lng, complaint.lat, complaint.lng) <= SPOT_RADIUS_M);
+    if (covered) return;
+    const key = `${where.lat.toFixed(4)},${where.lng.toFixed(4)}`;
+    if (filing.has(key)) return;
+    filing.add(key);
+    try {
+      const state = await roadCheck.check(where.lat, where.lng);
+      if (state === 'offroad' || state === 'calming') return;
+      if (state === 'unknown' && !demo) return;      // cannot verify: wait for the next phone rather than guess
+      const stillUncovered = !store.getAll().some((complaint) => complaint.category === 'Pothole' && typeof complaint.lat === 'number'
+        && domain.isOpen(complaint) && domain.distanceMeters(where.lat, where.lng, complaint.lat, complaint.lng) <= SPOT_RADIUS_M);
+      if (stillUncovered) fileSensedPothole({ lat: where.lat, lng: where.lng, people });
+    } finally { filing.delete(key); }
+  }
 
   router.get('/api/hazards', limitMiddleware(hazardLimiter, 'Too many requests.'), (req, res) => {
     const lat = Number(req.query.lat);

@@ -1,6 +1,6 @@
 /* Offline shell. The app opens with no signal; complaints made offline are queued
  * by offline.js and sent later. API calls are never cached. */
-const VERSION = 'sadak-saathi-v20';
+const VERSION = 'sadak-saathi-v21';
 const SHELL = [
   '/', '/status', '/impact', '/ride', '/manifest.webmanifest', '/css/app.css',
   '/fonts/schibsted-grotesk-latin-700-normal.woff2', '/fonts/schibsted-grotesk-latin-600-normal.woff2', '/fonts/schibsted-grotesk-latin-500-normal.woff2', '/fonts/spline-mono-latin-600-normal.woff2', '/fonts/lato-latin-400-normal.woff2', '/fonts/lato-latin-700-normal.woff2', '/fonts/spline-mono-latin-500-normal.woff2', '/fonts/material-symbols.woff2',

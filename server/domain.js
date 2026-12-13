@@ -274,7 +274,7 @@ function distinctReporters(signals, category, lat, lng, nowMs) {
  */
 function hotspots(signals, complaints, nowMs, threshold) {
   const cutoff = nowMs - SIGNAL_WINDOW_DAYS * DAY_MS;
-  const recent = signals.filter((signal) => signal.t >= cutoff && signal.kind !== 'sensor'); // sensing has its own list
+  const recent = signals.filter((signal) => signal.t >= cutoff && signal.kind !== 'sensor' && signal.kind !== 'pothole'); // sensing has its own lists
   const used = new Set();
   const spots = [];
   recent.forEach((seed, index) => {
@@ -307,6 +307,7 @@ function hotspots(signals, complaints, nowMs, threshold) {
 
 const HAZARD_CATEGORIES = ['Pothole', 'Road damage', 'Drain / manhole', 'Electrical hazard', 'Tree / park'];
 const SENSED = 'Road roughness';
+const POTHOLE_SENSED = 'Pothole (sensed)';
 
 /**
  * "Rough road here" places seen by phone motion sensors (kind 'sensor'). They are kept apart from
@@ -356,6 +357,7 @@ function hazardsNear(lat, lng, radiusM, complaints, signals, nowMs) {
 module.exports = {
   HAZARD_CATEGORIES,
   SENSED,
+  POTHOLE_SENSED,
   sensedSpots,
   hazardsNear,
   countPeople,

@@ -94,6 +94,7 @@
         name: riderName(),
         language: SadakVoice.getLanguage(),
         contacts: contacts(),
+        potholeDemo: Boolean(window.SadakAccount && SadakAccount.user() && SadakAccount.user().settings.potholeDemo),
         lenientCrash: Boolean(window.SadakAccount && SadakAccount.user() && SadakAccount.user().settings.lenientCrash),
       });
     } catch (error) { toast(t('ride.configFailed')); }
@@ -113,6 +114,7 @@
     const where = typeof entry.lat === 'number' ? ` (${entry.lat.toFixed(4)}, ${entry.lng.toFixed(4)})` : '';
     switch (entry.kind) {
       case 'bump': return `${t('ride.log.bump', { level: t(`ride.level${entry.strength || 1}`) })}${where}`;
+      case 'pothole': return t('ride.log.pothole');
       case 'hazard': return t('ride.log.hazard', { category: t(`cat.${entry.category}`) || entry.category, m: entry.metres });
       case 'alert': return `${t(entry.test ? 'ride.log.test' : 'ride.log.alert')}${where}`;
       case 'safe': return t('ride.log.safe');
@@ -430,6 +432,7 @@
     });
     bridge.addListener('alertClosed', () => { $('alert-panel').hidden = true; addLog('safe'); });
     bridge.addListener('rideState', (data) => renderRide(Boolean(data.running)));
+    bridge.addListener('pothole', () => addLog('pothole'));
     bridge.addListener('bump', (data) => addLog('bump', { strength: data.strength }));
     bridge.addListener('hazard', (data) => addLog('hazard', { category: data.category, metres: data.metres }));
     bridge.status().then((status) => renderRide(Boolean(status.running))).catch(() => {});

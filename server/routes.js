@@ -10,6 +10,7 @@ const { createAuth } = require('./auth');
 const { createLimiter, limitMiddleware, clientKey } = require('./limits');
 const { createDispatcher } = require('./alerts');
 const { mountSafety } = require('./safety');
+const { createRoadCheck } = require('./roads');
 const { createMunicipal, mapMunicipalStatus } = require('./municipal');
 
 const { STATUSES, LANGUAGES, publicComplaint, adminComplaint, departmentFor } = domain;
@@ -120,9 +121,12 @@ function createRouter({
   createLimit = Number(process.env.COMPLAINTS_PER_HOUR) || 30,
   crowdThreshold = Number(process.env.CROWD_THRESHOLD) || 3,
   mapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  roadCheck: roadCheckOption,
+  potholeMinPhones = Number(process.env.POTHOLE_MIN_PHONES) || 3,
   now = Date.now,
 } = {}) {
   if (!store) throw new Error('createRouter requires a store.');
+  const roadCheck = roadCheckOption || createRoadCheck({ now });
   const router = express.Router();
   const auth = createAuth({ password: adminPassword, secret: sessionSecret, now });
   const accounts = createAccounts({ directory: store.directory, secret: sessionSecret, now });
@@ -774,7 +778,49 @@ function createRouter({
   });
 
   const dispatcher = createDispatcher({ url: alertWebhookUrl, secret: alertWebhookSecret, fetchImpl: alertFetch, sleep: alertSleep, now });
-  mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdmin, InputError, coordinatePair, validDeviceId, netOf });
+  /** A pothole the phones found by themselves. Nobody owns it: the token is thrown away. */
+  function fileSensedPothole({ lat, lng, people }) {
+    let id;
+    do {
+      id = `SS-${new Date(now()).getFullYear()}-${crypto.randomInt(0, 1000000).toString().padStart(6, '0')}`;
+    } while (store.getById(id));
+    const timestamp = stamp();
+    const complaint = {
+      id,
+      category: 'Pothole',
+      severity: 'Normal',
+      landmark: '',
+      description: `Pothole detected automatically: ${people} ${people === 1 ? 'phone' : 'phones'} felt the same dip and rebound driving over this spot.`,
+      lat: Number(lat.toFixed(6)),
+      lng: Number(lng.toFixed(6)),
+      pinSource: 'gps',
+      language: 'en-IN',
+      inputMode: 'text',
+      provider: 'text',
+      source: 'sensor',
+      reports: people,
+      hasPhoto: false,
+      contactName: '',
+      contactPhone: '',
+      department: departmentFor('Pothole'),
+      status: 'Pending',
+      adminNote: '',
+      supporters: 0,
+      confirmedFixed: 0,
+      disputes: 0,
+      reopenCount: 0,
+      tokenHash: crypto.createHash('sha256').update(crypto.randomBytes(18)).digest('hex'),
+      municipal: municipal.initialState(),
+      history: [{ at: timestamp, status: 'Pending', note: 'Detected automatically by phone motion sensors.', by: 'sensor' }],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    store.insert(complaint);
+    municipal.dispatch(id);
+    return id;
+  }
+
+  mountSafety(router, { store, dispatcher, now, publicBaseUrl, requireAdmin, InputError, coordinatePair, validDeviceId, netOf, roadCheck, potholeMinPhones, fileSensedPothole });
   router.municipal = municipal;
   router.dispatcher = dispatcher;
   return router;

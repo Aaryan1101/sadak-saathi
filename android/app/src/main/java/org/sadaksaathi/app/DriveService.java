@@ -80,6 +80,11 @@ public class DriveService extends Service implements SensorEventListener, Locati
     private final CrashDetector crash = new CrashDetector();
     private final BumpDetector bumps = new BumpDetector();
     private final HazardWarner warner = new HazardWarner();
+    private final PotholeDetector potholes = new PotholeDetector();
+    private final java.util.ArrayDeque<double[]> fixTrail = new java.util.ArrayDeque<>(); // {t, lat, lng}
+    private Sensor gravitySensor;
+    private final double[] gravity = new double[3];
+    private boolean haveGravity = false;
     private final List<JSONObject> bumpQueue = new ArrayList<>();
     private final Runnable tickTask = this::tickCountdown;
 
@@ -157,6 +162,8 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (!linearSensor) accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         if (accelerometer == null) { shutdown(); return false; }
         sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
+        gravitySensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY); // tells pothole sensing which way is down
+        if (gravitySensor != null) sensors.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME);
         gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE); // optional: adds rotation evidence
         if (gyroscope != null) sensors.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_GAME);
 
@@ -209,7 +216,14 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
             double rate = Math.sqrt(event.values[0] * event.values[0] + event.values[1] * event.values[1]
                     + event.values[2] * event.values[2]) * 180.0 / Math.PI; // rad/s to deg/s
-            crash.onGyro(SystemClock.elapsedRealtime(), rate);
+            long now = SystemClock.elapsedRealtime();
+            crash.onGyro(now, rate);
+            potholes.onGyro(now, rate);
+            return;
+        }
+        if (event.sensor.getType() == Sensor.TYPE_GRAVITY) {
+            gravity[0] = event.values[0]; gravity[1] = event.values[1]; gravity[2] = event.values[2];
+            haveGravity = true;
             return;
         }
         double x = event.values[0];
@@ -224,6 +238,24 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (hit != null) onCrash(hit);
         BumpDetector.Bump bump = bumps.onAccel(t, g);
         if (bump != null) onBump(bump);
+
+        // Signed vertical acceleration (up = positive) for pothole sensing.
+        if (!linearSensor) {
+            // Plain accelerometer: estimate gravity with a slow low-pass when the gravity sensor is missing.
+            if (!haveGravity) { gravity[0] = x; gravity[1] = y; gravity[2] = z; haveGravity = true; }
+            if (gravitySensor == null) { gravity[0] += 0.02 * (x - gravity[0]); gravity[1] += 0.02 * (y - gravity[1]); gravity[2] += 0.02 * (z - gravity[2]); }
+        }
+        if (haveGravity) {
+            double norm = Math.sqrt(gravity[0] * gravity[0] + gravity[1] * gravity[1] + gravity[2] * gravity[2]);
+            if (norm > 1) {
+                double lx = linearSensor ? x : x - gravity[0];
+                double ly = linearSensor ? y : y - gravity[1];
+                double lz = linearSensor ? z : z - gravity[2];
+                double vertical = (lx * gravity[0] + ly * gravity[1] + lz * gravity[2]) / norm / GRAVITY;
+                PotholeDetector.Pothole hole = potholes.onVertical(t, vertical);
+                if (hole != null) onPothole(hole);
+            }
+        }
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
@@ -236,6 +268,9 @@ public class DriveService extends Service implements SensorEventListener, Locati
         CrashDetector.Event hit = crash.onLocation(lastFixAt, speed);
         if (hit != null) onCrash(hit);
         bumps.onLocation(lastFixAt, speed);
+        potholes.onLocation(lastFixAt, speed);
+        fixTrail.addLast(new double[] { lastFixAt, location.getLatitude(), location.getLongitude() });
+        while (fixTrail.size() > 12) fixTrail.removeFirst();
         if (lastFixAt - lastHazardCheck > 15000 && speed >= HazardWarner.MIN_SPEED_MPS) {
             lastHazardCheck = lastFixAt;
             checkHazards(location);
@@ -266,12 +301,32 @@ public class DriveService extends Service implements SensorEventListener, Locati
         } catch (JSONException ignored) { /* skip this one */ }
     }
 
+    /** A pothole is reported where the vehicle was when it hit, not where it is three seconds later. */
+    private void onPothole(PotholeDetector.Pothole hole) {
+        double[] best = null;
+        for (double[] fix : fixTrail) if (best == null || Math.abs(fix[0] - hole.timeMs) < Math.abs(best[0] - hole.timeMs)) best = fix;
+        if (best == null || Math.abs(best[0] - hole.timeMs) > 2500) return;
+        try {
+            JSONObject item = new JSONObject();
+            item.put("lat", best[1]);
+            item.put("lng", best[2]);
+            item.put("speedKmh", Math.round(hole.speedKmh));
+            item.put("pothole", true);
+            item.put("dipG", Math.round(hole.dipG * 100) / 100.0);
+            item.put("reboundG", Math.round(hole.reboundG * 100) / 100.0);
+            if (prefs().getBoolean("potholeDemo", false)) item.put("demo", true);
+            synchronized (bumpQueue) { if (bumpQueue.size() < 20) bumpQueue.add(item); }
+            emit("pothole", json("reboundG", hole.reboundG));
+        } catch (JSONException ignored) { /* skip this one */ }
+    }
+
     private void flushBumps() {
         if (!running) return;
         final List<JSONObject> batch;
         synchronized (bumpQueue) { batch = new ArrayList<>(bumpQueue); bumpQueue.clear(); }
         final String server = server();
         final String device = prefs().getString("deviceId", "");
+        java.util.Collections.sort(batch, (a, b) -> Boolean.compare(b.optBoolean("pothole"), a.optBoolean("pothole"))); // potholes first: only five go out per round
         if (!batch.isEmpty() && server != null && !device.isEmpty()) {
             network.execute(() -> {
                 for (JSONObject item : batch.subList(0, Math.min(batch.size(), 5))) {
