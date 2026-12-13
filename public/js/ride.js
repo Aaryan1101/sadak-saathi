@@ -32,7 +32,13 @@
 
   // ---- contacts ------------------------------------------------------------------------------
 
-  const contacts = () => read(CONTACTS_KEY, []);
+  // Each contact has `test`: true when they are one of the people who get TEST texts. A real alert goes to everyone.
+  const contacts = () => {
+    const list = read(CONTACTS_KEY, []);
+    if (list.length && list.every((c) => typeof c.test !== 'boolean')) list[0].test = true; // saved before this setting existed
+    return list;
+  };
+  const testPeople = () => contacts().filter((c) => c.test === true);
   const riderName = () => (localStorage.getItem(NAME_KEY) || '').trim();
   const validPhone = (value) => /^\+?[\d\s\-()]{10,16}$/.test(value) && value.replace(/\D/g, '').length >= 10;
 
@@ -42,10 +48,17 @@
     contacts().forEach((contact, index) => {
       const person = document.createElement('li');
       person.className = 'avatar';
-      const face = document.createElement('span');
+      const face = document.createElement('button');
+      face.type = 'button';
       face.className = 'face';
+      face.setAttribute('aria-pressed', String(contact.test === true));
+      face.setAttribute('aria-label', `${contact.name || contact.phone}: ${t('ride.testPeople')}`);
+      face.addEventListener('click', () => {
+        write(CONTACTS_KEY, contacts().map((c, i) => (i === index ? { ...c, test: !c.test } : c)));
+        renderContacts();
+        pushConfig();
+      });
       face.textContent = (contact.name || contact.phone.replace(/\D/g, '').slice(-2) || '?').trim().charAt(0).toUpperCase();
-      face.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span');
       name.className = 'name';
       name.textContent = contact.name || contact.phone;
@@ -65,6 +78,7 @@
     $('contact-add').hidden = contacts().length >= MAX_CONTACTS;
     $('rider-label').textContent = riderName();
     $('contact-count').textContent = t('ride.contactCount', { n: contacts().length });
+    $('contact-test-hint').hidden = contacts().length === 0;
   }
 
   function addContact(event) {
@@ -75,7 +89,7 @@
     message.hidden = true;
     if (!validPhone(phone)) { message.textContent = t('ride.badPhone'); message.hidden = false; return; }
     if (contacts().some((c) => c.phone.replace(/\D/g, '').slice(-10) === phone.replace(/\D/g, '').slice(-10))) { message.textContent = t('ride.dupPhone'); message.hidden = false; return; }
-    write(CONTACTS_KEY, [...contacts(), { name, phone }]);
+    write(CONTACTS_KEY, [...contacts(), { name, phone, test: contacts().length === 0 }]);
     $('contact-name').value = '';
     $('contact-phone').value = '';
     renderContacts();
@@ -253,13 +267,13 @@
     $('alert-title').textContent = t(test ? 'ride.alertTest' : 'ride.alertOut');
     const relayed = dispatch === 'queued';
     const text = $('alert-text');
-    const texted = !test && smsCount > 0;
+    const texted = smsCount > 0;
     text.className = `notice ${test || relayed || texted ? 'ok' : 'warn'}`;
-    text.textContent = test ? t('ride.alertTestText') : texted ? t('ride.alertTexted', { n: smsCount }) : relayed ? t('ride.alertRelayed') : t('ride.alertNoRelay');
+    text.textContent = test ? t(texted ? 'ride.alertTestTexted' : 'ride.alertTestText', { n: smsCount }) : texted ? t('ride.alertTexted', { n: smsCount }) : relayed ? t('ride.alertRelayed') : t('ride.alertNoRelay');
     const sms = $('alert-sms');
     sms.hidden = test || relayed || texted || !where || !contacts().length;
     if (!sms.hidden) sms.href = smsLink(kind, where);
-    if (!test) smsCount = 0;
+    smsCount = 0;
     const share = $('alert-share');
     share.hidden = !trackUrl || test;
     share.dataset.url = trackUrl || '';
@@ -363,6 +377,7 @@
 
   async function requestHelp(kind) {
     if (!contacts().length) { toast(t('ride.needContact')); $('contact-name').focus(); return; }
+    if (kind === 'test' && !testPeople().length) { toast(t('ride.pickTest')); return; }
     if (isNative()) {
       await pushConfig();
       try { await (kind === 'test' ? ride().simulateCrash() : ride().sos()); } catch (error) { toast(error.message || t('ride.nativeFailed')); }

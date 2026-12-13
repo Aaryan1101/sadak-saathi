@@ -141,4 +141,11 @@ final class Labels {
         String who = (name == null || name.isEmpty()) ? null : name;
         return "सड़क साथी: " + (who == null ? "मैं" : who) + " सुरक्षित हूँ, चिंता न करें। | Sadak Saathi: " + (who == null ? "I am" : who + " is") + " safe. Sorry for the scare.";
     }
+
+    static String testSmsText(String language, String name, double lat, double lng) {
+        String maps = "https://maps.google.com/?q=" + lat + "," + lng;
+        String who = (name == null || name.isEmpty()) ? "Sadak Saathi" : name;
+        return "सड़क साथी टेस्ट: यह सिर्फ़ जाँच है, कोई आपातकाल नहीं। (" + who + ") लोकेशन: " + maps
+                + " | Sadak Saathi TEST: this is only a test, not an emergency. (" + who + ") Location: " + maps;
+    }
 }
