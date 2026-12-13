@@ -86,6 +86,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
     private SensorManager sensors;
     private LocationManager locations;
     private Sensor accelerometer;
+    private Sensor gyroscope;
     private boolean linearSensor;
     private TextToSpeech tts;
     private boolean ttsReady = false;
@@ -156,6 +157,8 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (!linearSensor) accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         if (accelerometer == null) { shutdown(); return false; }
         sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
+        gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE); // optional: adds rotation evidence
+        if (gyroscope != null) sensors.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_GAME);
 
         locations = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         try {
@@ -203,6 +206,12 @@ public class DriveService extends Service implements SensorEventListener, Locati
 
     @Override
     public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
+            double rate = Math.sqrt(event.values[0] * event.values[0] + event.values[1] * event.values[1]
+                    + event.values[2] * event.values[2]) * 180.0 / Math.PI; // rad/s to deg/s
+            crash.onGyro(SystemClock.elapsedRealtime(), rate);
+            return;
+        }
         double x = event.values[0];
         double y = event.values[1];
         double z = event.values[2];
@@ -239,7 +248,8 @@ public class DriveService extends Service implements SensorEventListener, Locati
     private void onCrash(CrashDetector.Event hit) {
         crashImpactG = hit.impactG;
         crashSpeedKmh = hit.preSpeedKmh;
-        main.post(() -> startCountdown("crash"));
+        final String kind = hit.confirmFirst ? "check" : "crash";
+        main.post(() -> startCountdown(kind));
     }
 
     private void onBump(BumpDetector.Bump bump) {
@@ -316,7 +326,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (countdownKind != null) return;
         if (alertId != null && !"test".equals(kind)) return; // an alert is already out
         countdownKind = kind;
-        secondsLeft = "sos".equals(kind) ? 5 : "test".equals(kind) ? 12 : 30;
+        secondsLeft = "sos".equals(kind) ? 5 : "test".equals(kind) ? 12 : "check".equals(kind) ? 20 : 30;
         startAlarm();
         tickCountdown();
     }
@@ -332,7 +342,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
             emit("countdown", data);
         } catch (JSONException ignored) { /* skip event */ }
         if (secondsLeft <= 0) {
-            String kind = countdownKind;
+            String kind = "check".equals(countdownKind) ? "crash" : countdownKind; // the server knows crash/sos/test
             countdownKind = null;
             stopAlarm();
             sendAlert(kind);

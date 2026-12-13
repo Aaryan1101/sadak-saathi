@@ -60,7 +60,8 @@ public class LogicTest {
         check("a phone dropped while parked", crash(25000, t -> 0, jolt(10000, 60, 9.0), true, Long.MAX_VALUE).isEmpty());
         check("a phone dropped while the vehicle keeps going", crash(25000, t -> kmh50, jolt(10000, 60, 8.0), true, Long.MAX_VALUE).isEmpty());
         check("a big pothole (4.5 g) then an ordinary stop at a signal", crash(30000, t -> t < 10000 ? kmh50 : Math.max(0, kmh50 - (t - 10000) / 1000.0 * 3.5), jolt(10000, 80, 4.5), true, Long.MAX_VALUE).isEmpty());
-        check("a jolt while crawling at 12 km/h (below the 20 km/h bar)", crash(25000, t -> t < 10000 ? 12 / 3.6 : 0, jolt(10000, 80, 6.0), true, Long.MAX_VALUE).isEmpty());
+        List<CrashDetector.Event> crawl = crash(25000, t -> t < 10000 ? 12 / 3.6 : 0, jolt(10000, 80, 6.0), true, Long.MAX_VALUE);
+        check("a hard jolt at a 12 km/h crawl, then still, is reported but asks first", crawl.size() == 1 && crawl.get(0).confirmFirst);
         check("a jolt, then driving on after a pause", crash(30000, t -> t < 10000 ? kmh50 : (t < 14500 ? 0 : kmh50), jolt(10000, 80, 5.5), true, Long.MAX_VALUE).isEmpty());
         check("normal driving noise never alarms", crash(60000, t -> kmh50, t -> 0.05 + 0.4 * Math.abs(Math.sin(t / 130.0)), true, Long.MAX_VALUE).isEmpty());
 
@@ -68,7 +69,17 @@ public class LogicTest {
         Fn ignore = t -> kmh50;
         check("GPS lost: a very hard jolt then total stillness is reported", crash(25000, ignore, jolt(10000, 80, 7.5), true, 9000).size() == 1);
         check("GPS lost: a hard jolt then the phone keeps shaking is not", crash(25000, ignore, t -> t >= 10000 && t < 10080 ? 7.5 : (t > 13000 ? 0.6 : 0.05), true, 9000).isEmpty());
-        check("GPS lost: a jolt below 6 g is not trusted", crash(25000, ignore, jolt(10000, 80, 5.0), true, 9000).isEmpty());
+        check("GPS lost: a 4 g jolt is not trusted", crash(25000, ignore, jolt(10000, 80, 4.0), true, 9000).isEmpty());
+        List<CrashDetector.Event> blind = crash(25000, ignore, jolt(10000, 80, 5.0), true, 9000);
+        check("GPS lost: a 5 g jolt then stillness is reported but asks first", blind.size() == 1 && blind.get(0).confirmFirst);
+
+        // ---- stationary: something hits a stopped vehicle ----
+        Fn signal = t -> t < 6000 ? 40 / 3.6 : (t < 8000 ? 40 / 3.6 * (8000 - t) / 2000.0 : (t >= 13000 && t < 14000 ? 3.0 : 0));
+        Fn hitAtSignal = t -> (t >= 12000 && t < 12080) ? 6.0 : 0.05;
+        List<CrashDetector.Event> rear = crash(30000, signal, hitAtSignal, true, Long.MAX_VALUE);
+        check("a rear-end hit while stopped at a signal is reported, asking first", rear.size() == 1 && rear.get(0).stationary && rear.get(0).confirmFirst);
+        check("the same stop with a phone knocked off the dash (no shove) is not", crash(30000, t -> t < 6000 ? 40 / 3.6 : 0, hitAtSignal, true, Long.MAX_VALUE).isEmpty());
+        check("a phone dropped while parked all day (no trip) is not", crash(30000, t -> 0, jolt(12000, 80, 6.0), true, Long.MAX_VALUE).isEmpty());
 
         // ---- cooldown ----
         Fn twice = t -> t < 10000 ? kmh50 : 0;

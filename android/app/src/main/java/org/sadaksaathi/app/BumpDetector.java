@@ -19,7 +19,7 @@ public final class BumpDetector {
 
     static final double START_G = 1.4;
     static final double END_G = 0.8;
-    static final double MAX_G = CrashDetector.IMPACT_G;
+    static final double MAX_G = 4.0;
     static final double MIN_SPEED_MPS = 15 / 3.6;
     static final long MAX_BURST_MS = 500;
     static final long DEBOUNCE_MS = 2500;

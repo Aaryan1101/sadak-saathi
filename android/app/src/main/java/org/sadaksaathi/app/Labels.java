@@ -96,6 +96,7 @@ final class Labels {
     static String countdownTitle(String language, String kind) {
         if ("test".equals(kind)) return isHindi(language) ? "परीक्षण: क्रैश अलर्ट" : "TEST: crash alert";
         if ("sos".equals(kind)) return isHindi(language) ? "मदद का संदेश भेजा जा रहा है" : "Sending a call for help";
+        if ("check".equals(kind)) return isHindi(language) ? "क्या आप ठीक हैं?" : "Are you okay?";
         return isHindi(language) ? "क्या आपका एक्सीडेंट हुआ?" : "Were you in a crash?";
     }
 
