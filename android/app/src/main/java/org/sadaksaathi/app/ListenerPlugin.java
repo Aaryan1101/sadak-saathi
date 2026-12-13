@@ -256,6 +256,8 @@ public class ListenerPlugin extends Plugin {
         if (call == null) return;
         oneShotCall = null;
         cancelOneShot();
+        // The crash countdown must never be covered by Google's dialog: it just reports the error and the page listens again.
+        if (Boolean.TRUE.equals(call.getBoolean("noDialog", false))) { call.reject(reason, reason); return; }
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "hi-IN"));

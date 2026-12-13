@@ -166,10 +166,11 @@
     $('countdown-title').textContent = t(`ride.cd.${kind}`);
     $('countdown-number').textContent = String(seconds);
     $('countdown-text').textContent = t(kind === 'test' ? 'ride.cd.testText' : 'ride.cd.text');
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { dialog.showModal(); listenForFine(true); }
   }
 
   function hideCountdown() {
+    keepListening = false;
     stopVoice();
     const dialog = $('countdown-dialog');
     if (dialog.open) dialog.close();
@@ -180,12 +181,23 @@
     $('countdown-voice').disabled = false;
   }
 
-  /** Voice cancel is best effort: an alarm is loud. The button and the notification are the sure way. */
-  function listenForFine() {
+  /**
+   * Voice cancel is best effort: an alarm is loud. The button and the notification are the sure way.
+   * The mic opens by itself when the countdown appears and keeps listening until it closes, so nobody has to press anything.
+   */
+  let keepListening = false;
+  let listenErrors = 0;
+  function listenForFine(auto) {
+    if (auto === true) { keepListening = true; listenErrors = 0; }
     stopVoice();
     $('countdown-voice').disabled = true;
+    const again = () => {
+      if (!keepListening || !$('countdown-dialog').open || listenErrors >= 6) return;
+      window.setTimeout(() => { if (keepListening && $('countdown-dialog').open && !voiceHandle) listenForFine(); }, 350);
+    };
     try {
       voiceHandle = SadakVoice.startRecognition({
+        noDialog: true,
         onStatus() {},
         onText() {},
         onEnd(text) {
@@ -194,10 +206,17 @@
           const said = SadakSpoken.safetyIntent(text);
           if (said === 'fine') imOk();
           else if (said === 'help') sendNow();
+          else again();
         },
-        onError() { voiceHandle = null; $('countdown-voice').disabled = false; },
+        onError(code) {
+          voiceHandle = null;
+          $('countdown-voice').disabled = false;
+          if (/denied|not-allowed|unsupported/.test(String(code))) { keepListening = false; return; }
+          listenErrors += 1;
+          again();
+        },
       });
-    } catch (error) { $('countdown-voice').disabled = false; toast(t('say.unsupported')); }
+    } catch (error) { $('countdown-voice').disabled = false; keepListening = false; toast(t('say.unsupported')); }
   }
 
   function imOk() {
@@ -428,7 +447,7 @@
     $('voice-sos').addEventListener('click', voiceSos);
     $('countdown-ok').addEventListener('click', imOk);
     $('countdown-now').addEventListener('click', sendNow);
-    $('countdown-voice').addEventListener('click', listenForFine);
+    $('countdown-voice').addEventListener('click', () => listenForFine(true));
     $('countdown-dialog').addEventListener('cancel', (event) => event.preventDefault()); // Escape must not hide a live alarm
     $('alert-safe').addEventListener('click', markSafe);
     $('alert-share').addEventListener('click', shareLive);

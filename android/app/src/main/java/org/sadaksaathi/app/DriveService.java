@@ -19,8 +19,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.media.AudioAttributes;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -90,7 +90,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
     private boolean linearSensor;
     private TextToSpeech tts;
     private boolean ttsReady = false;
-    private Ringtone alarm;
+    private AudioTrack alarm;
 
     private Location lastFix;
     private long lastFixAt = Long.MIN_VALUE;
@@ -328,7 +328,13 @@ public class DriveService extends Service implements SensorEventListener, Locati
         if (alertId != null && !"test".equals(kind)) return; // an alert is already out
         countdownKind = kind;
         secondsLeft = "sos".equals(kind) ? 5 : "test".equals(kind) ? 12 : "check".equals(kind) ? 20 : 30;
-        startAlarm();
+        if ("check".equals(kind)) {
+            // Quiet start: only the vibration, so the phone can hear "I am fine". The alarm joins after 8 s.
+            startVibration();
+            main.postDelayed(lateAlarm, 8000);
+        } else {
+            startAlarm();
+        }
         tickCountdown();
     }
 
@@ -506,22 +512,51 @@ public class DriveService extends Service implements SensorEventListener, Locati
 
     // ---- alarm + notifications ------------------------------------------------------------------
 
-    private void startAlarm() {
-        try {
-            Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            alarm = RingtoneManager.getRingtone(this, uri);
-            if (alarm != null) {
-                alarm.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-                if (Build.VERSION.SDK_INT >= 28) alarm.setLooping(true);
-                alarm.play();
-            }
-        } catch (RuntimeException ignored) { /* silent is better than a crash */ }
+    private final Runnable lateAlarm = () -> { if (countdownKind != null && alarm == null) startAlarm(); };
+
+    private void startVibration() {
         Vibrator vibrator = getSystemService(Vibrator.class);
         if (vibrator != null && vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(new long[] { 0, 600, 300 }, 0));
     }
 
+    private void startAlarm() {
+        if (alarm == null) {
+            try { alarm = buildBeep(); alarm.play(); } catch (RuntimeException e) { alarm = null; /* silent is better than a crash */ }
+        }
+        startVibration();
+    }
+
+    /** A sharp high-pitched beep-beep-beep, repeating: 3.2 kHz carries over road noise and is unmistakably an alarm. */
+    private static AudioTrack buildBeep() {
+        final int rate = 44100;
+        final int beepFrames = rate * 150 / 1000;
+        final int gapFrames = rate * 110 / 1000;
+        final int restFrames = rate * 450 / 1000;
+        final int total = 3 * (beepFrames + gapFrames) + restFrames;
+        short[] pcm = new short[total];
+        int at = 0;
+        for (int beep = 0; beep < 3; beep++) {
+            for (int i = 0; i < beepFrames; i++) {
+                double edge = Math.min(1.0, Math.min(i, beepFrames - i) / (rate * 0.004)); // 4 ms ramps stop clicking
+                pcm[at++] = (short) (Math.sin(2 * Math.PI * 3200.0 * i / rate) * edge * 30000);
+            }
+            at += gapFrames;
+        }
+        AudioTrack track = new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(total * 2)
+                .build();
+        track.write(pcm, 0, total);
+        track.setLoopPoints(0, total, -1);
+        track.setVolume(AudioTrack.getMaxVolume());
+        return track;
+    }
+
     private void stopAlarm() {
-        if (alarm != null) { try { alarm.stop(); } catch (RuntimeException ignored) { /* already stopped */ } alarm = null; }
+        main.removeCallbacks(lateAlarm);
+        if (alarm != null) { try { alarm.stop(); alarm.release(); } catch (RuntimeException ignored) { /* already stopped */ } alarm = null; }
         Vibrator vibrator = getSystemService(Vibrator.class);
         if (vibrator != null) vibrator.cancel();
     }
@@ -566,6 +601,7 @@ public class DriveService extends Service implements SensorEventListener, Locati
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(openApp())
+                .setFullScreenIntent(openApp(), true) // brings the app up over the lock screen so the countdown is on screen and listening
                 .addAction(new Notification.Action.Builder(null, Labels.imOk(language), service(ACTION_CANCEL, 22)).build())
                 .build();
     }

@@ -224,7 +224,7 @@
    * One-shot recognition with interim results. It ends on the final result, or after
    * eight seconds without speech. Callers show every transcript through onText.
    */
-  function startRecognition({ onText, onEnd, onError, onStatus }) {
+  function startRecognition({ onText, onEnd, onError, onStatus, noDialog }) {
     stopSpeaking();
     const language = getLanguage();
     // Listening mode must never run a second recognizer alongside this one.
@@ -281,7 +281,7 @@
       };
       listen('level', (event) => { if (!ended) setLevel((Number(event.rms) + 2) / 12); }, (listener) => { levelHandle = listener; });
       listen('partial', (event) => { if (!ended && onText && event.text) onText(event.text, true); }, (listener) => { partialHandle = listener; });
-      native.listenOnce({ language }).then((result) => {
+      native.listenOnce({ language, noDialog: Boolean(noDialog) }).then((result) => {
         cleanup();
         const text = String((result && result.text) || '').trim();
         if (text && onText) onText(text, false);
